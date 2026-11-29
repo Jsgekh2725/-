@@ -181,7 +181,7 @@ const Card = ({card}) => {
             fontSize: 104,
             lineHeight: 1.25,
             color: '#fff',
-            direction: 'rtl',
+            direction: /[\u0600-\u06FF]/.test(card.name) ? 'rtl' : 'ltr',
             padding: '4px 54px 0',
             borderRadius: 26,
             background: '#141218',
