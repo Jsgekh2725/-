@@ -26,7 +26,7 @@ SFX=(
   transition-swoosh@19.0@0.23 card-pop@19.35@0.24 meme-correct@19.57@0.38  # like & follow
   card-pop@20.31@0.22                                                 # 👋
   transition-swoosh@20.9@0.23                                         # → mother in the hallway
-  meme-violin-screech@21.35@0.45@1.05 meme-vine-boom@21.35@0.3 hook-alert@21.35@0.2  # end circle on the mother
+  meme-violin-screech@21.5@0.45@0.9 meme-vine-boom@21.5@0.3 hook-alert@21.5@0.2  # end circle on the mother
 )
 bash $T/add-sfx.sh out/step1_voice.mp4 out/step2_sfx.mp4 "${SFX[@]}"
 bash $T/add-music.sh out/step2_sfx.mp4 out/step3_music.mp4 0.11

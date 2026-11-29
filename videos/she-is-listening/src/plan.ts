@@ -23,7 +23,7 @@ export const SHOTS: Shot[] = [
   { from: 13.1, to: 15.15, src: 17.0, z0: 1.15, z1: 1.2, dark: true, video: 'g2.mp4' }, // map card
   { from: 15.15, to: 19.05, src: 19.5, z0: 1.15, z1: 1.2, dark: true, video: 'g2.mp4' }, // followers card
   { from: 19.05, to: 20.95, src: 21.0, z0: 1.08, z1: 1.14, video: 'g2.mp4' }, // like & follow
-  { from: 20.95, to: 22.4, src: 23.1, z0: 1.1, z1: 1.16, video: 'g1.mp4' }, // mother in the hallway — end callback
+  { from: 20.95, to: 22.4, src: 23.1, z0: 1.1, z1: 1.16, nointerp: true, video: 'g1.mp4' }, // mother in the hallway — end callback
 ];
 
 export type Icon = { at: number; until: number; name: string; x?: number; y?: number; size?: number };
@@ -48,7 +48,7 @@ export const CALLBACK = { at: 13.45, text: 'اسم الماب!!' };
 export const SWIPE = { at: 14.95, dur: 0.45 }; // map name → followers
 // red circle on the mother at the very end (loops back to the hook)
 export const END_HOOK: { at: number; cx: number; cy: number; rx: number; ry: number; ty: number; text: string } | null =
-  { at: 21.35, cx: 380, cy: 900, rx: 170, ry: 230, ty: 420, text: 'لا تصحّونها!!' };
+  { at: 21.5, cx: 380, cy: 900, rx: 170, ry: 230, ty: 420, text: 'لا تصحّونها!!' };
 
 // Visual hits synced with the big sound effects: shake (px), punch (zoom), flash colour.
 export type Impact = { at: number; shake?: number; punch?: number; flash?: string };
@@ -60,7 +60,7 @@ export const IMPACTS: Impact[] = [
   { at: 13.1, punch: 1.06, flash: '#ffffff' }, // map card
   { at: 15.2, punch: 1.04 }, // followers card
   { at: 19.57, punch: 1.04 }, // follow
-  { at: 21.35, shake: 14, flash: '#ff1a1a' }, // end callback on the mother
+  { at: 21.5, shake: 14, flash: '#ff1a1a' }, // end callback on the mother
 ];
 
 // caption words drawn in yellow
