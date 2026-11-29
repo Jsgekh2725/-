@@ -1,5 +1,6 @@
 import React from 'react';
-import {AbsoluteFill, Audio, Img, Sequence, interpolate, random, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Audio, Img, Sequence, interpolate, random, spring, staticFile, useVideoConfig} from 'remotion';
+import {useT} from './time';
 
 // Overlays for ranking videos: one slam-in square card per entry, a closing podium, and timed sound effects.
 // Times come from build_from_config.py ("t" start, "end" stop, in seconds).
@@ -14,8 +15,7 @@ const outline = (px, color = '#000') =>
   }).join(',');
 
 const useWindow = (item) => {
-  const f = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {f, fps} = useT();
   const start = Math.round(item.t * fps);
   const end = Math.round(item.end * fps);
   return {f, fps, start, end, age: f - start, active: f >= start && f < end};
@@ -129,7 +129,7 @@ const Card = ({card}) => {
             }}
           />
         </div>
-        <div
+        {card.rank != null ? (<div
           style={{
             position: 'absolute',
             right: -70,
@@ -147,7 +147,7 @@ const Card = ({card}) => {
           }}
         >
           <span style={{fontFamily: FONT, fontSize: 150, lineHeight: 1, color: '#111', marginTop: 24}}>{card.rank}</span>
-        </div>
+        </div>) : null}
         {card.rank === 1 ? (
           <div
             style={{
@@ -177,7 +177,7 @@ const Card = ({card}) => {
       >
         <div
           style={{
-            fontFamily: FONT,
+            fontFamily: `${FONT}, "Noto Color Emoji"`,
             fontSize: 104,
             lineHeight: 1.25,
             color: '#fff',

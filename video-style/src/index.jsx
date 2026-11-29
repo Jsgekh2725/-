@@ -12,6 +12,7 @@ import dontstop from './edit-dontstop.json';
 import coffee from './edit-coffee.json';
 import water from './edit-water.json';
 import keyitem from './edit-keyitem.json';
+import slip from './edit-slip.json';
 
 const FPS = 30;
 
@@ -110,7 +111,16 @@ const Root = () => (
     defaultProps={keyitem}
     durationInFrames={Math.round(keyitem.duration * FPS)}
   />
-  <Composition id="IconSheet" component={IconSheet} fps={30} width={3000} height={1600} durationInFrames={1} />
+  <Composition
+    id="Slip"
+    component={Explainer}
+    fps={slip.fps}
+    width={1080}
+    height={1920}
+    defaultProps={slip}
+    durationInFrames={Math.round(slip.duration * slip.fps)}
+  />
+  <Composition id="IconSheet" component={IconSheet} fps={30} width={3000} height={1700} durationInFrames={1} />
   </>
 );
 

@@ -1,5 +1,6 @@
 import React from 'react';
-import {AbsoluteFill, Img, interpolate, random, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Img, interpolate, random, spring, staticFile} from 'remotion';
+import {useT} from './time';
 
 // Item showcase for videos whose footage is a still screen: the item floats over an animated backdrop and
 // each "phase" (pinned to a voice line) plays its own effect. Times are seconds from build_from_config.py.
@@ -55,8 +56,7 @@ const phaseAge = (phases, kind, f, fps) => {
 };
 
 export const Showcase = ({showcase = [], phases = []}) => {
-  const f = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {f, fps} = useT();
   const sc = showcase[0];
   if (!sc) return null;
   const start = Math.round(sc.t * fps);

@@ -107,7 +107,7 @@ extra = {k: [pin(x) for x in cfg[k]] for k in ("cards", "sfx", "podium", "showca
 
 out = {"accent": cfg["accent"], "video": None, "title": cfg["title"], "titleEnd": segments[0]["dur"],
        "duration": round(t, 3), "segments": segments, "words": words, "stickers": stickers, **extra}
-for k in ("music", "iconY"):
+for k in ("music", "iconY", "fps"):
     if k in cfg:
         out[k] = cfg[k]
 json.dump(out, open(cfg["out"], "w"), ensure_ascii=False, indent=1)

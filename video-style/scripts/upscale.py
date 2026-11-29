@@ -5,6 +5,7 @@ Run with the torch env from tools/setup-tools.sh: /opt/vtools/bin/python
 """
 import subprocess
 import sys
+import os
 import time
 
 import torch
@@ -33,12 +34,13 @@ class SRVGG(nn.Module):
 
 
 weights, src, ss, dur, crop, outw, outh, dst = sys.argv[1:9]
+FPS = os.environ.get("UPSCALE_FPS", "30")  # output frame rate of the clip
 x, y, w, h = map(int, crop.split(":"))
 # Crops this wide need under ~2x enlargement; a sharpened Lanczos resize is close in quality and far faster.
 LANCZOS_FROM = 640
 if w >= LANCZOS_FROM or sys.argv[9:10] == ["fast"]:
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", ss, "-t", dur, "-i", src, "-vf",
-                    f"fps=30,crop={w}:{h}:{x}:{y},scale={outw}:{outh}:flags=lanczos,unsharp=5:5:0.8",
+                    f"fps={FPS},crop={w}:{h}:{x}:{y},scale={outw}:{outh}:flags=lanczos,unsharp=5:5:0.8",
                     "-an", "-c:v", "libx264", "-crf", "12", "-preset", "fast", "-pix_fmt", "yuv420p", dst], check=True)
     print(f"{dst}: lanczos (crop {w}px)", flush=True)
     sys.exit(0)
@@ -52,12 +54,12 @@ torch.set_num_threads(4)
 bf16 = "amx_bf16" in open("/proc/cpuinfo").read() or "avx512_bf16" in open("/proc/cpuinfo").read()
 
 reader = subprocess.Popen(
-    ["ffmpeg", "-v", "error", "-ss", ss, "-t", dur, "-i", src, "-vf", f"fps=30,crop={w}:{h}:{x}:{y}",
+    ["ffmpeg", "-v", "error", "-ss", ss, "-t", dur, "-i", src, "-vf", f"fps={FPS},crop={w}:{h}:{x}:{y}",
      "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
     stdout=subprocess.PIPE,
 )
 writer = subprocess.Popen(
-    ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w * 4}x{h * 4}", "-r", "30",
+    ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w * 4}x{h * 4}", "-r", FPS,
      "-i", "-", "-vf", f"scale={outw}:{outh}:flags=lanczos", "-c:v", "libx264", "-crf", "12", "-preset", "fast",
      "-pix_fmt", "yuv420p", dst],
     stdin=subprocess.PIPE,

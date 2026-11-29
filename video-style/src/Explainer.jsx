@@ -16,6 +16,7 @@ import '@fontsource/lalezar/arabic-400.css';
 import '@fontsource/lalezar/latin-400.css';
 import '@fontsource/noto-color-emoji/emoji-400.css';
 import {CUSTOM_ICONS} from './icons';
+import {useT} from './time';
 import {Podium, RankCards, Sfx} from './Ranking';
 import {Showcase} from './Showcase';
 
@@ -45,7 +46,7 @@ const useFont = (icons) => {
 
 // Placeholder for gameplay footage: dark room swept by one coloured torch.
 const Placeholder = ({accent}) => {
-  const f = useCurrentFrame();
+  const {f} = useT();
   const x = 50 + Math.sin(f / 23) * 24;
   const y = 44 + Math.cos(f / 31) * 14;
   return (
@@ -135,7 +136,7 @@ const Clip = ({video, seg, zoom}) => {
 };
 
 const SegmentClip = ({video, seg, index}) => {
-  const f = useCurrentFrame();
+  const {f} = useT();
   const punch = interpolate(f, [0, 5], [0.06, 0], clamp);
   const base = seg.mode === 'fit' ? 1 : 1 + (index % 2) * 0.09;
   return <Clip video={video} seg={seg} zoom={base + f * 0.0005 + punch} />;
@@ -174,7 +175,7 @@ const Footage = ({video, accent, cuts, segments}) => {
 };
 
 const TitleWord = ({text, at, out, style, accent}) => {
-  const f = useCurrentFrame();
+  const {f} = useT();
   if (f < at || f > out + 5) return null;
   const inP = interpolate(f, [at, at + 5], [0, 1], clamp);
   const outP = interpolate(f, [out, out + 5], [0, 1], clamp);
@@ -204,7 +205,7 @@ const TitleWord = ({text, at, out, style, accent}) => {
 };
 
 const Title = ({lines, end, accent}) => {
-  const {fps} = useVideoConfig();
+  const {fps} = useT();
   const out = Math.round(end * fps) - 6;
   const spots = [
     {top: 260, right: 80},
@@ -221,9 +222,9 @@ const Title = ({lines, end, accent}) => {
 };
 
 // Three-frame slice glitch that hides the hand-over from title to body.
-const Glitch = ({at, accent}) => {
-  const f = useCurrentFrame();
-  const d = f - at;
+const Glitch = ({atSec, accent}) => {
+  const {f, fps} = useT();
+  const d = f - Math.round(atSec * fps);
   if (d < -1 || d > 2) return null;
   return (
     <AbsoluteFill>
@@ -251,8 +252,8 @@ const Glitch = ({at, accent}) => {
 };
 
 const Caption = ({words, accent}) => {
-  const f = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {f, fps} = useT();
+  
   const t = f / fps;
   const w = words.find((x) => t >= x.t && t < x.t + x.d);
   if (!w) return null;
@@ -288,8 +289,8 @@ const CustomIcon = ({name}) => {
 };
 
 const Icons = ({words, stickers = [], top = 470}) => {
-  const f = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {f, fps} = useT();
+  
   const list = [...words.filter((w) => w.icon), ...stickers].sort((x, y) => x.t - y.t);
   return (
     <AbsoluteFill>
@@ -345,7 +346,7 @@ export const Explainer = ({title, titleEnd, words, accent, video, audio, music =
       <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 45%, transparent 38%, #000000e6 100%)'}} />
       <Showcase showcase={showcase} phases={phases} />
       <Title lines={title} end={titleEnd} accent={accent} />
-      <Glitch at={Math.round(titleEnd * fps)} accent={accent} />
+      <Glitch atSec={titleEnd} accent={accent} />
       <RankCards cards={cards} />
       <Podium podium={podium} />
       <Icons words={words} stickers={stickers} top={iconY} />
@@ -356,7 +357,7 @@ export const Explainer = ({title, titleEnd, words, accent, video, audio, music =
         <Audio
           src={src(music)}
           loop
-          volume={(f) => musicVolume * duck(f) * interpolate(f, [durationInFrames - 30, durationInFrames], [1, 0], clamp)}
+          volume={(f) => musicVolume * duck(f) * interpolate(f, [durationInFrames - fps, durationInFrames], [1, 0], clamp)}
         />
       ) : null}
     </AbsoluteFill>

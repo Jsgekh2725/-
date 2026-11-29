@@ -342,6 +342,26 @@ const Limited = () => (
   </svg>
 );
 
+// Navy block wall with spikes on top and a crack, like a Tumble Dash wall.
+const SpikeWall = () => (
+  <svg viewBox="0 0 240 240" width="100%" height="100%">
+    {[0, 1, 2, 3].map((i) => (
+      <path key={i} d={`M${36 + i * 44} 70 L${58 + i * 44} 30 L${80 + i * 44} 70 Z`} fill="#f2c9e6" stroke="#111" strokeWidth="6" strokeLinejoin="round" />
+    ))}
+    <rect x="28" y="66" width="184" height="150" rx="10" fill="#1d1f3d" stroke="#111" strokeWidth="9" />
+    {[0, 1, 2, 3].map((c) =>
+      [0, 1, 2].map((r) => (
+        <g key={`${c}${r}`}>
+          <rect x={36 + c * 44} y={74 + r * 46} width="40" height="42" rx="4" fill="#2a2d59" stroke="#b26bff" strokeWidth="3" />
+          <circle cx={56 + c * 44} cy={95 + r * 46} r="6" fill="#f2c9e6" />
+        </g>
+      ))
+    )}
+    <path d="M150 74 L136 112 L156 132 L140 168 L152 214" fill="none" stroke="#fff" strokeWidth="6" strokeLinejoin="round" />
+    <path d="M28 222 H212" stroke="#22f0a8" strokeWidth="8" strokeLinecap="round" />
+  </svg>
+);
+
 export const CUSTOM_ICONS = {
   'ghost-shmagh': GhostShmagh,
   arabic: Arabic,
@@ -366,4 +386,5 @@ export const CUSTOM_ICONS = {
   'robux-coin': RobuxCoin,
   'off-sale': OffSale,
   limited: Limited,
+  'spike-wall': SpikeWall,
 };
