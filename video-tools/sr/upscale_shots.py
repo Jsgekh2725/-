@@ -16,6 +16,11 @@ shots = [dict(i=k, a=float(x[1]), b=float(x[2]), src=float(x[3]), video=x[5], no
          for k, x in enumerate(re.finditer(r"from: ([\d.]+), to: ([\d.]+), src: ([\d.]+)([^\n]*?)video: '([\w.]+)'", plan))
          if 'dark: true' not in x[4]]
 os.makedirs(f'{proj}/public/sr', exist_ok=True); done = {}
+ONLY = os.environ.get('ONLY')  # e.g. ONLY=3,4 → redo just these shots and keep the rest of shots.json
+if ONLY:
+    keep = set(int(x) for x in ONLY.split(','))
+    shots = [s for s in shots if s['i'] in keep]
+    if os.path.exists(f'{proj}/public/sr/shots.json'): done = json.load(open(f'{proj}/public/sr/shots.json'))
 total = sum(round((s['b'] - s['a'] + PAD) * 30) for s in shots); n = 0; t0 = time.time()
 for s in shots:
     out = f"{proj}/public/sr/shot{s['i']}.mp4"; dur = s['b'] - s['a'] + PAD; nf = round(dur * 30)

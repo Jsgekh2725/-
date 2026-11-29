@@ -17,8 +17,8 @@ export const SHOTS: Shot[] = [
   { from: 3.95, to: 5.2, src: 1.1, z0: 1.08, z1: 1.14, video: 'g1.mp4' }, // "وتحاولون تجمعون" — sneaking with the flashlight
   { from: 5.2, to: 7.25, src: 24.0, z0: 1.06, z1: 1.14, video: 'g2.mp4' }, // "أكل للسهرة بالمطبخ" — popcorn, milk
   { from: 7.25, to: 9.75, src: 2.4, z0: 1.04, z1: 1.2, video: 'g1.mp4' }, // "لا تصحّون أمك وأبوك" — slow push up the stairs
-  { from: 9.75, to: 10.85, src: 13.55, z0: 1.12, z1: 1.22, nointerp: true, video: 'g2.mp4' }, // "هذا اللي يصير" — father jump scare
-  { from: 10.85, to: 12.0, src: 20.9, z0: 1.08, z1: 1.16, video: 'g1.mp4' }, // mother at the top of the stairs
+  { from: 9.75, to: 10.85, src: 21.05, z0: 1.1, z1: 1.26, nointerp: true, video: 'g1.mp4' }, // "هذا اللي يصير" — the mother comes down the stairs at you
+  { from: 10.85, to: 12.0, src: 13.3, z0: 1.08, z1: 1.14, video: 'g2.mp4' }, // "والماب فيه أشياء كثيرة" — your friend sneaking in the dark
   { from: 12.0, to: 13.1, src: 4.0, z0: 1.08, z1: 1.14, video: 'g2.mp4' }, // "ما ودي أحرق عليكم" — bedroom
   { from: 13.1, to: 15.15, src: 17.0, z0: 1.15, z1: 1.2, dark: true, video: 'g2.mp4' }, // map card
   { from: 15.15, to: 19.05, src: 19.5, z0: 1.15, z1: 1.2, dark: true, video: 'g2.mp4' }, // followers card
