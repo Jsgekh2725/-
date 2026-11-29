@@ -1,5 +1,5 @@
 """AI-upscale only the gameplay shots a Remotion plan uses.
-usage: upscale_shots.py <project_dir> [crop=456:810:312:0] [out=1296x2304]
+usage: upscale_shots.py <project_dir> [crop=456:810:312:0] [out=1296x2304] [fps=30|60]
 Reads SHOTS from src/plan.ts (shots marked dark are skipped), crops each source range from source/<video>,
 runs Real-ESRGAN general-x4v3 on CPU, downsamples to out size and writes public/sr/shotN.mp4 + public/sr/shots.json."""
 import sys, os, re, json, subprocess, time, numpy as np, torch
@@ -8,10 +8,11 @@ from srvgg import load
 proj = sys.argv[1]; crop = sys.argv[2] if len(sys.argv) > 2 else '456:810:312:0'
 OW, OH = map(int, (sys.argv[3] if len(sys.argv) > 3 else '1296x2304').split('x'))
 cw, ch = map(int, crop.split(':')[:2]); PAD = 0.15
+FPS = int(sys.argv[4]) if len(sys.argv) > 4 else 30  # 60: motion-interpolate (minterpolate) unless the shot is marked nointerp
 torch.set_num_threads(os.cpu_count() or 4)
 m = load('/opt/sr/realesr-general-x4v3.pth', 32)
 plan = open(f'{proj}/src/plan.ts').read()
-shots = [dict(i=k, a=float(x[1]), b=float(x[2]), src=float(x[3]), video=x[5])
+shots = [dict(i=k, a=float(x[1]), b=float(x[2]), src=float(x[3]), video=x[5], nointerp='nointerp: true' in x[4])
          for k, x in enumerate(re.finditer(r"from: ([\d.]+), to: ([\d.]+), src: ([\d.]+)([^\n]*?)video: '([\w.]+)'", plan))
          if 'dark: true' not in x[4]]
 os.makedirs(f'{proj}/public/sr', exist_ok=True); done = {}
@@ -34,6 +35,12 @@ for s in shots:
         if n % 25 == 0:
             el = time.time() - t0; print(f'{n}/{total} frames, {el/n:.1f}s/frame, ETA {el/n*(total-n)/60:.0f} min', flush=True)
     enc.stdin.close(); enc.wait(); dec.wait()
-    done[str(s['i'])] = dict(file=f"sr/shot{s['i']}.mp4", src=s['src'], video=s['video'])
+    name = f"sr/shot{s['i']}.mp4"
+    if FPS == 60:
+        vf = 'fps=60' if s['nointerp'] else 'minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1'
+        subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-i', out, '-vf', vf, '-c:v', 'libx264', '-preset', 'slow',
+                        '-crf', '10', '-pix_fmt', 'yuv420p', '-g', '30', out.replace('.mp4', '_60.mp4')], check=True)
+        name = name.replace('.mp4', '_60.mp4')
+    done[str(s['i'])] = dict(file=name, src=s['src'], video=s['video'], fps=FPS)
     json.dump(done, open(f'{proj}/public/sr/shots.json', 'w'), indent=1)
 print('done', n, 'frames in %.0f min' % ((time.time() - t0) / 60))

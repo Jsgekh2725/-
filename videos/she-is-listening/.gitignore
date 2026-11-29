@@ -1,0 +1,5 @@
+node_modules/
+out/*
+!out/she-is-listening.mp4
+public/g*.mp4
+public/sr/
