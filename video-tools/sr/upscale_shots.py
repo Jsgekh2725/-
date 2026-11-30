@@ -14,7 +14,7 @@ m = load('/opt/sr/realesr-general-x4v3.pth', 32)
 plan = open(f'{proj}/src/plan.ts').read()
 shots = [dict(i=k, a=float(x[1]), b=float(x[2]), src=float(x[3]), video=x[5], nointerp='nointerp: true' in x[4])
          for k, x in enumerate(re.finditer(r"from: ([\d.]+), to: ([\d.]+), src: ([\d.]+)([^\n]*?)video: '([\w.]+)'", plan))
-         if 'dark: true' not in x[4]]
+         if 'dark: true' not in x[4] and 'nosr: true' not in x[4]]
 os.makedirs(f'{proj}/public/sr', exist_ok=True); done = {}
 ONLY = os.environ.get('ONLY')  # e.g. ONLY=3,4 → redo just these shots and keep the rest of shots.json
 if ONLY:

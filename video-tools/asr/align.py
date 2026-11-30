@@ -25,6 +25,7 @@ for seg in segs:
     for wi,w in enumerate(words):
         if wi>0: chars.append(tok[' ']); owner.append(-1)
         for c in w:
+            if c == '~': chars.append(tok[' ']); owner.append(wi); continue  # '~' joins spoken words shown as one (e.g. ام~اس~اتش → MSH)
             if c in tok: chars.append(tok[c]); owner.append(wi)
             else: print('  missing token',repr(c))
     # CTC Viterbi forced alignment
