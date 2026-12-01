@@ -29,6 +29,8 @@ Place them with `bash video-tools/add-sfx.sh in.mp4 out.mp4 name@seconds[@volume
 - AI-upscale the gameplay shots the edit uses: `python3 video-tools/sr/upscale_shots.py <project>` (Real-ESRGAN general-x4v3 on CPU, ~4 s/frame → public/sr/), and small cards with `video-tools/sr/upscale_image.py`.
 - The user wants **high frame rate**: compose at **FPS = 60** (animations in Main.tsx are frame-rate independent via `useFrame30`), upscale with `upscale_shots.py <project> 456:810:312:0 1296x2304 60` — slow shots get motion-interpolated (minterpolate), shots marked `nointerp: true` (fast camera turns, jump scares) get repeated frames to avoid smearing.
 - Fewer icons: only where they add meaning (≈5 per video), not on every keyword.
+- Emojis must be **Apple (iPhone) emojis**: take them from the `emoji-datasource-apple` npm package (64 px) and AI-upscale x4 with `realesr-animevideov3` (see videos/pirates-map/public/icons/apple-*.png). Custom icons only when no emoji fits.
+- Always use an even crop width/height for upscale_shots (odd crops skew frames; the script now rounds them).
 - Render Remotion with `--image-format=png --crf=10 --color-space=bt709` (default JPEG-80 frames lose quality).
 - Final encode (see `videos/feed-the-lizard/build.sh`): H.264 High@4.2, yuv420p **TV range**, BT.709 tags, 60 fps CFR (GOP 120) — 30 fps/GOP 60 only if the user asks, crf 15 / maxrate 20M, AAC 48 kHz 256k, `-movflags +faststart`, `-tag:v avc1`. Never ship yuvj420p/full-range.
 
