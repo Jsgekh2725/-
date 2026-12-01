@@ -7,7 +7,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 from srvgg import load
 proj = sys.argv[1]; crop = sys.argv[2] if len(sys.argv) > 2 else '456:810:312:0'
 OW, OH = map(int, (sys.argv[3] if len(sys.argv) > 3 else '1296x2304').split('x'))
-cw, ch = map(int, crop.split(':')[:2]); PAD = 0.15
+cp = list(map(int, crop.split(':')))
+cp[0] -= cp[0] % 2; cp[1] -= cp[1] % 2  # yuv420 sources: ffmpeg rounds odd crops to even, which would skew the raw frame stride
+crop = ':'.join(map(str, cp)); cw, ch = cp[0], cp[1]; PAD = 0.15
 FPS = int(sys.argv[4]) if len(sys.argv) > 4 else 30  # 60: motion-interpolate (minterpolate) unless the shot is marked nointerp
 torch.set_num_threads(os.cpu_count() or 4)
 m = load('/opt/sr/realesr-general-x4v3.pth', 32)

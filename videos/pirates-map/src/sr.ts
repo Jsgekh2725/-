@@ -1,1 +1,1 @@
-export const SR: Record<number, string> = {};
+export const SR: Record<number, string> = {"1": "sr/shot1_60.mp4", "2": "sr/shot2_60.mp4", "3": "sr/shot3_60.mp4", "4": "sr/shot4_60.mp4", "5": "sr/shot5_60.mp4", "6": "sr/shot6_60.mp4", "7": "sr/shot7_60.mp4"};

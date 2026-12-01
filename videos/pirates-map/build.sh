@@ -3,7 +3,7 @@
 set -euo pipefail; cd "$(dirname "$0")"; T=../../video-tools
 [ -f public/g1.mp4 ] || bash prep.sh
 [ -d node_modules ] || npm install --no-audit --no-fund -q
-[ -f public/sr/shots.json ] || python3 $T/sr/upscale_shots.py "$PWD" 405:720:437:0 1296x2304 60
+[ -f public/sr/shots.json ] || python3 $T/sr/upscale_shots.py "$PWD" 406:720:437:0 1296x2304 60
 python3 -c "import json;d=json.load(open('public/sr/shots.json'));open('src/sr.ts','w').write('export const SR: Record<number, string> = '+json.dumps({int(k):v['file'] for k,v in d.items()})+';\\n')"
 npx remotion render src/index.ts Main out/video_silent.mp4 --muted --concurrency=3 --image-format=png --crf=10 --x264-preset=fast --color-space=bt709 \
   --browser-executable=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
