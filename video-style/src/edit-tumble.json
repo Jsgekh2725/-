@@ -1,0 +1,125 @@
+{
+ "about": "Square Tumble Dash trailer that copies the user's reference edit: same song, cuts on its kick drums, TUMBLE DASH logo on the drop, black flash, smoke wipe out.",
+ "size": 1080,
+ "fps": 60,
+ "duration": 27.7,
+ "song": "tumble/song.m4a",
+ "kicks": [
+  1.92,
+  2.45,
+  2.97,
+  4.03,
+  4.82,
+  6.66,
+  8.24,
+  10.87,
+  12.45,
+  13.24,
+  15.08,
+  16.66,
+  19.29,
+  20.87,
+  21.66,
+  23.5,
+  25.08
+ ],
+ "logo": {
+  "t": 4.03,
+  "end": 5.75
+ },
+ "flash": {
+  "t": 16.45,
+  "end": 16.68
+ },
+ "smoke": {
+  "t": 26.3,
+  "end": 27.7
+ },
+ "shots": [
+  {
+   "src": "c1.mp4",
+   "from": 0.0,
+   "at": 0.25,
+   "dur": 3.78,
+   "file": "tumble/shots/shot_00.mp4"
+  },
+  {
+   "src": "c1.mp4",
+   "from": 6.2,
+   "at": 4.03,
+   "dur": 2.63,
+   "file": "tumble/shots/shot_01.mp4"
+  },
+  {
+   "src": "c2.mp4",
+   "from": 0.5,
+   "at": 6.66,
+   "dur": 1.58,
+   "file": "tumble/shots/shot_02.mp4"
+  },
+  {
+   "src": "c4.mov",
+   "from": 0.0,
+   "at": 8.24,
+   "dur": 2.63,
+   "file": "tumble/shots/shot_03.mp4"
+  },
+  {
+   "src": "c3.mp4",
+   "from": 5.5,
+   "at": 10.87,
+   "dur": 2.37,
+   "file": "tumble/shots/shot_04.mp4"
+  },
+  {
+   "src": "c2.mp4",
+   "from": 8.5,
+   "at": 13.24,
+   "dur": 1.84,
+   "file": "tumble/shots/shot_05.mp4"
+  },
+  {
+   "src": "c4.mov",
+   "from": 13.5,
+   "at": 15.08,
+   "dur": 1.58,
+   "file": "tumble/shots/shot_06.mp4"
+  },
+  {
+   "src": "c5.mov",
+   "from": 4.0,
+   "at": 16.66,
+   "dur": 2.63,
+   "file": "tumble/shots/shot_07.mp4"
+  },
+  {
+   "src": "c3.mp4",
+   "from": 0.0,
+   "at": 19.29,
+   "dur": 2.37,
+   "file": "tumble/shots/shot_08.mp4"
+  },
+  {
+   "src": "c4.mov",
+   "from": 21.5,
+   "at": 21.66,
+   "dur": 1.84,
+   "file": "tumble/shots/shot_09.mp4"
+  },
+  {
+   "src": "c5.mov",
+   "from": 21.0,
+   "at": 23.5,
+   "dur": 1.58,
+   "file": "tumble/shots/shot_10.mp4"
+  },
+  {
+   "src": "c3.mp4",
+   "from": 10.0,
+   "at": 25.08,
+   "dur": 2.62,
+   "file": "tumble/shots/shot_11.mp4"
+  }
+ ],
+ "cropX": 320
+}
