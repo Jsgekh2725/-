@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استوديو — صوت بلا موسيقى</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Lalezar&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f0d0b; --panel:#1a1714; --panel2:#231f1b; --line:#332d27;
+    --text:#f3ece3; --muted:#a39889; --accent:#ff7a3d; --accent2:#ffb36b;
+    --ok:#7fd49b; --err:#ff6b6b; --radius:18px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; color:var(--text);
+    font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, #3a1d0e 0%, transparent 60%),
+      radial-gradient(700px 400px at -10% 110%, #2a1a10 0%, transparent 60%),
+      var(--bg);
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:32px 18px 60px}
+  header{display:flex;align-items:center;gap:16px;margin-bottom:26px}
+  .logo{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 10px 30px #ff7a3d40}
+  .logo svg{width:30px;height:30px}
+  h1{font-family:"Lalezar",serif;font-weight:400;font-size:38px;margin:0;line-height:1}
+  header p{margin:6px 0 0;color:var(--muted);font-size:15px}
+
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--panel);
+    padding:6px;border-radius:var(--radius);border:1px solid var(--line);margin-bottom:18px}
+  .tab{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:500;
+    padding:12px 8px;border-radius:13px;cursor:pointer;display:flex;gap:8px;
+    align-items:center;justify-content:center;font-size:15px;transition:.2s}
+  .tab svg{width:20px;height:20px;flex:none}
+  .tab:hover{color:var(--text)}
+  .tab.active{background:var(--panel2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+  .tab.active svg{color:var(--accent)}
+
+  .panel{display:none;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:24px}
+  .panel.active{display:block;animation:in .25s ease}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}}
+  .panel h2{margin:0 0 4px;font-size:21px}
+  .panel .hint{margin:0 0 18px;color:var(--muted);font-size:14.5px;line-height:1.7}
+
+  .drop{display:block;border:2px dashed var(--line);border-radius:16px;padding:34px 16px;text-align:center;
+    cursor:pointer;transition:.2s;background:var(--panel2);position:relative}
+  .drop:hover,.drop.over{border-color:var(--accent);background:#2a221b}
+  .drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+  .drop .big{font-size:17px;font-weight:700;margin:10px 0 4px}
+  .drop .small{color:var(--muted);font-size:13.5px}
+  .drop svg{width:42px;height:42px;color:var(--accent)}
+  .file-chip{display:none;margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--panel2);
+    border:1px solid var(--line);font-size:14px;align-items:center;gap:10px}
+  .file-chip.show{display:flex}
+  .file-chip span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
+
+  .btn{border:0;font:inherit;font-weight:700;font-size:16px;padding:14px 22px;border-radius:14px;
+    cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    text-decoration:none;transition:.15s}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),#ff9a52);color:#1a0e06;width:100%;margin-top:16px}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.primary:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:14.5px;padding:11px 16px}
+  .btn.ghost:hover{border-color:var(--accent)}
+  .btn svg{width:18px;height:18px}
+
+  .progress{display:none;margin-top:18px}
+  .progress.show{display:block}
+  .bar{height:10px;background:var(--panel2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent2),var(--accent));
+    border-radius:99px;transition:width .5s}
+  .progress .msg{margin-top:9px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between}
+
+  .error{display:none;margin-top:16px;padding:12px 14px;border-radius:12px;background:#3a1717;
+    border:1px solid #6b2a2a;color:#ffc9c9;font-size:14.5px;line-height:1.6}
+  .error.show{display:block}
+
+  .result{display:none;margin-top:22px;border-top:1px solid var(--line);padding-top:20px}
+  .result.show{display:block}
+  .result h3{margin:0 0 12px;font-size:17px;display:flex;align-items:center;gap:8px;color:var(--ok)}
+  .track{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .track .label{font-weight:700;font-size:15px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .track .label small{color:var(--muted);font-weight:400}
+  audio,video{width:100%;border-radius:10px;display:block}
+  video{max-height:420px;background:#000}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .compare figure{margin:0;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px}
+  .compare figcaption{font-size:13.5px;color:var(--muted);margin-bottom:8px}
+  .compare .img{border-radius:10px;overflow:hidden;display:grid;place-items:center;aspect-ratio:1/1}
+  .compare img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+  .checker{background-color:#fff;background-image:
+    linear-gradient(45deg,#ddd 25%,transparent 25%),linear-gradient(-45deg,#ddd 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,#ddd 75%),linear-gradient(-45deg,transparent 75%,#ddd 75%);
+    background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
+  .swatches{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
+  .swatches > span{font-size:14px;color:var(--muted);margin-left:4px}
+  .sw{width:34px;height:34px;border-radius:10px;border:2px solid var(--line);cursor:pointer;padding:0}
+  .sw.active{border-color:var(--accent);box-shadow:0 0 0 3px #ff7a3d33}
+  .sw.checker{background-size:10px 10px;background-position:0 0,0 5px,5px -5px,-5px 0}
+  .sw input{opacity:0;width:100%;height:100%;cursor:pointer}
+  .sw.custom{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);position:relative}
+
+  .url-row{display:flex;gap:8px}
+  .url-row input{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    font:inherit;font-size:15px;padding:14px 16px;border-radius:14px;direction:ltr;text-align:left;outline:none}
+  .url-row input:focus{border-color:var(--accent)}
+  .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:4px;margin-top:14px}
+  .seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:14.5px;
+    padding:8px 16px;border-radius:9px;cursor:pointer}
+  .seg button.active{background:var(--accent);color:#1a0e06;font-weight:700}
+  .platforms{display:flex;gap:14px;margin-top:12px;color:var(--muted);font-size:13.5px}
+  .meta{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+  .meta img{width:96px;height:64px;object-fit:cover;border-radius:10px;background:#000;flex:none}
+  .meta b{display:block;font-size:15px;line-height:1.5}
+  .meta small{color:var(--muted)}
+
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:22px;line-height:1.8}
+  .spin{animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (max-width:560px){
+    h1{font-size:30px}
+    .tab{flex-direction:column;gap:4px;font-size:13px;padding:10px 4px}
+    .panel{padding:18px}
+    .compare{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1a0e06" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v10"/><path d="M8 7v6"/><path d="M16 6v8"/><path d="M4 10v2"/><path d="M20 9v4"/><rect x="9" y="14" width="6" height="7" rx="3"/></svg>
+    </div>
+    <div>
+      <h1>استوديو</h1>
+      <p>شيل الموسيقى من الأغاني · شيل خلفية الصور · حمّل من يوتيوب وتيك توك</p>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="vocals">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v5"/></svg>
+      فصل الصوت
+    </button>
+    <button class="tab" data-tab="bg">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+      إزالة الخلفية
+    </button>
+    <button class="tab" data-tab="dl">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      تحميل من رابط
+    </button>
+  </nav>
+
+  <!-- ======== فصل الصوت ======== -->
+  <section class="panel active" id="vocals">
+    <h2>شيل الموسيقى وخلّ صوت المغني بس</h2>
+    <p class="hint">ارفع فيديو أو ملف صوتي لأغنية، والذكاء الاصطناعي يفصل صوت المغني عن الموسيقى. بتحصل على الفيديو بصوت المغني فقط، وملف صوتي للمغني، وملف للموسيقى لحالها.</p>
+    <label class="drop" id="vDrop">
+      <input type="file" id="vFile" accept="video/*,audio/*">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M20 16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3"/></svg>
+      <div class="big">اسحب الملف هنا أو اضغط للاختيار</div>
+      <div class="small">MP4 · MOV · WEBM · MP3 · WAV · M4A</div>
+    </label>
+    <div class="file-chip" id="vChip">🎬 <span id="vName"></span></div>
+    <button class="btn primary" id="vGo" disabled>شيل الموسيقى</button>
+    <div class="progress" id="vProg"><div class="bar"><i></i></div><div class="msg"><span class="t"></span><span class="p"></span></div></div>
+    <div class="error" id="vErr"></div>
+    <div class="result" id="vRes"></div>
+  </section>
+
+  <!-- ======== إزالة الخلفية ======== -->
+  <section class="panel" id="bg">
+    <h2>شيل خلفية الصورة</h2>
+    <p class="hint">ارفع أي صورة (شخص، منتج، حيوان…) وتطلع لك بخلفية شفافة. تقدر بعدها تختار لون خلفية جديد قبل التحميل.</p>
+    <label class="drop" id="bDrop">
+      <input type="file" id="bFile" accept="image/*">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+      <div class="big">اسحب الصورة هنا أو اضغط للاختيار</div>
+      <div class="small">PNG · JPG · WEBP</div>
+    </label>
+    <div class="file-chip" id="bChip">🖼️ <span id="bName"></span></div>
+    <button class="btn primary" id="bGo" disabled>شيل الخلفية</button>
+    <div class="progress" id="bProg"><div class="bar"><i></i></div><div class="msg"><span class="t"></span><span class="p"></span></div></div>
+    <div class="error" id="bErr"></div>
+    <div class="result" id="bRes">
+      <h3>✓ جاهزة</h3>
+      <div class="compare">
+        <figure><figcaption>قبل</figcaption><div class="img" style="background:#000"><img id="bBefore" alt="قبل"></div></figure>
+        <figure><figcaption>بعد</figcaption><div class="img checker" id="bAfterBox"><img id="bAfter" alt="بعد"></div></figure>
+      </div>
+      <div class="swatches" id="swatches">
+        <span>الخلفية:</span>
+        <button class="sw checker active" data-c="" title="شفافة"></button>
+        <button class="sw" data-c="#ffffff" style="background:#fff" title="أبيض"></button>
+        <button class="sw" data-c="#000000" style="background:#000" title="أسود"></button>
+        <button class="sw" data-c="#ff7a3d" style="background:#ff7a3d"></button>
+        <button class="sw" data-c="#2f6df6" style="background:#2f6df6"></button>
+        <button class="sw" data-c="#19a974" style="background:#19a974"></button>
+        <label class="sw custom" title="لون من اختيارك"><input type="color" id="bColor" value="#ffd84d"></label>
+      </div>
+      <div class="row"><button class="btn ghost" id="bSave">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        تحميل الصورة PNG</button></div>
+    </div>
+  </section>
+
+  <!-- ======== تحميل من رابط ======== -->
+  <section class="panel" id="dl">
+    <h2>حمّل من يوتيوب أو تيك توك</h2>
+    <p class="hint">الصق رابط الفيديو واختر فيديو أو صوت فقط. وبعد التحميل تقدر تشيل الموسيقى منه بضغطة.</p>
+    <div class="url-row">
+      <input type="url" id="dUrl" placeholder="https://www.tiktok.com/@user/video/…" autocomplete="off">
+      <button class="btn ghost" id="dPaste" title="لصق">لصق</button>
+    </div>
+    <div class="seg" id="dMode">
+      <button class="active" data-m="video">🎬 فيديو MP4</button>
+      <button data-m="audio">🎵 صوت MP3</button>
+    </div>
+    <div class="platforms"><span>▶ YouTube</span><span>♪ TikTok</span><span>Shorts</span></div>
+    <button class="btn primary" id="dGo" disabled>حمّل</button>
+    <div class="progress" id="dProg"><div class="bar"><i></i></div><div class="msg"><span class="t"></span><span class="p"></span></div></div>
+    <div class="error" id="dErr"></div>
+    <div class="result" id="dRes"></div>
+  </section>
+
+  <footer>كل المعالجة تصير على جهازك — ما ترتفع ملفاتك لأي مكان ثاني.<br>حمّل بس المحتوى اللي لك أو عندك إذن تستخدمه.</footer>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtSize = b => b > 1048576 ? (b/1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b/1024)) + " KB";
+const dlIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>';
+
+/* ---------- التبويبات ---------- */
+function showTab(id){
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === id));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === id));
+}
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => showTab(t.dataset.tab));
+
+/* ---------- أدوات مشتركة ---------- */
+function ui(prefix){
+  const prog = $("#"+prefix+"Prog"), err = $("#"+prefix+"Err"), res = $("#"+prefix+"Res");
+  return {
+    progress(p, msg){ prog.classList.add("show"); prog.querySelector("i").style.width = p + "%";
+      prog.querySelector(".t").textContent = msg || ""; prog.querySelector(".p").textContent = Math.round(p) + "%"; },
+    hideProgress(){ prog.classList.remove("show"); },
+    error(m){ err.textContent = "⚠️ " + m; err.classList.add("show"); },
+    clear(){ err.classList.remove("show"); res.classList.remove("show"); },
+    res
+  };
+}
+async function api(url, opts){
+  let r;
+  try { r = await fetch(url, opts); }
+  catch { throw new Error("ما قدرت أتصل بالخادم. تأكد إن الموقع شغال (python app.py)"); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok || data.error) throw new Error(data.error || ("خطأ " + r.status));
+  return data;
+}
+async function pollJob(id, onTick){
+  while (true){
+    const j = await api("/api/jobs/" + id);
+    onTick(j);
+    if (j.status === "done") return j.result;
+    if (j.status === "error") throw new Error(j.error || "صار خطأ");
+    await new Promise(r => setTimeout(r, 1200));
+  }
+}
+function setupDrop(dropSel, inputSel, chipSel, nameSel, btnSel, onFile){
+  const drop = $(dropSel), input = $(inputSel);
+  const pick = f => { if (!f) return; onFile(f); $(nameSel).textContent = f.name + "  ·  " + fmtSize(f.size);
+    $(chipSel).classList.add("show"); $(btnSel).disabled = false; };
+  input.onchange = () => pick(input.files[0]);
+  ["dragenter","dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave","drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", ev => pick(ev.dataTransfer.files[0]));
+}
+function busy(btn, on, label){
+  btn.disabled = on;
+  btn.innerHTML = on ? '<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg> جاري الشغل…' : label;
+}
+
+/* ---------- 1) فصل الصوت ---------- */
+let vFileObj = null;
+const V = ui("v");
+setupDrop("#vDrop", "#vFile", "#vChip", "#vName", "#vGo", f => vFileObj = f);
+
+async function runVocals(body){
+  const btn = $("#vGo");
+  V.clear(); busy(btn, true); V.progress(2, "أرفع الملف…");
+  try {
+    const { job } = await api("/api/vocals", { method:"POST", body });
+    const r = await pollJob(job, j => V.progress(j.progress, j.message));
+    V.hideProgress();
+    let h = '<h3>✓ تم فصل الصوت</h3>';
+    if (r.video) h += track("🎬 الفيديو بصوت المغني فقط", r.video, "video");
+    h += track("🎤 صوت المغني فقط", r.vocals, "audio");
+    h += track("🎹 الموسيقى فقط", r.music, "audio");
+    V.res.innerHTML = h; V.res.classList.add("show");
+  } catch(e){ V.hideProgress(); V.error(e.message); }
+  finally { busy(btn, false, "شيل الموسيقى"); btn.disabled = !vFileObj; }
+}
+function track(label, f, kind){
+  const media = kind === "video" ? `<video src="${esc(f.url)}" controls playsinline preload="metadata"></video>`
+                                 : `<audio src="${esc(f.url)}" controls preload="metadata"></audio>`;
+  return `<div class="track"><div class="label">${label}<small>${fmtSize(f.size)}</small></div>${media}
+    <div class="row"><a class="btn ghost" href="${esc(f.url)}?dl=1" download>${dlIcon} تحميل</a></div></div>`;
+}
+$("#vGo").onclick = () => { if (!vFileObj) return; const fd = new FormData(); fd.append("file", vFileObj); runVocals(fd); };
+
+/* ---------- 2) إزالة الخلفية ---------- */
+let bFileObj = null, bResultUrl = null, bBg = "";
+const B = ui("b");
+setupDrop("#bDrop", "#bFile", "#bChip", "#bName", "#bGo", f => bFileObj = f);
+
+$("#bGo").onclick = async () => {
+  if (!bFileObj) return;
+  const btn = $("#bGo"); B.clear(); busy(btn, true);
+  let p = 5; B.progress(p, "أحلل الصورة… (أول مرة ياخذ وقت أطول لأنه يحمّل النموذج)");
+  const t = setInterval(() => { p = Math.min(92, p + (95 - p) * 0.06); B.progress(p, "أشيل الخلفية…"); }, 400);
+  try {
+    const fd = new FormData(); fd.append("file", bFileObj);
+    const r = await api("/api/remove-bg", { method:"POST", body: fd });
+    bResultUrl = r.url;
+    $("#bBefore").src = URL.createObjectURL(bFileObj);
+    $("#bAfter").src = r.url + "?t=" + Date.now();
+    setBg("");
+    B.hideProgress(); B.res.classList.add("show");
+  } catch(e){ B.hideProgress(); B.error(e.message); }
+  finally { clearInterval(t); busy(btn, false, "شيل الخلفية"); }
+};
+function setBg(c){
+  bBg = c;
+  const box = $("#bAfterBox");
+  box.classList.toggle("checker", !c); box.style.background = c || "";
+  document.querySelectorAll("#swatches .sw").forEach(s => s.classList.toggle("active", (s.dataset.c ?? null) === c && !s.classList.contains("custom")));
+}
+document.querySelectorAll("#swatches .sw[data-c]").forEach(s => s.onclick = () => setBg(s.dataset.c));
+$("#bColor").oninput = e => { setBg(e.target.value); e.target.parentElement.classList.add("active"); };
+
+$("#bSave").onclick = async () => {
+  if (!bResultUrl) return;
+  const name = (bFileObj?.name || "image").replace(/\.[^.]+$/, "") + (bBg ? "_خلفية_جديدة" : "_بدون_خلفية") + ".png";
+  if (!bBg){ triggerDownload(bResultUrl + "?dl=1", name); return; }
+  const img = new Image();
+  img.src = bResultUrl; await img.decode();
+  const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const ctx = c.getContext("2d"); ctx.fillStyle = bBg; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0);
+  c.toBlob(b => triggerDownload(URL.createObjectURL(b), name), "image/png");
+};
+function triggerDownload(href, name){
+  const a = document.createElement("a"); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- 3) تحميل من رابط ---------- */
+let dMode = "video";
+const D = ui("d");
+const urlOk = u => /^https?:\/\/([a-z0-9-]+\.)*(youtube\.com|youtu\.be|tiktok\.com)(\/|$)/i.test(u.trim());
+$("#dUrl").oninput = () => $("#dGo").disabled = !urlOk($("#dUrl").value);
+$("#dPaste").onclick = async () => {
+  try { $("#dUrl").value = (await navigator.clipboard.readText()).trim(); $("#dUrl").oninput(); }
+  catch { $("#dUrl").focus(); }
+};
+document.querySelectorAll("#dMode button").forEach(b => b.onclick = () => {
+  dMode = b.dataset.m; document.querySelectorAll("#dMode button").forEach(x => x.classList.toggle("active", x === b));
+});
+$("#dGo").onclick = async () => {
+  const url = $("#dUrl").value.trim(); if (!urlOk(url)) return;
+  const btn = $("#dGo"); D.clear(); busy(btn, true); D.progress(1, "أبدأ…");
+  try {
+    const { job } = await api("/api/download", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ url, mode: dMode }) });
+    const r = await pollJob(job, j => D.progress(j.progress, j.message));
+    D.hideProgress();
+    const dur = r.duration ? ` · ${Math.floor(r.duration/60)}:${String(Math.round(r.duration%60)).padStart(2,"0")}` : "";
+    const media = r.mode === "audio" ? `<audio src="${esc(r.url)}" controls preload="metadata"></audio>`
+                                     : `<video src="${esc(r.url)}" controls playsinline preload="metadata"></video>`;
+    D.res.innerHTML = `<h3>✓ تم التحميل</h3><div class="track">
+      <div class="meta">${r.thumbnail ? `<img src="${esc(r.thumbnail)}" referrerpolicy="no-referrer" onerror="this.remove()" alt="">` : ""}
+        <div><b>${esc(r.title || r.name)}</b><small>${esc(r.uploader || "")}${dur} · ${fmtSize(r.size)}</small></div></div>
+      ${media}
+      <div class="row"><a class="btn ghost" href="${esc(r.url)}?dl=1" download>${dlIcon} حفظ على جهازي</a>
+      <button class="btn ghost" id="dToVocals">🎤 شيل الموسيقى من هذا</button></div></div>`;
+    D.res.classList.add("show");
+    $("#dToVocals").onclick = () => {
+      showTab("vocals");
+      $("#vName").textContent = (r.title || r.name) + "  ·  من الرابط"; $("#vChip").classList.add("show");
+      const fd = new FormData(); fd.append("source", r.name); runVocals(fd);
+    };
+  } catch(e){ D.hideProgress(); D.error(e.message); }
+  finally { busy(btn, false, "حمّل"); btn.disabled = !urlOk($("#dUrl").value); }
+};
+</script>
+</body>
+</html>

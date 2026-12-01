@@ -1,0 +1,9 @@
+flask>=3.0
+yt-dlp>=2025.1.1
+rembg[cpu]>=2.0.59
+pillow>=10.0
+numpy
+soundfile>=0.12
+torch
+torchaudio
+demucs==4.0.1
