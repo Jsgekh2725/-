@@ -937,15 +937,18 @@ return NumberFormat
 
 ```lua
 --[[
-	ShopClient  (LocalScript)  ← جديد
+	ShopClient  (LocalScript)
 	المكان: StarterGui > ShopGui > ShopClient
 
 	واجهة المتجر (عرض فقط، كل العمليات في السيرفر):
 		• تُفتح عندما يطلب السيرفر ذلك بعد ضغط ProximityPrompt "ShopGuiPr"
 		  (RemoteEvent: OpenGui) → ImageFrame.Visible = true.
 		• CloseShop → ImageFrame.Visible = false.
-		• BayTle1..5 → يرسل رقم الزر فقط (BuySeed). السعر والبذرة والمخزون
-		  يحددها السيرفر، والرصيد يُخصم في السيرفر.
+		• أزرار الشراء BayTle1..5 من نوع ImageButton:
+			- الضغط على الزر (أو على أي نص/صورة داخله) يرسل رقم الزر فقط (BuySeed).
+			  السعر والبذرة والمخزون يحددها السيرفر، والرصيد يُخصم في السيرفر.
+			- تأثير ضغط بسيط (تصغير ثم رجوع) عبر UIScale.
+			- يتحول لون صورة الزر للرمادي إذا كانت البذرة غير متوفرة أو نفد مخزونها.
 		• Stock1..5 تعرض المخزون الموحّد من ReplicatedStorage > PalmShopState.
 		• GtReShop يعرض الوقت المتبقي للتحديث القادم (5:00 ثم 4:59 ...) بتوقيت
 		  السيرفر، فيرى كل اللاعبين نفس الوقت ونفس المخزون.
@@ -955,6 +958,7 @@ return NumberFormat
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local SharedModules = ReplicatedStorage:WaitForChild("SharedModules")
@@ -977,7 +981,12 @@ local closeButton = frame:FindFirstChild(GuiNames.CloseButton, true) or frame:Wa
 local list = frame:FindFirstChild(GuiNames.List, true) or frame:WaitForChild(GuiNames.List, 10)
 local timerLabel = frame:FindFirstChild(GuiNames.Timer, true) or frame:WaitForChild(GuiNames.Timer, 10)
 
+-- لون صورة الزر عندما تكون البذرة غير متاحة للشراء
+local DISABLED_TINT = Color3.fromRGB(120, 120, 120)
+
 local lastBuy = 0
+local buyButtons = {}       -- [index] = ImageButton
+local originalColors = {}   -- [ImageButton] = ImageColor3 الأصلي
 
 ------------------------------------------------------------------
 -- فتح / إغلاق
@@ -1005,6 +1014,84 @@ else
 end
 
 ------------------------------------------------------------------
+-- أزرار الشراء (ImageButton)
+------------------------------------------------------------------
+local function findBuyButton(index)
+	if not list then return nil end
+	local name = GuiNames.ButtonPrefix .. index
+	local found = list:FindFirstChild(name, true)
+	if not found then
+		found = list:WaitForChild(name, 5)
+	end
+	if found and found:IsA("ImageButton") then
+		return found
+	end
+	if found then
+		warn(("[ShopClient] %s ليس ImageButton (نوعه %s)"):format(name, found.ClassName))
+		-- نقبل أي زر آخر حتى لا يتوقف الشراء
+		if found:IsA("GuiButton") then
+			return found
+		end
+	end
+	return nil
+end
+
+-- تأثير ضغط بسيط: تصغير خفيف ثم رجوع للحجم الأصلي
+local function playPressEffect(button)
+	local scale = button:FindFirstChild("PF_PressScale")
+	if not scale then
+		scale = Instance.new("UIScale")
+		scale.Name = "PF_PressScale"
+		scale.Scale = 1
+		scale.Parent = button
+	end
+	scale.Scale = 0.92
+	TweenService:Create(scale, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+end
+
+local function requestBuy(index, button)
+	if not isOpen() then return end
+	local now = os.clock()
+	if now - lastBuy < SharedConfig.ClientBuyCooldown then
+		return
+	end
+	lastBuy = now
+	playPressEffect(button)
+	buySeedRemote:FireServer(index)
+end
+
+-- النصوص والصور داخل الزر لا تمنع الضغط عليه
+local function makeChildrenClickThrough(button, index)
+	for _, descendant in ipairs(button:GetDescendants()) do
+		if descendant:IsA("GuiButton") then
+			-- زر داخل الزر: يُعامل كجزء منه
+			descendant.Activated:Connect(function()
+				requestBuy(index, button)
+			end)
+		elseif descendant:IsA("GuiObject") then
+			descendant.Active = false
+		end
+	end
+end
+
+for index = 1, GuiNames.ItemCount do
+	local button = findBuyButton(index)
+	if button then
+		buyButtons[index] = button
+		if button:IsA("ImageButton") then
+			originalColors[button] = button.ImageColor3
+		end
+		button.Active = true
+		makeChildrenClickThrough(button, index)
+		button.Activated:Connect(function()
+			requestBuy(index, button)
+		end)
+	else
+		warn(("[ShopClient] الزر %s%d غير موجود داخل %s"):format(GuiNames.ButtonPrefix, index, GuiNames.List))
+	end
+end
+
+------------------------------------------------------------------
 -- عرض المخزون
 ------------------------------------------------------------------
 local function getStockLabel(index)
@@ -1017,18 +1104,25 @@ local function getStockLabel(index)
 end
 
 local function updateStock(index)
-	local label = getStockLabel(index)
-	if not label then return end
-
 	local available = shopState:GetAttribute("Available" .. index) == true
 	local stock = tonumber(shopState:GetAttribute("Stock" .. index)) or 0
+	local canBuy = available and stock > 0
 
-	if not available then
-		label.Text = Texts.Unavailable
-	elseif stock <= 0 then
-		label.Text = Texts.OutOfStock
-	else
-		label.Text = Texts.StockFormat:format(stock)
+	local label = getStockLabel(index)
+	if label then
+		if not available then
+			label.Text = Texts.Unavailable
+		elseif stock <= 0 then
+			label.Text = Texts.OutOfStock
+		else
+			label.Text = Texts.StockFormat:format(stock)
+		end
+	end
+
+	-- تلوين صورة الزر (للعرض فقط؛ السيرفر يرفض الشراء في كل الأحوال)
+	local button = buyButtons[index]
+	if button and originalColors[button] then
+		button.ImageColor3 = canBuy and originalColors[button] or DISABLED_TINT
 	end
 end
 
@@ -1040,26 +1134,6 @@ for index = 1, GuiNames.ItemCount do
 	shopState:GetAttributeChangedSignal("Available" .. index):Connect(function()
 		updateStock(index)
 	end)
-end
-
-------------------------------------------------------------------
--- أزرار الشراء (ترسل رقم الزر فقط)
-------------------------------------------------------------------
-for index = 1, GuiNames.ItemCount do
-	local button = list and list:FindFirstChild(GuiNames.ButtonPrefix .. index, true)
-	if button and button:IsA("GuiButton") then
-		button.Activated:Connect(function()
-			if not isOpen() then return end
-			local now = os.clock()
-			if now - lastBuy < SharedConfig.ClientBuyCooldown then
-				return
-			end
-			lastBuy = now
-			buySeedRemote:FireServer(index)
-		end)
-	else
-		warn(("[ShopClient] الزر %s%d غير موجود داخل %s"):format(GuiNames.ButtonPrefix, index, GuiNames.List))
-	end
 end
 
 ------------------------------------------------------------------
