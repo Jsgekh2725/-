@@ -2,8 +2,10 @@
 	PlantingService  (ModuleScript)
 	المكان: ServerScriptService > Modules > PlantingService
 
-	نظام زراعة "النخلة الاصيلة":
-		• يجب أن تكون الأداة في يد اللاعب (داخل الشخصية) وقت الزراعة.
+	نظام زراعة البذور (كل أنواع النخيل في PalmTypes):
+		• يجب أن تكون بذرة في يد اللاعب (داخل الشخصية) وقت الزراعة.
+		• السيرفر يتعرف على نوع البذرة من اسم الأداة الممسوكة فعلياً، وكل بذرة
+		  تنتج نخلتها فقط (العميل لا يرسل النوع ولا يستطيع تحديده).
 		• الزراعة مسموحة فقط داخل GatPart الخاص بمزرعة اللاعب.
 		• تتم الزراعة في نفس النقطة التي ضغط عليها اللاعب (أفقياً)، وعلى سطح
 		  GatPart تماماً (رأسياً).
@@ -32,44 +34,45 @@ local PlantRegistry = require(script.Parent.PlantRegistry)
 local SoilEffect = require(script.Parent.SoilEffect)
 local PalmGrowthService = require(script.Parent.PalmGrowthService)
 local DataService = require(script.Parent.DataService)
+local PalmTypes = require(script.Parent.PalmTypes)
+local InventoryService = require(script.Parent.InventoryService)
 local RemoteNames = require(ReplicatedStorage:WaitForChild("SharedModules"):WaitForChild("RemoteNames"))
 
 local PlantingService = {}
 
 local limiter = RateLimiter.new(Config.Planting.Cooldown)
-local saplingTemplate
 
 ------------------------------------------------------------------
 -- أداة الزراعة
 ------------------------------------------------------------------
-local function findEquippedSapling(character)
-	local tool = character:FindFirstChild(Config.SaplingToolName)
-	if tool and tool:IsA("Tool") then
-		return tool
+-- البذرة الممسوكة في اليد ونوعها (الأداة داخل الشخصية = ممسوكة)
+local function findEquippedSeed(character)
+	for _, child in ipairs(character:GetChildren()) do
+		if child:IsA("Tool") then
+			local def = PalmTypes.getBySeedTool(child.Name)
+			if def then
+				return child, def
+			end
+		end
 	end
-	return nil
+	return nil, nil
 end
 
 -- حذف أداة واحدة فقط: الممسوكة في اليد (التي تمت بها الزراعة)
--- باقي الشتلات في الحقيبة تبقى كما هي حتى لا يخسرها اللاعب.
-local function consumeEquippedSapling(character)
-	local tool = findEquippedSapling(character)
-	if tool then
+-- باقي البذور في الحقيبة تبقى كما هي حتى لا يخسرها اللاعب.
+local function consumeSeed(character, tool)
+	if tool and tool.Parent == character then
+		tool.Parent = nil
 		tool:Destroy()
 		return true
 	end
 	return false
 end
 
-function PlantingService.giveSapling(player, amount)
-	if not saplingTemplate then return end
-	local backpack = player:FindFirstChildOfClass("Backpack")
-	if not backpack then return end
-	for _ = 1, (amount or 1) do
-		local tool = saplingTemplate:Clone()
-		tool.Name = Config.SaplingToolName
-		tool.Parent = backpack
-	end
+-- إعطاء بذور (للأنظمة الأخرى). typeId اختياري، الافتراضي النخلة الأصيلة.
+function PlantingService.giveSapling(player, amount, typeId)
+	local def = PalmTypes.resolve(typeId)
+	return InventoryService.giveTool(player, def.seedTool, amount or 1)
 end
 
 ------------------------------------------------------------------
@@ -98,9 +101,10 @@ local function validateRequest(player, targetPart, position)
 		return nil, "شخصيتك غير جاهزة"
 	end
 
-	-- 3) الأداة في يد اللاعب
-	if not findEquippedSapling(character) then
-		return nil, "يجب أن تمسك " .. Config.SaplingToolName
+	-- 3) بذرة في يد اللاعب (النوع يُحدد من الأداة الحقيقية وليس من العميل)
+	local seedTool, typeDef = findEquippedSeed(character)
+	if not seedTool then
+		return nil, "يجب أن تمسك بذرة نخلة"
 	end
 
 	-- 4) ملكية المزرعة
@@ -142,6 +146,8 @@ local function validateRequest(player, targetPart, position)
 
 	return {
 		character    = character,
+		seedTool     = seedTool,
+		typeDef      = typeDef,
 		farmIndex    = farmIndex,
 		basePart     = basePart,
 		surfacePoint = surfacePoint,
@@ -168,13 +174,13 @@ function PlantingService.plant(player, targetPart, position)
 		end
 
 		-- حذف الأداة أولاً حتى لا يستغلها اللاعب مرتين
-		if not consumeEquippedSapling(context.character) then
-			message = "يجب أن تمسك " .. Config.SaplingToolName
+		if not consumeSeed(context.character, context.seedTool) then
+			message = "يجب أن تمسك بذرة نخلة"
 			return
 		end
 
 		local surfacePoint = context.surfacePoint
-		local plant = PlantRegistry.create(player, context.farmIndex, surfacePoint)
+		local plant = PlantRegistry.create(player, context.farmIndex, surfacePoint, context.typeDef.id)
 		-- الموقع النسبي داخل المزرعة (يُستخدم في الحفظ لأن رقم المزرعة قد يتغير في سيرفر آخر)
 		plant.localPosition = context.basePart.CFrame:PointToObjectSpace(surfacePoint)
 		plant.container = Runtime.createPlantContainer(player, plant.id)
@@ -199,6 +205,10 @@ function PlantingService.plant(player, targetPart, position)
 		PalmGrowthService.scheduleStart(plant, growthDelay)
 
 		success = true
+		message = "تمت زراعة " .. context.typeDef.displayName
+
+		-- حفظ سريع: البذرة استُهلكت والنخلة أصبحت ضمن البيانات
+		DataService.requestSave(player)
 	end)
 
 	limiter:setBusy(player, false)
@@ -215,15 +225,16 @@ end
 -- التهيئة
 ------------------------------------------------------------------
 function PlantingService.init()
-	saplingTemplate = ServerStorage:FindFirstChild(Config.SaplingToolName)
-	if not saplingTemplate or not saplingTemplate:IsA("Tool") then
-		warn(("[PlantingService] الأداة %s غير موجودة في ServerStorage"):format(Config.SaplingToolName))
-		saplingTemplate = nil
+	for _, def in ipairs(PalmTypes.List) do
+		local template = ServerStorage:FindFirstChild(def.seedTool)
+		if not template or not template:IsA("Tool") then
+			warn(("[PlantingService] البذرة %s غير موجودة في ServerStorage"):format(def.seedTool))
+		end
 	end
 
 	Remotes.get(RemoteNames.PlantSapling).OnServerEvent:Connect(function(player, targetPart, position)
-		local success, message = PlantingService.plant(player, targetPart, position)
-		if not success and message then
+		local _, message = PlantingService.plant(player, targetPart, position)
+		if message then
 			Remotes.notify(player, message)
 		end
 	end)

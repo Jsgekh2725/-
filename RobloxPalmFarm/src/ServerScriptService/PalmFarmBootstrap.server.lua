@@ -15,7 +15,12 @@
 		7) HarvestService : جمع التمر (طيران التمر نحو اللاعب)
 		7.5) ShovelService : حذف النخيل بالمجرفة
 		8) InventoryService : حفظ واسترجاع الأدوات والبذور
+		8.1) MoneyService : الفلوس
+		8.2) ShopService : متجر البذور والمخزون الموحّد
+		8.3) SellService : بيع التمر
 		9) DataService : الحفظ في DataStore واسترجاع تقدّم اللاعب
+
+	أنواع النخيل في PalmTypes، وإعدادات المتجر في ShopConfig (ModuleScripts بدون init).
 
 	لإضافة نظام جديد مستقبلاً: أنشئ ModuleScript داخل Modules يحتوي دالة init()
 	ثم أضف سطراً واحداً في القائمة أدناه. لا حاجة لتعديل أي نظام آخر.
@@ -43,6 +48,9 @@ local systems = {
 	{ name = "HarvestService",    module = require(Modules:WaitForChild("HarvestService")) },
 	{ name = "ShovelService",     module = require(Modules:WaitForChild("ShovelService")) },
 	{ name = "InventoryService",  module = require(Modules:WaitForChild("InventoryService")) },
+	{ name = "MoneyService",      module = require(Modules:WaitForChild("MoneyService")) },
+	{ name = "ShopService",       module = require(Modules:WaitForChild("ShopService")) },
+	{ name = "SellService",       module = require(Modules:WaitForChild("SellService")) },
 	-- DataService آخر نظام: يحمّل البيانات ثم يسترجع النخلات والأدوات
 	{ name = "DataService",       module = require(Modules:WaitForChild("DataService")) },
 }

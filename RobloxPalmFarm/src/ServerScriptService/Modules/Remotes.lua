@@ -46,8 +46,11 @@ function Remotes.init()
 	ensureEvent(RemoteNames.PlantSapling)
 	ensureEvent(RemoteNames.RequestTeleport)
 	ensureEvent(RemoteNames.RemovePalm)
+	ensureEvent(RemoteNames.BuySeed)
+	ensureEvent(RemoteNames.SellDates)
 	ensureEvent(RemoteNames.FarmAssigned)
 	ensureEvent(RemoteNames.Notify)
+	ensureEvent(RemoteNames.OpenGui)
 
 	return folder
 end

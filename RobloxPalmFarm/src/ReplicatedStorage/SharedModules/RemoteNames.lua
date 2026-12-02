@@ -16,10 +16,25 @@ RemoteNames.Folder = "RemoteEvents"
 RemoteNames.PlantSapling   = "PlantSapling"    -- طلب زراعة نخلة
 RemoteNames.RequestTeleport = "RequestTeleport" -- طلب انتقال
 RemoteNames.RemovePalm      = "RemovePalm"      -- طلب حذف نخلة بالمجرفة (يرسل رقم النخلة فقط)
+RemoteNames.BuySeed         = "BuySeed"         -- طلب شراء بذرة (يرسل رقم الزر فقط 1..5)
+RemoteNames.SellDates       = "SellDates"       -- طلب بيع التمر (يرسل "all" أو "held" فقط)
 
 -- أحداث يرسلها السيرفر إلى العميل
 RemoteNames.FarmAssigned = "FarmAssigned" -- إبلاغ اللاعب برقم مزرعته
 RemoteNames.Notify       = "Notify"       -- رسالة قصيرة للاعب (نجاح / رفض)
+RemoteNames.OpenGui      = "OpenGui"      -- فتح واجهة (المتجر / البيع) بعد ضغط ProximityPrompt
+
+-- الواجهات التي يمكن للسيرفر فتحها عبر OpenGui
+RemoteNames.GuiKinds = {
+	Shop = "Shop",
+	Sell = "Sell",
+}
+
+-- أنواع البيع المسموح بها في SellDates
+RemoteNames.SellModes = {
+	All  = "all",
+	Held = "held",
+}
 
 -- وجهات الانتقال المسموح بها (يتم التحقق منها في السيرفر أيضاً)
 RemoteNames.TeleportTargets = {

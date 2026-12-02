@@ -257,3 +257,35 @@ Workspace
   الحبة الطائرة محفوظة كـ "قيد التسليم" لو خرج اللاعب أثناء الطيران.
 - المجرفة (`المجرفة` في ServerStorage): Hitbox أحمر على نخلات اللاعب فقط، والحذف
   يتم في السيرفر بعد التحقق، ويُحفظ فوراً فلا تعود النخلة.
+
+## 9) التحديث الرابع: 5 أنواع نخيل + متجر + فلوس + بيع
+
+### ملفات جديدة
+| الملف | النوع | المكان |
+|---|---|---|
+| `PalmTypes` | ModuleScript | `ServerScriptService > Modules` |
+| `ShopConfig` | ModuleScript | `ServerScriptService > Modules` |
+| `MoneyService` | ModuleScript | `ServerScriptService > Modules` |
+| `ShopService` | ModuleScript | `ServerScriptService > Modules` |
+| `SellService` | ModuleScript | `ServerScriptService > Modules` |
+| `NumberFormat` | ModuleScript | `ReplicatedStorage > SharedModules` |
+| `ShopClient` | LocalScript | `StarterGui > ShopGui` |
+| `MoneyClient` | LocalScript | `StarterGui > MonyGui` |
+| `SellClient` | LocalScript | `StarterGui > SellItemTm` |
+
+RemoteEvents جديدة (تُنشأ تلقائياً): `BuySeed`, `SellDates`, `OpenGui`.
+مجلد جديد (يُنشأ تلقائياً): `ReplicatedStorage > PalmShopState` لحالة المتجر الموحّدة.
+
+### أنواع النخيل
+كل الأنواع في `PalmTypes.List`: الموديل، مراحل التمر، البذرة، أداة التمر، أوقات النمو،
+أماكن ظهور التمر (اختياري لكل نوع)، وسعر البيع. إضافة نوع جديد = جدول جديد فقط.
+
+### استمرار النمو أثناء الغياب
+كل الأوقات بتوقيت Unix (`Util.now`). عند العودة يُحسب ما مر فعلاً، ويحاكي
+`DateService` مراحل التمر والحبات الجديدة بنفس قواعد اللعب المباشر.
+البيانات القديمة (أوقات متبقية) تُحوّل تلقائياً، ونوعها "النخلة الأصيلة".
+
+### الإصلاحات
+- المجرفة: Highlight أحمر على شكل النخلة الحقيقي بدل الصندوق.
+- طيران التمر: يلاحق الشخصية بسرعة متزايدة حتى يلمسها فعلياً (بدون مدة ثابتة)،
+  ثم يلتصق بها لحظة ويختفي، وبعدها تُعطى الأداة.

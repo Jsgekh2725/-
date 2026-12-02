@@ -8,6 +8,8 @@
 		userId      مالك المزرعة
 		farmIndex   رقم المزرعة
 		position    مكان الزراعة
+		palmType    معرّف نوع النخلة (من PalmTypes)
+		typeDef     جدول نوع النخلة (الموديلات، الأوقات، أداة التمر...)
 		state       "soil" | "growing" | "complete"
 		model       موديل النخلة (قد يكون nil قبل بدء النمو)
 		alive       false بعد الحذف (لإيقاف أي عملية مؤجلة)
@@ -17,19 +19,25 @@
 	أي نظام مستقبلي (سقاية، تسميد، أمراض…) يضيف حقوله الخاصة على نفس الجدول.
 ]]
 
+local PalmTypes = require(script.Parent.PalmTypes)
+
 local PlantRegistry = {}
 
 local plantsByUser = {}  -- [userId] = { [plantId] = plant }
 local plantsById = {}    -- [plantId] = plant
 local nextId = 0
 
-function PlantRegistry.create(player, farmIndex, position)
+-- palmType: معرّف النوع (أي قيمة غير معروفة تعود للنوع الافتراضي)
+function PlantRegistry.create(player, farmIndex, position, palmType)
 	nextId += 1
+	local typeDef = PalmTypes.resolve(palmType)
 	local plant = {
 		id        = nextId,
 		userId    = player.UserId,
 		farmIndex = farmIndex,
 		position  = position,
+		palmType  = typeDef.id,
+		typeDef   = typeDef,
 		state     = "soil",
 		model     = nil,
 		alive     = true,

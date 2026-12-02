@@ -1,10 +1,13 @@
 --[[
-	DataService  (ModuleScript)  ← جديد
+	DataService  (ModuleScript)
 	المكان: ServerScriptService > Modules > DataService
 
 	نظام الحفظ باستخدام DataStoreService:
-		• يحفظ: النخلات (المكان + حالة النمو + الوقت المتبقي)، التمر (المكان +
-		  المرحلة + الوقت المتبقي)، والأدوات (البذور + التمر في الحقيبة واليد).
+		• يحفظ: الفلوس، النخلات (النوع + المكان + حالة النمو + أوقات Unix)،
+		  التمر (المكان + المرحلة + وقت المرحلة التالية)، والأدوات (بذور كل الأنواع
+		  + تمر كل الأنواع في الحقيبة واليد + التمر الطائر قيد التسليم).
+		• أوقات النمو مطلقة بتوقيت Unix، فالنمو يستمر أثناء غياب اللاعب
+		  (انظر PlantPersistence)، ولا يعتمد على بقاء السيرفر مفتوحاً.
 		• لا يحفظ الموديلات نفسها، بل بياناتها، ثم يعيد إنشاءها عند الدخول.
 		• كل القراءة والكتابة عبر UpdateAsync لتجنّب تعارض عمليات الحفظ.
 		• قفل جلسة (Session Lock): يمنع سيرفرين من الكتابة على نفس البيانات
@@ -17,13 +20,14 @@
 		  starterGiftClaimed وتُضاف البذرة إلى الأدوات المحفوظة داخل نفس عملية
 		  UpdateAsync الذرية، فلا تتكرر حتى مع الدخول السريع المتكرر أو تعدد
 		  السيرفرات أو إعادة تشغيلها، ولا تعتمد على وجود البذرة في الحقيبة.
-		• requestSave: حفظ سريع بعد التغييرات المهمة (مثل حذف نخلة بالمجرفة).
+		• requestSave: حفظ سريع بعد التغييرات المهمة (حذف نخلة، زراعة، شراء، بيع).
 
 	شكل البيانات المحفوظة (قابل للتوسعة: أي حقل جديد يُضاف بجانب الموجود):
 	{
-		version   = 1,
+		version   = 2,
+		money     = 0,
 		plants    = { ...انظر PlantPersistence... },
-		inventory = { saplings = 0, dates = 0 },
+		inventory = { saplings = 0, dates = 0, seed_Nafud = 0, dates_Nafud = 0, ... },
 		starterGiftClaimed = true,
 		createdAt = os.time(), updatedAt = os.time(),
 		sessionLock = { jobId = "...", time = os.time() } أو nil
@@ -40,6 +44,7 @@ local FarmService = require(script.Parent.FarmService)
 local PlantRegistry = require(script.Parent.PlantRegistry)
 local PlantPersistence = require(script.Parent.PlantPersistence)
 local InventoryService = require(script.Parent.InventoryService)
+local MoneyService = require(script.Parent.MoneyService)
 
 local DataService = {}
 
@@ -63,6 +68,7 @@ local function defaultData()
 	local now = os.time()
 	return {
 		version   = DataConfig.SchemaVersion,
+		money     = Config.Money.StartingMoney,
 		plants    = {},
 		inventory = {},
 		createdAt = now,
@@ -242,6 +248,12 @@ local function capture(player, session)
 	if inventory then
 		session.data.inventory = inventory
 	end
+
+	-- الفلوس
+	local money = MoneyService.getForSave(player)
+	if money ~= nil then
+		session.data.money = money
+	end
 end
 
 ------------------------------------------------------------------
@@ -420,6 +432,9 @@ local function onPlayerAdded(player)
 	-- البذرة المجانية (إن كانت أول مرة) أصبحت ضمن data.inventory بالفعل
 	InventoryService.setup(player, data.inventory)
 
+	-- الفلوس (لاعب قديم بدون رصيد محفوظ يبدأ بالرصيد الافتراضي)
+	MoneyService.setup(player, data.money)
+
 	-- النخلات والتمر: بعد تحديد المزرعة فقط
 	local farmIndex = waitForFarm(player, session, Config.Teleport.FarmWaitTimeout)
 	if session.leaving or not player.Parent or sessions[userId] ~= session then
@@ -456,6 +471,7 @@ local function onPlayerRemoving(player)
 	PlantRegistry.clearPlayer(userId)
 	Runtime.clearPlayer(player)
 	InventoryService.cleanup(player)
+	MoneyService.cleanup(player)
 
 	if not session then
 		return
@@ -479,7 +495,7 @@ function DataService.isReady(player)
 	return session ~= nil and session.ready == true and not session.leaving
 end
 
--- حفظ سريع بعد تغيير مهم (حذف نخلة مثلاً). تُجمع الطلبات المتتالية في حفظ واحد
+-- حفظ سريع بعد تغيير مهم (حذف نخلة، زراعة، شراء، بيع). تُجمع الطلبات المتتالية في حفظ واحد
 -- كل Config.Data.SaveDebounce ثانية حتى لا نتجاوز حدود DataStore.
 function DataService.requestSave(player)
 	local session = player and sessions[player.UserId]

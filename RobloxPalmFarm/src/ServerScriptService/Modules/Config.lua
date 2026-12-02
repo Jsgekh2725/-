@@ -4,7 +4,13 @@
 
 	كل أرقام وأسماء النظام في مكان واحد.
 	أي نظام جديد مستقبلاً يضيف قسمه الخاص هنا بدل تكرار الأرقام داخل السكربتات.
+
+	أنواع النخيل (الموديلات، البذور، أدوات التمر، أوقات النمو، أسعار البيع)
+	موجودة في ModuleScript مستقل: PalmTypes
+	إعدادات المتجر (الأسعار، المخزون، نسب الظهور) موجودة في: ShopConfig
 ]]
+
+local PalmTypes = require(script.Parent.PalmTypes)
 
 local Config = {}
 
@@ -19,19 +25,22 @@ Config.ShopPartName = "ShopPart"
 Config.SellPartName = "SellPart"
 
 ------------------------------------------------------------------
--- أسماء الموديلات والأدوات داخل ServerStorage (لا تُغيّر)
+-- أسماء النوع الأول (للتوافق مع الأنظمة القديمة؛ القيم الحقيقية في PalmTypes)
 ------------------------------------------------------------------
-Config.PalmModelName  = "Palm1"
-Config.DateStageModels = { "Palm11", "Palm12", "Palm13" } -- مراحل التمر بالترتيب
+local defaultType = PalmTypes.getDefault()
 
-Config.SaplingToolName = "النخلة الاصيلة"
-Config.DateToolName    = "التمر"
-Config.ShovelToolName  = "المجرفة"
+Config.PalmModelName       = defaultType.palmModel
+Config.DateStageModels     = defaultType.dateStages
+Config.SaplingToolName     = defaultType.seedTool   -- "النخلة الاصيلة" (بذرة الهدية المجانية)
+Config.DateToolName        = defaultType.dateTool   -- "تمر نخلة الاصيل"
+Config.DateAttachPartNames = PalmTypes.DefaultDateAttachParts
 
--- البارتات المسموح أن يظهر عليها التمر داخل موديل النخلة (الأسماء الجديدة فقط)
-Config.DateAttachPartNames = {
-	"221", "168", "196", "170", "153", "181", "182", "210",
-	"129", "158", "211", "160", "186", "189", "161", "166",
+Config.ShovelToolName = "المجرفة"
+
+-- أسماء بديلة لقوالب الأدوات داخل ServerStorage:
+-- إذا لم توجد أداة بالاسم الجديد يُستخدم الاسم القديم كقالب، وتُعطى للاعب بالاسم الجديد.
+Config.ToolTemplateAliases = {
+	["تمر نخلة الاصيل"] = { "التمر" },
 }
 
 ------------------------------------------------------------------
@@ -88,43 +97,58 @@ Config.Soil = {
 }
 
 ------------------------------------------------------------------
--- نمو النخلة
+-- نمو النخلة (المدة لكل نوع في PalmTypes.growthTime)
 ------------------------------------------------------------------
 Config.Growth = {
-	MinTotalTime        = 90,   -- أقل زمن لاكتمال النخلة
-	MaxTotalTime        = 120,  -- أقصى زمن لاكتمال النخلة
+	MinTotalTime        = defaultType.growthTime.min, -- للتوافق فقط
+	MaxTotalTime        = defaultType.growthTime.max, -- للتوافق فقط
 	HideUnnumberedParts = true, -- إخفاء البارتات غير المرقمة حتى اكتمال النمو
 }
 
 ------------------------------------------------------------------
--- التمر
+-- التمر (أوقات المراحل لكل نوع في PalmTypes)
 ------------------------------------------------------------------
 Config.Dates = {
-	MaxPerPalm       = 5,   -- الحد الأقصى لحبات التمر في نفس الوقت
-	FirstDelay       = 7,   -- بعد اكتمال النخلة قبل أول حبة
-	StageDelayMin    = 20,  -- أقل مدة بين مرحلة وأخرى
-	StageDelayMax    = 30,  -- أقصى مدة بين مرحلة وأخرى
-	NewDateDelayMin  = 30,  -- أقل مدة بعد Palm13 قبل بدء حبة جديدة
-	NewDateDelayMax  = 40,  -- أقصى مدة بعد Palm13 قبل بدء حبة جديدة
+	MaxPerPalm       = 5,   -- الحد الأقصى العام (كل نوع يحدد maxDates ولا يتجاوز هذا)
 	HarvestDistance  = 18,  -- مسافة التفاعل مع التمر
 	CollectCooldown  = 0.5, -- منع سبام الجمع
 
-	-- طيران التمر نحو اللاعب عند الجمع
-	FlySpeed         = 22,  -- سرعة الطيران (ستود/ثانية)
-	FlyMinTime       = 0.6, -- أقل مدة للطيران
-	FlyMaxTime       = 1.6, -- أقصى مدة للطيران
-	FlyArcHeight     = 3,   -- ارتفاع قوس المسار
-	FlyArriveDistance = 1.5,-- مسافة الوصول للاعب
-	FlySafetyTimeout = 4,   -- إنهاء آمن إذا تعطل الطيران لأي سبب
+	-- طيران التمر نحو اللاعب عند الجمع (يلاحق الشخصية حتى يلمسها فعلياً)
+	FlyStartSpeed    = 10,  -- السرعة عند الانطلاق (ستود/ثانية)
+	FlyAcceleration  = 35,  -- التسارع (ستود/ثانية²)
+	FlyMaxSpeed      = 60,  -- أقصى سرعة
+	FlyArcHeight     = 3,   -- ارتفاع القوس في منتصف المسار (يتلاشى عند الوصول)
+	FlyTouchDistance = 1.2, -- المسافة بين التمر وجسم الشخصية التي تُعتبر لمساً
+	FlyAbsorbTime    = 0.2, -- بعد اللمس يبقى التمر ملتصقاً بالشخصية لحظة ثم يختفي
+	FlyMaxTime       = 15,  -- حد أمان: إذا لم يصل خلال هذه المدة يُسلَّم بأمان
+}
+
+------------------------------------------------------------------
+-- الفلوس
+------------------------------------------------------------------
+Config.Money = {
+	StartingMoney = 0,     -- رصيد اللاعب الجديد
+	MaxMoney      = 1e15,  -- أقصى رصيد (حماية من الأرقام الخاطئة)
+	AttributeName = "Money", -- خاصية على اللاعب يقرأها العميل للعرض فقط
+}
+
+------------------------------------------------------------------
+-- البيع
+------------------------------------------------------------------
+Config.Sell = {
+	PromptName   = "SellGui2", -- ProximityPrompt يفتح واجهة البيع
+	MaxDistance  = 30,         -- أقصى مسافة بين اللاعب ومكان البيع لتنفيذ البيع
+	Cooldown     = 0.5,        -- منع سبام البيع
+	MaxPerSale   = 2000,       -- حد أمان لعدد الأدوات في عملية بيع واحدة
 }
 
 ------------------------------------------------------------------
 -- الحفظ (DataStore)
 ------------------------------------------------------------------
 Config.Data = {
-	StoreName          = "PalmFarmData_v1", -- اسم الـ DataStore
+	StoreName          = "PalmFarmData_v1", -- اسم الـ DataStore (لا تغيّره حتى لا تضيع البيانات)
 	KeyPrefix          = "Player_",         -- المفتاح = Player_<UserId>
-	SchemaVersion      = 1,                 -- رقم نسخة شكل البيانات (للتوسعة مستقبلاً)
+	SchemaVersion      = 2,                 -- 2 = أوقات النمو بتوقيت Unix (يستمر النمو أثناء الغياب)
 	AutoSaveInterval   = 60,                -- حفظ دوري كل 60 ثانية
 	MaxRetries         = 5,                 -- عدد محاولات القراءة/الحفظ عند الفشل
 	RetryDelay         = 2,                 -- ثانية (تتضاعف مع كل محاولة)
@@ -132,16 +156,17 @@ Config.Data = {
 	LockWaitAttempts   = 6,                 -- مرات انتظار تحرير القفل قبل أخذه
 	LockWaitDelay      = 5,                 -- ثانية بين كل انتظار
 	StarterGiftSaplings = 1,                -- هدية البداية: مرة واحدة فقط لكل UserId
-	SaveDebounce       = 3,                 -- حفظ سريع بعد التغييرات المهمة (مثل حذف نخلة)
+	SaveDebounce       = 3,                 -- حفظ سريع بعد التغييرات المهمة (حذف/شراء/بيع)
 	ShutdownTimeout    = 25,                -- أقصى انتظار للحفظ عند إغلاق السيرفر
 
-	-- الأدوات التي تُحفظ: المفتاح داخل البيانات = اسم الأداة في ServerStorage
-	-- لإضافة أداة جديدة مستقبلاً أضف سطراً هنا فقط.
-	SavedTools = {
-		{ key = "saplings", tool = "النخلة الاصيلة" },
-		{ key = "dates",    tool = "التمر" },
-	},
+	-- الأدوات التي تُحفظ: تُبنى تلقائياً من PalmTypes (بذرة + تمر لكل نوع)
+	SavedTools = {},
 }
+
+for _, def in ipairs(PalmTypes.List) do
+	table.insert(Config.Data.SavedTools, { key = def.seedKey, tool = def.seedTool, kind = "Seed", palmType = def.id })
+	table.insert(Config.Data.SavedTools, { key = def.dateKey, tool = def.dateTool, kind = "Date", palmType = def.id })
+end
 
 ------------------------------------------------------------------
 -- أسماء مجلدات التشغيل داخل Workspace (ينشئها السيرفر تلقائياً)

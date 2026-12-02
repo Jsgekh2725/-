@@ -2,13 +2,16 @@
 	InventoryService  (ModuleScript)
 	المكان: ServerScriptService > Modules > InventoryService
 
-	حفظ واسترجاع أدوات اللاعب (بذور النخيل وأدوات التمر):
+	حفظ واسترجاع أدوات اللاعب (بذور كل أنواع النخيل وأدوات التمر لكل نوع):
 		• يعدّ الأدوات الموجودة في Backpack والممسوكة في اليد (داخل الشخصية).
 		• عند دخول اللاعب يعطيه نفس العدد المحفوظ بالضبط (بدون تكرار أو فقدان).
 		• عند الموت: يُحفظ العدد قبل حذف الشخصية ويُعاد للشخصية الجديدة،
 		  لأن Roblox يمسح الحقيبة عند كل ظهور جديد.
-		• الأدوات التي تُحفظ معرّفة في Config.Data.SavedTools، وإضافة أداة جديدة
-		  مستقبلاً تكون بسطر واحد هناك.
+		• الأدوات التي تُحفظ معرّفة في Config.Data.SavedTools (تُبنى تلقائياً من
+		  PalmTypes)، فإضافة نوع نخلة جديد يضيف بذرته وتمره للحفظ تلقائياً.
+		• كل أداة يعطيها السيرفر تحمل خاصية PF_Kind ("Seed" / "Date") يستخدمها
+		  العميل للواجهة فقط، ولا يمكن إسقاطها (CanBeDropped = false) حتى لا تنتقل
+		  للاعب آخر.
 
 	البذرة المجانية:
 		• تُعطى مرة واحدة فقط في DataService (داخل نفس عملية UpdateAsync التي
@@ -58,22 +61,37 @@ local function sanitizeCounts(saved)
 	return counts
 end
 
+local entryByTool = {}
+for _, entry in ipairs(Config.Data.SavedTools) do
+	entryByTool[entry.tool] = entry
+end
+
 local function getKeyForTool(toolName)
-	for _, entry in ipairs(Config.Data.SavedTools) do
-		if entry.tool == toolName then
-			return entry.key
-		end
-	end
-	return nil
+	local entry = entryByTool[toolName]
+	return entry and entry.key or nil
 end
 InventoryService.getKeyForTool = getKeyForTool
 
+-- قالب الأداة في ServerStorage (مع الأسماء البديلة في Config.ToolTemplateAliases)
 local function getTemplate(toolName)
 	local template = ServerStorage:FindFirstChild(toolName)
 	if template and template:IsA("Tool") then
 		return template
 	end
+	local aliases = Config.ToolTemplateAliases and Config.ToolTemplateAliases[toolName]
+	if aliases then
+		for _, alias in ipairs(aliases) do
+			local fallback = ServerStorage:FindFirstChild(alias)
+			if fallback and fallback:IsA("Tool") then
+				return fallback
+			end
+		end
+	end
 	return nil
+end
+
+function InventoryService.hasTemplate(toolName)
+	return getTemplate(toolName) ~= nil
 end
 
 local function cloneInto(toolName, backpack)
@@ -83,6 +101,12 @@ local function cloneInto(toolName, backpack)
 	end
 	local tool = template:Clone()
 	tool.Name = toolName
+	tool.CanBeDropped = false
+	local entry = entryByTool[toolName]
+	if entry then
+		tool:SetAttribute("PF_Kind", entry.kind)
+		tool:SetAttribute("PF_PalmType", entry.palmType)
+	end
 	tool.Parent = backpack
 	return true
 end
@@ -241,6 +265,44 @@ function InventoryService.deliverPending(player, toolName)
 
 	-- الشخصية غير جاهزة (موت/إعادة ظهور): نضيفها للعدد وتُعطى مع الشخصية القادمة
 	state.counts[key] = (state.counts[key] or 0) + 1
+	return true
+end
+
+------------------------------------------------------------------
+-- إعطاء أداة مباشرة (الشراء من المتجر مثلاً). يعيد true إذا وصلت أو حُجزت للاعب.
+-- إذا كانت الشخصية غير جاهزة (موت/إعادة ظهور) تُضاف للعدد وتُعطى مع الشخصية القادمة.
+------------------------------------------------------------------
+function InventoryService.giveTool(player, toolName, amount)
+	amount = math.clamp(math.floor(tonumber(amount) or 1), 1, 100)
+	if not getTemplate(toolName) then
+		warn(("[InventoryService] الأداة %s غير موجودة في ServerStorage"):format(toolName))
+		return false
+	end
+
+	local key = getKeyForTool(toolName)
+	local backpack = player:FindFirstChildOfClass("Backpack")
+
+	-- أداة غير مسجلة في الحفظ: تُعطى مباشرة فقط
+	if not key then
+		if not backpack then return false end
+		for _ = 1, amount do
+			cloneInto(toolName, backpack)
+		end
+		return true
+	end
+
+	local state = states[player.UserId]
+	if not state or not player.Parent then
+		return false
+	end
+
+	local character = player.Character
+	local ready = character and character.Parent and backpack and state.givenCharacter == character
+	for _ = 1, amount do
+		if not (ready and cloneInto(toolName, backpack)) then
+			state.counts[key] = (state.counts[key] or 0) + 1
+		end
+	end
 	return true
 end
 

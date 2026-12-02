@@ -2,8 +2,10 @@
 	PlantingClient  (LocalScript)
 	المكان: StarterPlayer > StarterPlayerScripts > PlantingClient
 
-	مهمته الوحيدة: معرفة النقطة التي ضغط عليها اللاعب وهو يمسك أداة
-	"النخلة الاصيلة"، وإرسالها للسيرفر.
+	مهمته الوحيدة: معرفة النقطة التي ضغط عليها اللاعب وهو يمسك أي بذرة نخلة
+	(كل الأنواع)، وإرسالها للسيرفر.
+	البذور تُعرف بخاصية PF_Kind = "Seed" التي يضعها السيرفر على الأداة.
+	العميل لا يرسل نوع البذرة؛ السيرفر يعرفه من الأداة الممسوكة فعلياً.
 	كل التحقق (الملكية، الحدود، المسافة، التهدئة) يتم في السيرفر.
 	يدعم الكمبيوتر والجوال لأن Tool.Activated يعمل على جميع الأجهزة.
 ]]
@@ -40,8 +42,13 @@ local function sendPlantRequest()
 	plantRemote:FireServer(target, hitPosition)
 end
 
+local function isSeedTool(tool)
+	return tool:GetAttribute(SharedConfig.ToolKindAttribute) == "Seed"
+		or tool.Name == SharedConfig.SaplingToolName
+end
+
 local function watchTool(tool)
-	if not tool:IsA("Tool") or tool.Name ~= SharedConfig.SaplingToolName then
+	if not tool:IsA("Tool") or not isSeedTool(tool) then
 		return
 	end
 	if connections[tool] then

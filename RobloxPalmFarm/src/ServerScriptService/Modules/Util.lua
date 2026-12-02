@@ -22,6 +22,39 @@ function Util.findWorkspacePart(name)
 end
 
 ------------------------------------------------------------------
+-- البحث عن عنصر بالاسم والنوع في أي مكان داخل الماب
+------------------------------------------------------------------
+function Util.findWorkspaceDescendant(name, className)
+	for _, descendant in ipairs(Workspace:GetDescendants()) do
+		if descendant.Name == name and (not className or descendant:IsA(className)) then
+			return descendant
+		end
+	end
+	return nil
+end
+
+-- موقع عنصر في العالم (BasePart أو Attachment أو Model)
+function Util.getInstancePosition(instance)
+	if not instance then return nil end
+	if instance:IsA("BasePart") then
+		return instance.Position
+	elseif instance:IsA("Attachment") then
+		return instance.WorldPosition
+	elseif instance:IsA("Model") then
+		return instance:GetPivot().Position
+	end
+	return nil
+end
+
+------------------------------------------------------------------
+-- الوقت الحقيقي بتوقيت Unix (ثوانٍ بكسور). نفس القيمة في كل السيرفرات،
+-- لذلك تُستخدم لكل أوقات النمو حتى يستمر النمو أثناء غياب اللاعب.
+------------------------------------------------------------------
+function Util.now()
+	return DateTime.now().UnixTimestampMillis / 1000
+end
+
+------------------------------------------------------------------
 -- شخصية اللاعب (تدعم R6 و R15)
 ------------------------------------------------------------------
 function Util.getCharacterParts(player)

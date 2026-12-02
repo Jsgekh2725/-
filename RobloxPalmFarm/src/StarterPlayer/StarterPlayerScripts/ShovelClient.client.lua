@@ -1,15 +1,16 @@
 --[[
-	ShovelClient  (LocalScript)  ← جديد
+	ShovelClient  (LocalScript)
 	المكان: StarterPlayer > StarterPlayerScripts > ShovelClient
 
 	واجهة المجرفة من جهة العميل:
 		• يعمل فقط أثناء إمساك أداة "المجرفة".
-		• عند توجيه المؤشر نحو نخلة مزروعة يملكها اللاعب يظهر Hitbox أحمر
-		  يغطي النخلة كاملة من الأعلى إلى الأسفل، ويتحرك مع النخلة المستهدفة.
-		• إذا لم يكن المؤشر على نخلة يختفي الـ Hitbox.
-		• الـ Hitbox محلي (داخل الكاميرا) ولا يتصادم ولا يؤثر على الحركة.
-		• لا يظهر على الأشجار أو أي موديلات أخرى: البحث يتم فقط داخل مجلد
-		  النخلات المزروعة PalmFarmRuntime.
+		• عند توجيه المؤشر نحو نخلة مزروعة يملكها اللاعب تظهر النخلة نفسها
+		  باللون الأحمر (Highlight) بشكلها الحقيقي وأجزائها، بدون أي مربعات.
+		• التحديد ينتقل للنخلة التي يشير إليها اللاعب.
+		• يختفي التحديد عند عدم الإشارة إلى نخلة أو عند ترك المجرفة.
+		• التحديد محلي (يراه اللاعب فقط) ولا يؤثر على التصادم أو الحركة.
+		• لا يظهر على نخلات اللاعبين الآخرين ولا على الأشجار أو أي موديلات أخرى:
+		  البحث يتم فقط داخل مجلد النخلات المزروعة PalmFarmRuntime.
 		• عند الضغط يرسل رقم النخلة فقط للسيرفر، والسيرفر هو من يتحقق ويحذف.
 ]]
 
@@ -31,69 +32,75 @@ local mouse = player:GetMouse()
 local raycastParams = RaycastParams.new()
 raycastParams.FilterType = Enum.RaycastFilterType.Include
 
-local hitbox            -- الصندوق الأحمر
-local selectionBox      -- إطار حول الصندوق لوضوح أكبر
+local highlight         -- تحديد النخلة باللون الأحمر
 local currentPlantId    -- النخلة المستهدفة حالياً
 local currentModel
 local renderConnection
 local equippedCount = 0 -- عدد المجارف الممسوكة (عادة 0 أو 1)
 local lastSend = 0
 local toolConnections = {}
-local boundsCache = setmetatable({}, { __mode = "k" }) -- [model] = { cframe, size }
 
 ------------------------------------------------------------------
--- الـ Hitbox الأحمر
+-- تحديد النخلة (Highlight أحمر يغطي شكلها الحقيقي)
 ------------------------------------------------------------------
-local function ensureHitbox()
-	if hitbox then return end
+local highlightDestroyed = true
 
-	hitbox = Instance.new("Part")
-	hitbox.Name = "PalmShovelHitbox"
-	hitbox.Anchored = true
-	hitbox.CanCollide = false
-	hitbox.CanTouch = false
-	hitbox.CanQuery = false
-	hitbox.CastShadow = false
-	hitbox.Material = Enum.Material.Neon
-	hitbox.Color = SharedConfig.ShovelHitboxColor
-	hitbox.Transparency = 0.6
+local function ensureHighlight()
+	-- إذا حُذف مع نخلة سابقة نُنشئ واحداً جديداً
+	if highlight and not highlightDestroyed then
+		return highlight
+	end
 
-	selectionBox = Instance.new("SelectionBox")
-	selectionBox.Adornee = hitbox
-	selectionBox.Color3 = SharedConfig.ShovelHitboxColor
-	selectionBox.LineThickness = 0.08
-	selectionBox.SurfaceTransparency = 1
-	selectionBox.Parent = hitbox
+	local created = Instance.new("Highlight")
+	created.Name = "PalmShovelHighlight"
+	created.FillColor = SharedConfig.ShovelHitboxColor
+	created.OutlineColor = SharedConfig.ShovelHitboxColor
+	created.FillTransparency = SharedConfig.ShovelHighlightFillTransparency
+	created.OutlineTransparency = SharedConfig.ShovelHighlightOutlineTransparency
+	created.DepthMode = SharedConfig.ShovelHighlightAlwaysOnTop
+		and Enum.HighlightDepthMode.AlwaysOnTop
+		or Enum.HighlightDepthMode.Occluded
+	created.Enabled = false
+	created.Destroying:Connect(function()
+		if highlight == created then
+			highlightDestroyed = true
+		end
+	end)
+
+	highlight = created
+	highlightDestroyed = false
+	return created
 end
 
-local function hideHitbox()
+local function hideHighlight()
 	currentPlantId = nil
 	currentModel = nil
-	if hitbox then
-		hitbox.Parent = nil
+	if highlight and not highlightDestroyed then
+		highlight.Enabled = false
+		highlight.Adornee = nil
+		-- لا نتركه داخل نخلة قد تُحذف
+		pcall(function() highlight.Parent = nil end)
 	end
 end
 
-local function getBounds(model)
-	local cached = boundsCache[model]
-	if cached then
-		return cached.cframe, cached.size
+local function showHighlight(model, plantId)
+	local current = ensureHighlight()
+	if currentModel ~= model or current.Adornee ~= model or current.Parent ~= model then
+		-- داخل موديل النخلة نفسه (نسخة محلية لا تنتقل للسيرفر)
+		local ok = pcall(function()
+			current.Adornee = model
+			current.Parent = model
+		end)
+		if not ok then
+			highlightDestroyed = true
+			current = ensureHighlight()
+			current.Adornee = model
+			current.Parent = model
+		end
 	end
-	local cframe, size = model:GetBoundingBox()
-	boundsCache[model] = { cframe = cframe, size = size }
-	return cframe, size
-end
-
-local function showHitbox(model, plantId)
-	ensureHitbox()
-	if currentModel ~= model then
-		local cframe, size = getBounds(model)
-		hitbox.CFrame = cframe
-		hitbox.Size = size + Vector3.new(0.3, 0.3, 0.3)
-	end
+	current.Enabled = true
 	currentModel = model
 	currentPlantId = plantId
-	hitbox.Parent = Workspace.CurrentCamera
 end
 
 ------------------------------------------------------------------
@@ -105,7 +112,7 @@ local function findPalmFromPart(part, runtimeFolder)
 		-- مجلد النخلة (Plant_<id>) يحمل PlantId و OwnerUserId
 		if node:IsA("Folder") and node:GetAttribute("PlantId") ~= nil then
 			if node:GetAttribute("OwnerUserId") ~= player.UserId then
-				return nil -- نخلة لاعب آخر: لا Hitbox
+				return nil -- نخلة لاعب آخر: لا تحديد
 			end
 			for _, child in ipairs(node:GetChildren()) do
 				-- موديل النخلة (وليس موديل تمر)
@@ -123,7 +130,7 @@ end
 local function updateTarget()
 	local runtimeFolder = Workspace:FindFirstChild(SharedConfig.RuntimeFolderName)
 	if not runtimeFolder then
-		hideHitbox()
+		hideHighlight()
 		return
 	end
 
@@ -134,12 +141,12 @@ local function updateTarget()
 	if result and result.Instance then
 		local model, plantId = findPalmFromPart(result.Instance, runtimeFolder)
 		if model and model.Parent and type(plantId) == "number" then
-			showHitbox(model, plantId)
+			showHighlight(model, plantId)
 			return
 		end
 	end
 
-	hideHitbox()
+	hideHighlight()
 end
 
 ------------------------------------------------------------------
@@ -158,7 +165,7 @@ local function stopTargeting()
 		renderConnection:Disconnect()
 		renderConnection = nil
 	end
-	hideHitbox()
+	hideHighlight()
 end
 
 local function onActivated()
@@ -229,7 +236,7 @@ local function onCharacter(character)
 		renderConnection:Disconnect()
 		renderConnection = nil
 	end
-	hideHitbox()
+	hideHighlight()
 
 	watchContainer(character)
 	watchContainer(player:FindFirstChildOfClass("Backpack"))
