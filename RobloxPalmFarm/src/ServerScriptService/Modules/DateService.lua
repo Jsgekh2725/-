@@ -62,24 +62,20 @@ local function pickSlot(plant)
 		return nil
 	end
 
-	local free, all = {}, {}
-	for name, part in pairs(attachParts) do
-		table.insert(all, name)
+	-- نختار فقط من الأماكن الفارغة حتى لا تظهر حبتان في نفس المكان
+	local free = {}
+	for name in pairs(attachParts) do
 		if not plant.dates[name] then
 			table.insert(free, name)
 		end
 	end
 
-	if #free > 0 then
-		local name = free[math.random(1, #free)]
-		return name, attachParts[name]
-	end
-
-	-- لا توجد أماكن فارغة: نسمح بإعادة الاستخدام فقط إذا كانت الأماكن أقل من الحد
-	if #all > 0 then
+	if #free == 0 then
 		return nil
 	end
-	return nil
+
+	local name = free[math.random(1, #free)]
+	return name, attachParts[name]
 end
 
 ------------------------------------------------------------------

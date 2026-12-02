@@ -51,12 +51,4 @@ for _, system in ipairs(systems) do
 	end
 end
 
--- تنظيف نخلات ومزرعة اللاعب عند تحرير مزرعته
-local PlantRegistry = require(Modules:WaitForChild("PlantRegistry"))
-local FarmService = require(Modules:WaitForChild("FarmService"))
-FarmService.onFarmReleased(function(player)
-	PlantRegistry.clearPlayer(player.UserId)
-	Runtime.clearPlayer(player)
-end)
-
 print("[PalmFarm] النظام جاهز")
