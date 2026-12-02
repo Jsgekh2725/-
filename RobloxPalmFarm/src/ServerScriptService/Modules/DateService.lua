@@ -9,7 +9,8 @@
 		  مع التأكد من وجود البارت فعلياً، والاختيار من الأماكن الفارغة فقط.
 		• المراحل: Palm11 ← (20-30 ث عشوائي) ← Palm12 ← (20-30 ث عشوائي) ← Palm13.
 		• التغيير فوري بدون أي تدريج، وكل المراحل بنفس نقطة الظهور.
-		• قاعدة موديل التمر تلامس سطح البارت تماماً (حساب دقيق في كل مرحلة).
+		• التمر معلّق أسفل بارت الظهور: أعلى نقطة في موديل التمر تلامس السطح
+		  السفلي للبارت تماماً (حساب دقيق في كل مرحلة، بلا اختراق ولا فراغ).
 		• بعد وصول الحبة إلى Palm13 ينتظر 30-40 ث عشوائياً ثم تبدأ حبة جديدة.
 		• الحد الأقصى 5 حبات في نفس الوقت لكل نخلة.
 
@@ -110,9 +111,9 @@ local function pickSlot(plant)
 	return name, attachParts[name]
 end
 
--- نقطة الظهور: على السطح العلوي لبارت الظهور مباشرة
+-- نقطة الظهور: منتصف السطح السفلي لبارت الظهور
 local function getSpawnPoint(attachPart)
-	return Util.getTopSurfacePoint(attachPart)
+	return Util.getBottomSurfacePoint(attachPart)
 end
 
 local function hasGrowingDate(plant)
@@ -137,8 +138,8 @@ local function buildStageModel(plant, date, stage)
 	model.Name = template.Name
 	Util.anchorModel(model)
 
-	-- قاعدة التمر على سطح البارت تماماً: لا ارتفاع ولا اختراق
-	Util.placeModelOnSurface(model, date.basePosition, Util.getVisibleParts(model, false), "center")
+	-- التمر معلّق أسفل البارت: أعلاه يلامس السطح السفلي تماماً (نفس النقطة لكل المراحل)
+	Util.placeModelBelowSurface(model, date.basePosition, Util.getVisibleParts(model, false))
 
 	for _, descendant in ipairs(model:GetDescendants()) do
 		if descendant:IsA("BasePart") then
@@ -318,19 +319,25 @@ end
 
 ------------------------------------------------------------------
 -- تحرير مكان حبة بعد جمعها (يستدعيه HarvestService)
+-- detachModel = true: لا يُحذف الموديل بل يُعاد (لطيرانه نحو اللاعب)
 ------------------------------------------------------------------
-function DateService.releaseDate(plant, date)
-	if not plant or not date then return end
+function DateService.releaseDate(plant, date, detachModel)
+	if not plant or not date then return nil end
 	if plant.dates[date.slotName] ~= date then
-		return
+		return nil
 	end
 	plant.dates[date.slotName] = nil
 	plant.dateCount = math.max(0, plant.dateCount - 1)
 	date.collected = true
 	date.token = (date.token or 0) + 1
 
+	local detached = nil
 	if date.model then
-		date.model:Destroy()
+		if detachModel then
+			detached = date.model
+		else
+			date.model:Destroy()
+		end
 		date.model = nil
 	end
 
@@ -338,6 +345,8 @@ function DateService.releaseDate(plant, date)
 	if not hasGrowingDate(plant) and not plant.spawnDueAt then
 		scheduleSpawn(plant, randomNewDateDelay())
 	end
+
+	return detached
 end
 
 ------------------------------------------------------------------

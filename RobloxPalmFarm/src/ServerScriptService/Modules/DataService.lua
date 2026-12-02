@@ -13,12 +13,18 @@
 		  حتى ينجح الحفظ، فلا تضيع بسبب فشل مؤقت.
 		• حفظ عند الخروج + حفظ دوري + BindToClose عند إغلاق السيرفر.
 		• لا يُسمح بالزراعة أو الجمع قبل اكتمال التحميل والاسترجاع (isReady).
+		• هدية البداية (بذرة واحدة) مرة واحدة فقط لكل UserId: تُسجَّل
+		  starterGiftClaimed وتُضاف البذرة إلى الأدوات المحفوظة داخل نفس عملية
+		  UpdateAsync الذرية، فلا تتكرر حتى مع الدخول السريع المتكرر أو تعدد
+		  السيرفرات أو إعادة تشغيلها، ولا تعتمد على وجود البذرة في الحقيبة.
+		• requestSave: حفظ سريع بعد التغييرات المهمة (مثل حذف نخلة بالمجرفة).
 
 	شكل البيانات المحفوظة (قابل للتوسعة: أي حقل جديد يُضاف بجانب الموجود):
 	{
 		version   = 1,
 		plants    = { ...انظر PlantPersistence... },
 		inventory = { saplings = 0, dates = 0 },
+		starterGiftClaimed = true,
 		createdAt = os.time(), updatedAt = os.time(),
 		sessionLock = { jobId = "...", time = os.time() } أو nil
 	}
@@ -82,6 +88,40 @@ local function sanitize(raw)
 		data.sessionLock = nil
 	end
 	return data
+end
+
+-- هدية البداية: مرة واحدة فقط. تُستدعى داخل UpdateAsync قبل الكتابة.
+-- isNew = لا توجد بيانات سابقة لهذا اللاعب إطلاقاً.
+-- اللاعبون القدامى (بيانات بدون العلامة) استلموا بذرة البداية في النسخة السابقة،
+-- لذلك تُسجَّل لهم العلامة فقط بدون بذرة إضافية.
+local function applyStarterGift(data, isNew)
+	if data.starterGiftClaimed == true then
+		return false
+	end
+	data.starterGiftClaimed = true
+
+	if not isNew then
+		return false
+	end
+
+	local saplingKey
+	for _, entry in ipairs(DataConfig.SavedTools) do
+		if entry.tool == Config.SaplingToolName then
+			saplingKey = entry.key
+			break
+		end
+	end
+	if not saplingKey then
+		warn("[DataService] أداة البذور غير موجودة في Config.Data.SavedTools، لا يمكن حفظ هدية البداية")
+		return false
+	end
+
+	if type(data.inventory) ~= "table" then
+		data.inventory = {}
+	end
+	local current = tonumber(data.inventory[saplingKey]) or 0
+	data.inventory[saplingKey] = math.max(0, math.floor(current)) + DataConfig.StarterGiftSaplings
+	return true
 end
 
 local function isLockedByOther(lock, now)
@@ -149,6 +189,8 @@ local function loadData(userId)
 				end
 
 				lockedByOther = false
+				-- الهدية والعلامة تُكتبان مع قفل الجلسة في نفس العملية الذرية
+				applyStarterGift(data, isNew)
 				data.sessionLock = { jobId = game.JobId, time = now }
 				loaded = data
 				return data
@@ -360,6 +402,7 @@ local function onPlayerAdded(player)
 			warn("[DataService] DataStore غير متاح في Studio. فعّل: Game Settings > Security > Enable Studio Access to API Services. اللعب الآن بدون حفظ.")
 			data = defaultData()
 			isNew = true
+			applyStarterGift(data, true)
 			session.saveEnabled = false
 		else
 			-- لا نسمح باللعب ببيانات فارغة قد تُكتب فوق بياناته الحقيقية
@@ -374,7 +417,8 @@ local function onPlayerAdded(player)
 	session.isNew = isNew
 
 	-- الأدوات والبذور (تُعطى مرة واحدة لكل شخصية بدون تكرار)
-	InventoryService.setup(player, data.inventory, isNew)
+	-- البذرة المجانية (إن كانت أول مرة) أصبحت ضمن data.inventory بالفعل
+	InventoryService.setup(player, data.inventory)
 
 	-- النخلات والتمر: بعد تحديد المزرعة فقط
 	local farmIndex = waitForFarm(player, session, Config.Teleport.FarmWaitTimeout)
@@ -433,6 +477,28 @@ end
 function DataService.isReady(player)
 	local session = player and sessions[player.UserId]
 	return session ~= nil and session.ready == true and not session.leaving
+end
+
+-- حفظ سريع بعد تغيير مهم (حذف نخلة مثلاً). تُجمع الطلبات المتتالية في حفظ واحد
+-- كل Config.Data.SaveDebounce ثانية حتى لا نتجاوز حدود DataStore.
+function DataService.requestSave(player)
+	local session = player and sessions[player.UserId]
+	if not session or not session.loaded or session.leaving or not session.saveEnabled then
+		return
+	end
+	if session.saveQueued then
+		return
+	end
+	session.saveQueued = true
+
+	task.delay(DataConfig.SaveDebounce, function()
+		session.saveQueued = false
+		if session.leaving or sessions[player.UserId] ~= session or not player.Parent then
+			return -- الحفظ النهائي عند الخروج سيتولى الأمر
+		end
+		capture(player, session)
+		commit(player.UserId, session, false)
+	end)
 end
 
 -- حفظ فوري (مفيد لأنظمة مستقبلية مثل البيع)

@@ -36,7 +36,8 @@ ServerScriptService
     ├── PlantingService            (ModuleScript)  ← نظام الزراعة
     ├── PalmGrowthService          (ModuleScript)  ← نظام نمو النخلة
     ├── DateService                (ModuleScript)  ← ظهور التمر ومراحله
-    ├── HarvestService             (ModuleScript)  ← نظام جمع التمر
+    ├── HarvestService             (ModuleScript)  ← نظام جمع التمر (طيران التمر)
+    ├── ShovelService              (ModuleScript)  ← حذف النخيل بالمجرفة
     ├── InventoryService           (ModuleScript)  ← حفظ واسترجاع الأدوات والبذور
     ├── PlantPersistence           (ModuleScript)  ← تحويل النخلات والتمر لبيانات حفظ
     └── DataService                (ModuleScript)  ← الحفظ في DataStore
@@ -48,6 +49,7 @@ ReplicatedStorage
 └── RemoteEvents                   (Folder)  ← يُنشئه السيرفر تلقائياً، لا تنشئه يدوياً
     ├── PlantSapling               (RemoteEvent)
     ├── RequestTeleport            (RemoteEvent)
+    ├── RemovePalm                 (RemoteEvent)
     ├── FarmAssigned               (RemoteEvent)
     └── Notify                     (RemoteEvent)
 
@@ -62,6 +64,7 @@ StarterGui
 StarterPlayer
 └── StarterPlayerScripts
     ├── PlantingClient             (LocalScript)   ← PlantingClient.client.lua
+    ├── ShovelClient               (LocalScript)   ← ShovelClient.client.lua
     └── PalmInteractionClient      (LocalScript)   ← PalmInteractionClient.client.lua
 
 ServerStorage  (موجودة مسبقاً، لا تُغيَّر أسماؤها)
@@ -242,3 +245,15 @@ Workspace
 - داخل Studio: فعّل `Game Settings > Security > Enable Studio Access to API Services`
   وإلا سيعمل النظام بدون حفظ (مع تحذير في Output).
 - عند الزراعة تُحذف الشتلة الممسوكة فقط، وتبقى بقية الشتلات المحفوظة في الحقيبة.
+
+---
+
+## 8) التحديث الثالث
+
+- التمر معلّق أسفل بارت الظهور: أعلى نقطة في موديل التمر تلامس السطح السفلي للبارت.
+- هدية البداية: بذرة واحدة مرة واحدة فقط لكل UserId (`starterGiftClaimed` في DataStore،
+  تُكتب مع البذرة في نفس `UpdateAsync` الذي يحمّل البيانات).
+- جمع التمر: الحبة تطير بمسار قوسي نحو اللاعب، والأداة تُعطى عند الوصول فقط.
+  الحبة الطائرة محفوظة كـ "قيد التسليم" لو خرج اللاعب أثناء الطيران.
+- المجرفة (`المجرفة` في ServerStorage): Hitbox أحمر على نخلات اللاعب فقط، والحذف
+  يتم في السيرفر بعد التحقق، ويُحفظ فوراً فلا تعود النخلة.

@@ -45,6 +45,7 @@ function Remotes.init()
 
 	ensureEvent(RemoteNames.PlantSapling)
 	ensureEvent(RemoteNames.RequestTeleport)
+	ensureEvent(RemoteNames.RemovePalm)
 	ensureEvent(RemoteNames.FarmAssigned)
 	ensureEvent(RemoteNames.Notify)
 

@@ -1,5 +1,5 @@
 --[[
-	InventoryService  (ModuleScript)  ← جديد
+	InventoryService  (ModuleScript)
 	المكان: ServerScriptService > Modules > InventoryService
 
 	حفظ واسترجاع أدوات اللاعب (بذور النخيل وأدوات التمر):
@@ -10,20 +10,29 @@
 		• الأدوات التي تُحفظ معرّفة في Config.Data.SavedTools، وإضافة أداة جديدة
 		  مستقبلاً تكون بسطر واحد هناك.
 
+	البذرة المجانية:
+		• تُعطى مرة واحدة فقط في DataService (داخل نفس عملية UpdateAsync التي
+		  تسجّل أنها استُلمت)، وتصل هنا كجزء من العدد المحفوظ مثل أي بذرة عادية.
+		• لا يوجد هنا أي إعطاء تلقائي آخر للبذور.
+
+	الأدوات قيد التسليم (pending):
+		• حبة التمر التي تطير نحو اللاعب تُحسب "قيد التسليم" حتى تصل.
+		• إذا خرج اللاعب أثناء الطيران تُحفظ ضمن أدواته فلا تضيع،
+		  وعند الوصول تتحول لأداة حقيقية مرة واحدة فقط (بدون تكرار).
+
 	منع التكرار:
 		• الأدوات تُعطى مرة واحدة فقط لكل شخصية (givenCharacter).
 		• لا يُعاد العدّ من الحقيبة قبل أن تُعطى الأدوات للشخصية الحالية،
 		  حتى لا يُحفظ صفر بالخطأ.
 ]]
 
-local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(script.Parent.Config)
 
 local InventoryService = {}
 
-local states = {} -- [userId] = { counts, givenCharacter, connections }
+local states = {} -- [userId] = { counts, pending, givenCharacter, connections }
 
 ------------------------------------------------------------------
 -- أدوات مساعدة
@@ -57,6 +66,7 @@ local function getKeyForTool(toolName)
 	end
 	return nil
 end
+InventoryService.getKeyForTool = getKeyForTool
 
 local function getTemplate(toolName)
 	local template = ServerStorage:FindFirstChild(toolName)
@@ -64,6 +74,17 @@ local function getTemplate(toolName)
 		return template
 	end
 	return nil
+end
+
+local function cloneInto(toolName, backpack)
+	local template = getTemplate(toolName)
+	if not template or not backpack then
+		return false
+	end
+	local tool = template:Clone()
+	tool.Name = toolName
+	tool.Parent = backpack
+	return true
 end
 
 ------------------------------------------------------------------
@@ -132,24 +153,12 @@ local function giveToCharacter(player, character)
 	backpack = player:FindFirstChildOfClass("Backpack") or backpack
 	if not backpack then return end
 
-	-- للتجربة: شتلة واحدة إذا لم يكن معه أي شتلة
-	if Config.GiveSaplingOnSpawn then
-		for _, entry in ipairs(Config.Data.SavedTools) do
-			if entry.tool == Config.SaplingToolName and (state.counts[entry.key] or 0) <= 0 then
-				state.counts[entry.key] = 1
-			end
-		end
-	end
-
 	for _, entry in ipairs(Config.Data.SavedTools) do
 		local amount = state.counts[entry.key] or 0
 		if amount > 0 then
-			local template = getTemplate(entry.tool)
-			if template then
+			if getTemplate(entry.tool) then
 				for _ = 1, amount do
-					local tool = template:Clone()
-					tool.Name = entry.tool
-					tool.Parent = backpack
+					cloneInto(entry.tool, backpack)
 				end
 			else
 				warn(("[InventoryService] الأداة %s غير موجودة في ServerStorage"):format(entry.tool))
@@ -162,21 +171,14 @@ end
 
 ------------------------------------------------------------------
 -- تجهيز اللاعب بعد تحميل بياناته
+-- savedInventory يحتوي العدد المحفوظ (والبذرة المجانية إن كانت أول مرة)
 ------------------------------------------------------------------
-function InventoryService.setup(player, savedInventory, isNewPlayer)
+function InventoryService.setup(player, savedInventory)
 	InventoryService.cleanup(player)
 
-	local counts = sanitizeCounts(savedInventory)
-	if isNewPlayer then
-		for _, entry in ipairs(Config.Data.SavedTools) do
-			if entry.tool == Config.SaplingToolName then
-				counts[entry.key] = math.max(counts[entry.key], Config.Data.StarterSaplings)
-			end
-		end
-	end
-
 	local state = {
-		counts         = counts,
+		counts         = sanitizeCounts(savedInventory),
+		pending        = emptyCounts(),
 		givenCharacter = nil,
 		connections    = {},
 	}
@@ -197,7 +199,53 @@ function InventoryService.setup(player, savedInventory, isNewPlayer)
 end
 
 ------------------------------------------------------------------
--- البيانات التي تُحفظ في DataStore
+-- الأدوات قيد التسليم (مثل حبة تمر تطير نحو اللاعب)
+------------------------------------------------------------------
+-- يعيد true إذا تم تسجيل أداة قيد التسليم
+function InventoryService.addPending(player, toolName)
+	local state = states[player.UserId]
+	local key = getKeyForTool(toolName)
+	if not state or not key then
+		return false
+	end
+	state.pending[key] = (state.pending[key] or 0) + 1
+	return true
+end
+
+-- تسليم أداة كانت قيد التسليم. يعيد true إذا وصلت للاعب (أو حُجزت له بأمان).
+-- إذا كان اللاعب يخرج (لا توجد حالة) لا يُعطى شيء، لأن الأداة حُفظت مسبقاً ضمن بياناته.
+function InventoryService.deliverPending(player, toolName)
+	local key = getKeyForTool(toolName)
+
+	-- أداة غير مسجلة في الحفظ: تُعطى مباشرة
+	if not key then
+		return cloneInto(toolName, player:FindFirstChildOfClass("Backpack"))
+	end
+
+	local state = states[player.UserId]
+	if not state or not player.Parent then
+		return false
+	end
+	if (state.pending[key] or 0) <= 0 then
+		return false -- لا يوجد شيء قيد التسليم (منع إعطاء أداة إضافية)
+	end
+	state.pending[key] -= 1
+
+	local character = player.Character
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if character and character.Parent and backpack and state.givenCharacter == character then
+		if cloneInto(toolName, backpack) then
+			return true
+		end
+	end
+
+	-- الشخصية غير جاهزة (موت/إعادة ظهور): نضيفها للعدد وتُعطى مع الشخصية القادمة
+	state.counts[key] = (state.counts[key] or 0) + 1
+	return true
+end
+
+------------------------------------------------------------------
+-- البيانات التي تُحفظ في DataStore (الأدوات الفعلية + قيد التسليم)
 ------------------------------------------------------------------
 function InventoryService.getForSave(player)
 	local state = states[player.UserId]
@@ -208,7 +256,7 @@ function InventoryService.getForSave(player)
 
 	local copy = {}
 	for key, value in pairs(state.counts) do
-		copy[key] = value
+		copy[key] = value + (state.pending[key] or 0)
 	end
 	return copy
 end

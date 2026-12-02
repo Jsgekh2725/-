@@ -242,9 +242,9 @@ function Util.getVisibleParts(model, onlyNumbered)
 	return result
 end
 
--- نقطة على السطح العلوي للبارت فوق/تحت نقطة معيّنة مباشرة (رأسياً)
+-- نقطة على السطح العلوي أو السفلي للبارت فوق/تحت نقطة معيّنة مباشرة (رأسياً)
 -- تعمل بدقة حتى لو كان البارت مائلاً. بدون position تُستخدم نقطة منتصف البارت.
-function Util.getTopSurfacePoint(part, position)
+local function getFaceSurfacePoint(part, position, upward)
 	local cf = part.CFrame
 	local half = part.Size * 0.5
 	local axes = {
@@ -253,13 +253,17 @@ function Util.getTopSurfacePoint(part, position)
 		{ vector = cf.LookVector,  half = half.Z },
 	}
 
-	-- الوجه العلوي = الوجه الذي يتجه عموده أكثر شيء للأعلى
+	-- الوجه المطلوب = الوجه الذي يتجه عموده أكثر شيء للأعلى (أو للأسفل)
 	local normal, halfSize, bestY = nil, nil, 0
 	for _, axis in ipairs(axes) do
 		local y = axis.vector.Y
 		if math.abs(y) > bestY then
 			bestY = math.abs(y)
-			normal = (y >= 0) and axis.vector or -axis.vector
+			if upward then
+				normal = (y >= 0) and axis.vector or -axis.vector
+			else
+				normal = (y <= 0) and axis.vector or -axis.vector
+			end
 			halfSize = axis.half
 		end
 	end
@@ -267,14 +271,24 @@ function Util.getTopSurfacePoint(part, position)
 	local center = cf.Position
 	local point = position or center
 	if not normal or bestY < 1e-4 then
-		return Vector3.new(point.X, center.Y + half.Y, point.Z)
+		local offsetY = upward and half.Y or -half.Y
+		return Vector3.new(point.X, center.Y + offsetY, point.Z)
 	end
 
-	-- معادلة مستوى الوجه العلوي: normal · (p - center) = halfSize
+	-- معادلة مستوى الوجه: normal · (p - center) = halfSize
 	local dx = point.X - center.X
 	local dz = point.Z - center.Z
 	local y = center.Y + (halfSize - normal.X * dx - normal.Z * dz) / normal.Y
 	return Vector3.new(point.X, y, point.Z)
+end
+
+function Util.getTopSurfacePoint(part, position)
+	return getFaceSurfacePoint(part, position, true)
+end
+
+-- السطح السفلي للبارت (يُستخدم لتعليق التمر أسفل بارت الظهور)
+function Util.getBottomSurfacePoint(part, position)
+	return getFaceSurfacePoint(part, position, false)
 end
 
 -- وضع الموديل بحيث تلامس أدنى نقطة مرئية فيه السطح تماماً (لا ارتفاع ولا اختراق)
@@ -310,6 +324,23 @@ function Util.placeModelOnSurface(model, surfacePoint, parts, anchorMode)
 	-- 2) الإزاحة الرأسية بعد الإزاحة الأفقية (أدنى نقطة = السطح)
 	local minV = Util.getWorldBounds(parts)
 	model:PivotTo(model:GetPivot() + Vector3.new(0, surfacePoint.Y - minV.Y, 0))
+end
+
+-- وضع الموديل معلّقاً أسفل سطح: أعلى نقطة مرئية فيه تلامس النقطة تماماً
+-- (لا يخترق البارت ولا يبتعد عنه). منتصف الموديل أفقياً = النقطة.
+-- إزاحة فقط بدون تدوير، فيبقى اتجاه الموديل كما هو.
+function Util.placeModelBelowSurface(model, surfacePoint, parts)
+	parts = parts or Util.getVisibleParts(model, false)
+	if #parts == 0 then
+		return
+	end
+
+	local minV, maxV = Util.getWorldBounds(parts)
+	local centerX, centerZ = (minV.X + maxV.X) * 0.5, (minV.Z + maxV.Z) * 0.5
+	model:PivotTo(model:GetPivot() + Vector3.new(surfacePoint.X - centerX, 0, surfacePoint.Z - centerZ))
+
+	local _, newMax = Util.getWorldBounds(parts)
+	model:PivotTo(model:GetPivot() + Vector3.new(0, surfacePoint.Y - newMax.Y, 0))
 end
 
 ------------------------------------------------------------------

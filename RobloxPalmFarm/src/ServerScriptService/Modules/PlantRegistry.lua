@@ -79,9 +79,12 @@ function PlantRegistry.findByModel(model)
 	return nil
 end
 
+-- حذف نخلة بالكامل (تُستخدم في المجرفة): الموديل، التربة، التمر، ومجلدها
 function PlantRegistry.remove(plant)
 	if not plant then return end
 	plant.alive = false
+	plant.spawnDueAt = nil
+	plant.growth = nil
 	if plant.model then
 		plant.model:Destroy()
 		plant.model = nil
@@ -99,6 +102,13 @@ function PlantRegistry.remove(plant)
 	end
 	plant.dates = {}
 	plant.dateCount = 0
+	plant.dateAttachParts = nil
+
+	-- مجلد النخلة يحتوي كل ما يخصها (التمر، التربة...)
+	if plant.container then
+		plant.container:Destroy()
+		plant.container = nil
+	end
 
 	plantsById[plant.id] = nil
 	local userPlants = plantsByUser[plant.userId]

@@ -15,6 +15,7 @@ RemoteNames.Folder = "RemoteEvents"
 -- أحداث يرسلها العميل إلى السيرفر
 RemoteNames.PlantSapling   = "PlantSapling"    -- طلب زراعة نخلة
 RemoteNames.RequestTeleport = "RequestTeleport" -- طلب انتقال
+RemoteNames.RemovePalm      = "RemovePalm"      -- طلب حذف نخلة بالمجرفة (يرسل رقم النخلة فقط)
 
 -- أحداث يرسلها السيرفر إلى العميل
 RemoteNames.FarmAssigned = "FarmAssigned" -- إبلاغ اللاعب برقم مزرعته

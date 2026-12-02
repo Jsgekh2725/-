@@ -22,6 +22,17 @@ SharedConfig.Gui = {
 -- اسم أداة الزراعة (نفس الاسم الموجود في ServerStorage)
 SharedConfig.SaplingToolName = "النخلة الاصيلة"
 
+-- اسم أداة المجرفة (نفس الاسم الموجود في ServerStorage)
+SharedConfig.ShovelToolName = "المجرفة"
+
+-- مجلد النخلات المزروعة في Workspace (ينشئه السيرفر)
+SharedConfig.RuntimeFolderName = "PalmFarmRuntime"
+
+-- إعدادات واجهة المجرفة (للعرض فقط، الحماية في السيرفر)
+SharedConfig.ShovelClientCooldown = 0.3
+SharedConfig.ShovelRayDistance    = 500
+SharedConfig.ShovelHitboxColor    = Color3.fromRGB(255, 40, 40)
+
 -- تهدئة من جهة العميل فقط لتقليل الطلبات (الحماية الحقيقية في السيرفر)
 SharedConfig.ClientTeleportCooldown = 0.5 -- كولداون أزرار MzrTle و BayTle و SellTle
 SharedConfig.ClientPlantCooldown    = 1.5

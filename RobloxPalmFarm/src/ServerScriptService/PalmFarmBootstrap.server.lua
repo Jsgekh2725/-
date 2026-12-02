@@ -12,7 +12,8 @@
 		4) TeleportService : أزرار الانتقال
 		5) DateService / PalmGrowthService : النمو
 		6) PlantingService : الزراعة
-		7) HarvestService : جمع التمر
+		7) HarvestService : جمع التمر (طيران التمر نحو اللاعب)
+		7.5) ShovelService : حذف النخيل بالمجرفة
 		8) InventoryService : حفظ واسترجاع الأدوات والبذور
 		9) DataService : الحفظ في DataStore واسترجاع تقدّم اللاعب
 
@@ -40,6 +41,7 @@ local systems = {
 	{ name = "PalmGrowthService", module = require(Modules:WaitForChild("PalmGrowthService")) },
 	{ name = "PlantingService",   module = require(Modules:WaitForChild("PlantingService")) },
 	{ name = "HarvestService",    module = require(Modules:WaitForChild("HarvestService")) },
+	{ name = "ShovelService",     module = require(Modules:WaitForChild("ShovelService")) },
 	{ name = "InventoryService",  module = require(Modules:WaitForChild("InventoryService")) },
 	-- DataService آخر نظام: يحمّل البيانات ثم يسترجع النخلات والأدوات
 	{ name = "DataService",       module = require(Modules:WaitForChild("DataService")) },
