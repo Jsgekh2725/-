@@ -5,6 +5,7 @@
 	نظام جمع التمر:
 		• الجمع يتم عبر ProximityPrompt الموجود على الحبة الناضجة فقط.
 		• التحقق كامل في السيرفر:
+			- بيانات اللاعب محمّلة ومسترجعة (DataService).
 			- اللاعب هو صاحب المزرعة.
 			- الحبة وصلت المرحلة الأخيرة (Palm13).
 			- لم يتم جمعها مسبقاً.
@@ -27,6 +28,7 @@ local Remotes = require(script.Parent.Remotes)
 local RateLimiter = require(script.Parent.RateLimiter)
 local FarmService = require(script.Parent.FarmService)
 local DateService = require(script.Parent.DateService)
+local DataService = require(script.Parent.DataService)
 
 local HarvestService = {}
 
@@ -40,6 +42,12 @@ function HarvestService.collect(player, plant, date)
 	if not player or not player.Parent then return false end
 	if not plant or not plant.alive then return false end
 	if not date or date.collected then return false end
+
+	-- لا جمع قبل اكتمال تحميل البيانات
+	if not DataService.isReady(player) then
+		Remotes.notify(player, "جاري تحميل بياناتك، انتظر لحظة")
+		return false
+	end
 
 	-- الملكية
 	if plant.userId ~= player.UserId then

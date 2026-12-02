@@ -3,13 +3,19 @@
 	المكان: ServerScriptService > Modules > DateService
 
 	نظام ظهور التمر ونموه بثلاث مراحل:
-		• بعد اكتمال النخلة ينتظر 7 ثوانٍ ثم يظهر أول تمر.
-		• المكان يُختار عشوائياً من البارتات: 57, 97, 67, 70, 38, 59, 31, 147
-		  (مع التأكد من وجود البارت فعلياً، وتفضيل الأماكن الفارغة).
-		• المراحل: Palm11 ثم Palm12 بعد 7 ثوانٍ ثم Palm13 بعد 7 ثوانٍ.
-		• التغيير فوري بدون أي تدريج، ونفس المكان والاتجاه في كل المراحل.
-		• بعد وصول الحبة للمرحلة الأخيرة ينتظر 7 ثوانٍ ثم تبدأ حبة جديدة.
+		• بعد اكتمال النخلة ينتظر 7 ثوانٍ ثم تبدأ أول حبة.
+		• المكان يُختار عشوائياً من البارتات:
+		  221, 168, 196, 170, 153, 181, 182, 210, 129, 158, 211, 160, 186, 189, 161, 166
+		  مع التأكد من وجود البارت فعلياً، والاختيار من الأماكن الفارغة فقط.
+		• المراحل: Palm11 ← (20-30 ث عشوائي) ← Palm12 ← (20-30 ث عشوائي) ← Palm13.
+		• التغيير فوري بدون أي تدريج، وكل المراحل بنفس نقطة الظهور.
+		• قاعدة موديل التمر تلامس سطح البارت تماماً (حساب دقيق في كل مرحلة).
+		• بعد وصول الحبة إلى Palm13 ينتظر 30-40 ث عشوائياً ثم تبدأ حبة جديدة.
 		• الحد الأقصى 5 حبات في نفس الوقت لكل نخلة.
+
+	مؤقت الحبات الجديدة واحد فقط لكل نخلة (plant.spawnDueAt)، لذلك لا يمكن أن
+	تتداخل عدة دورات ظهور. كل الأوقات محفوظة كأوقات استحقاق، فيمكن حفظ المتبقي
+	منها واستكماله بعد عودة اللاعب.
 
 	التفاعل: ينشئ ProximityPrompt على الحبة الناضجة فقط، وتنفيذ الجمع
 	يتم في HarvestService عبر DateService.OnPromptTriggered.
@@ -29,6 +35,25 @@ local stageTemplates = {}  -- [stageIndex] = Model
 local finalStage = #Config.DateStageModels
 
 ------------------------------------------------------------------
+-- أدوات مساعدة
+------------------------------------------------------------------
+local function randomBetween(minValue, maxValue)
+	return minValue + math.random() * (maxValue - minValue)
+end
+
+local function randomStageDelay()
+	return randomBetween(Config.Dates.StageDelayMin, Config.Dates.StageDelayMax)
+end
+
+local function randomNewDateDelay()
+	return randomBetween(Config.Dates.NewDateDelayMin, Config.Dates.NewDateDelayMax)
+end
+
+local function maxSpawnDelay()
+	return math.max(Config.Dates.FirstDelay, Config.Dates.NewDateDelayMax)
+end
+
+------------------------------------------------------------------
 -- تحميل موديلات المراحل من ServerStorage
 ------------------------------------------------------------------
 local function loadTemplates()
@@ -43,7 +68,7 @@ local function loadTemplates()
 end
 
 ------------------------------------------------------------------
--- أماكن التمر المتاحة داخل موديل النخلة
+-- أماكن التمر المتاحة داخل موديل النخلة (الأسماء الجديدة فقط)
 ------------------------------------------------------------------
 local function collectAttachParts(palmModel)
 	local parts = {}
@@ -56,16 +81,23 @@ local function collectAttachParts(palmModel)
 	return parts
 end
 
+local function ensureAttachParts(plant)
+	if not plant.dateAttachParts and plant.model then
+		plant.dateAttachParts = collectAttachParts(plant.model)
+	end
+	return plant.dateAttachParts
+end
+
 local function pickSlot(plant)
-	local attachParts = plant.dateAttachParts
+	local attachParts = ensureAttachParts(plant)
 	if not attachParts then
 		return nil
 	end
 
 	-- نختار فقط من الأماكن الفارغة حتى لا تظهر حبتان في نفس المكان
 	local free = {}
-	for name in pairs(attachParts) do
-		if not plant.dates[name] then
+	for name, part in pairs(attachParts) do
+		if not plant.dates[name] and part.Parent then
 			table.insert(free, name)
 		end
 	end
@@ -78,8 +110,22 @@ local function pickSlot(plant)
 	return name, attachParts[name]
 end
 
+-- نقطة الظهور: على السطح العلوي لبارت الظهور مباشرة
+local function getSpawnPoint(attachPart)
+	return Util.getTopSurfacePoint(attachPart)
+end
+
+local function hasGrowingDate(plant)
+	for _, date in pairs(plant.dates) do
+		if not date.ripe and not date.collected then
+			return true
+		end
+	end
+	return false
+end
+
 ------------------------------------------------------------------
--- إنشاء موديل مرحلة معينة في نفس المكان والاتجاه
+-- إنشاء موديل مرحلة معينة في نفس نقطة الظهور
 ------------------------------------------------------------------
 local function buildStageModel(plant, date, stage)
 	local template = stageTemplates[stage]
@@ -90,7 +136,9 @@ local function buildStageModel(plant, date, stage)
 	local model = template:Clone()
 	model.Name = template.Name
 	Util.anchorModel(model)
-	Util.placeModelCenterAt(model, date.basePosition)
+
+	-- قاعدة التمر على سطح البارت تماماً: لا ارتفاع ولا اختراق
+	Util.placeModelOnSurface(model, date.basePosition, Util.getVisibleParts(model, false), "center")
 
 	for _, descendant in ipairs(model:GetDescendants()) do
 		if descendant:IsA("BasePart") then
@@ -113,6 +161,7 @@ end
 local function addPrompt(plant, date)
 	local model = date.model
 	if not model then return end
+	if date.prompt and date.prompt.Parent then return end
 
 	local adornee = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
 	if not adornee then return end
@@ -138,9 +187,56 @@ local function addPrompt(plant, date)
 end
 
 ------------------------------------------------------------------
--- الانتقال إلى المرحلة التالية
+-- مؤقت ظهور الحبة الجديدة (واحد فقط لكل نخلة)
 ------------------------------------------------------------------
-local function advanceStage(plant, date)
+local function scheduleSpawn(plant, delay)
+	if not plant.alive or plant.state ~= "complete" then return end
+	if plant.spawnDueAt then return end -- يوجد مؤقت قائم بالفعل
+	if plant.dateCount >= Config.Dates.MaxPerPalm then return end
+
+	delay = math.max(0, delay)
+	plant.spawnToken = (plant.spawnToken or 0) + 1
+	local token = plant.spawnToken
+	plant.spawnDueAt = os.clock() + delay
+
+	task.delay(delay, function()
+		if not plant.alive or plant.spawnToken ~= token then
+			return
+		end
+		plant.spawnDueAt = nil
+		DateService.trySpawnDate(plant)
+	end)
+end
+
+------------------------------------------------------------------
+-- مؤقت الانتقال للمرحلة التالية (خاص بكل حبة)
+------------------------------------------------------------------
+local advanceStage
+
+local function scheduleStage(plant, date, delay)
+	delay = math.max(0, delay)
+	date.token = (date.token or 0) + 1
+	local token = date.token
+	date.stageDueAt = os.clock() + delay
+
+	task.delay(delay, function()
+		if date.token ~= token then return end
+		advanceStage(plant, date)
+	end)
+end
+
+local function onDateRipe(plant, date)
+	date.ripe = true
+	date.stageDueAt = nil
+	addPrompt(plant, date)
+
+	-- بعد Palm13 ننتظر 30-40 ث ثم تبدأ حبة جديدة إذا كان العدد أقل من 5
+	if plant.dateCount < Config.Dates.MaxPerPalm then
+		scheduleSpawn(plant, randomNewDateDelay())
+	end
+end
+
+advanceStage = function(plant, date)
 	if not plant.alive or date.collected then
 		return
 	end
@@ -163,19 +259,38 @@ local function advanceStage(plant, date)
 	date.stage = nextStage
 
 	if nextStage < finalStage then
-		task.delay(Config.Dates.StageDelay, function()
-			advanceStage(plant, date)
-		end)
+		scheduleStage(plant, date, randomStageDelay())
 	else
-		-- المرحلة الأخيرة: جاهز للجمع
-		date.ripe = true
-		addPrompt(plant, date)
-
-		-- بعد 7 ثوانٍ من نضوج هذه الحبة نحاول بدء حبة جديدة
-		task.delay(Config.Dates.DelayAfterRipe, function()
-			DateService.trySpawnDate(plant)
-		end)
+		onDateRipe(plant, date)
 	end
+end
+
+------------------------------------------------------------------
+-- إنشاء كائن حبة وحجز مكانها (بدون أي انتظار لمنع تجاوز الحد)
+------------------------------------------------------------------
+local function createDate(plant, slotName, attachPart, stage)
+	local date = {
+		slotName     = slotName,
+		stage        = stage,
+		ripe         = false,
+		collected    = false,
+		model        = nil,
+		prompt       = nil,
+		stageDueAt   = nil,
+		token        = 0,
+		basePosition = getSpawnPoint(attachPart),
+	}
+	plant.dates[slotName] = date
+	plant.dateCount += 1
+
+	local model = buildStageModel(plant, date, stage)
+	if not model then
+		plant.dates[slotName] = nil
+		plant.dateCount -= 1
+		return nil
+	end
+	date.model = model
+	return date
 end
 
 ------------------------------------------------------------------
@@ -188,35 +303,17 @@ function DateService.trySpawnDate(plant)
 	if plant.dateCount >= Config.Dates.MaxPerPalm then return end
 
 	local slotName, attachPart = pickSlot(plant)
-	if not slotName or not attachPart or not attachPart.Parent then
+	if not slotName or not attachPart then
+		-- لا توجد أماكن فارغة الآن؛ عند جمع حبة يُعاد الجدول تلقائياً
 		return
 	end
 
-	-- حجز المكان وزيادة العدد فوراً (بدون أي انتظار) لمنع التجاوز
-	local date = {
-		slotName   = slotName,
-		stage      = 0,
-		ripe       = false,
-		collected  = false,
-		model      = nil,
-		basePosition = attachPart.Position,
-	}
-	plant.dates[slotName] = date
-	plant.dateCount += 1
-
-	local model = buildStageModel(plant, date, 1)
-	if not model then
-		-- فشل الإنشاء: نحرر المكان
-		plant.dates[slotName] = nil
-		plant.dateCount -= 1
+	local date = createDate(plant, slotName, attachPart, 1)
+	if not date then
 		return
 	end
-	date.model = model
-	date.stage = 1
 
-	task.delay(Config.Dates.StageDelay, function()
-		advanceStage(plant, date)
-	end)
+	scheduleStage(plant, date, randomStageDelay())
 end
 
 ------------------------------------------------------------------
@@ -229,14 +326,18 @@ function DateService.releaseDate(plant, date)
 	end
 	plant.dates[date.slotName] = nil
 	plant.dateCount = math.max(0, plant.dateCount - 1)
+	date.collected = true
+	date.token = (date.token or 0) + 1
 
 	if date.model then
 		date.model:Destroy()
 		date.model = nil
 	end
 
-	-- السماح ببدء حبة جديدة فوراً إذا كان العدد أقل من الحد
-	DateService.trySpawnDate(plant)
+	-- أصبح هناك مكان متاح: إذا لم تكن هناك حبة تنمو ولا مؤقت قائم نبدأ المؤقت
+	if not hasGrowingDate(plant) and not plant.spawnDueAt then
+		scheduleSpawn(plant, randomNewDateDelay())
+	end
 end
 
 ------------------------------------------------------------------
@@ -254,9 +355,86 @@ function DateService.onPalmComplete(plant)
 		return
 	end
 
-	task.delay(Config.Dates.FirstDelay, function()
-		DateService.trySpawnDate(plant)
-	end)
+	scheduleSpawn(plant, Config.Dates.FirstDelay)
+end
+
+------------------------------------------------------------------
+-- الحفظ: بيانات التمر الحالية لهذه النخلة
+------------------------------------------------------------------
+function DateService.serialize(plant)
+	local now = os.clock()
+	local dates = {}
+	for slotName, date in pairs(plant.dates) do
+		if not date.collected then
+			local entry = {
+				slot  = slotName,
+				stage = date.stage,
+				ripe  = date.ripe == true,
+			}
+			if not date.ripe and date.stageDueAt then
+				entry.remaining = math.max(0, date.stageDueAt - now)
+			end
+			table.insert(dates, entry)
+		end
+	end
+	table.sort(dates, function(a, b) return a.slot < b.slot end)
+
+	local spawnRemaining
+	if plant.spawnDueAt then
+		spawnRemaining = math.max(0, plant.spawnDueAt - now)
+	end
+
+	return dates, spawnRemaining
+end
+
+------------------------------------------------------------------
+-- الاسترجاع: إعادة التمر بنفس مكانه ومرحلته والوقت المتبقي
+-- savedDates     : قائمة { slot, stage, ripe, remaining }
+-- spawnRemaining : الوقت المتبقي لظهور حبة جديدة (أو nil)
+------------------------------------------------------------------
+function DateService.restore(plant, savedDates, spawnRemaining)
+	if not plant or not plant.alive or plant.state ~= "complete" or not plant.model then
+		return
+	end
+
+	plant.dateAttachParts = collectAttachParts(plant.model)
+
+	if type(savedDates) == "table" then
+		for _, saved in ipairs(savedDates) do
+			if plant.dateCount >= Config.Dates.MaxPerPalm then
+				break
+			end
+			local slotName = type(saved) == "table" and tostring(saved.slot) or nil
+			local attachPart = slotName and plant.dateAttachParts[slotName]
+
+			-- تجاهل أي حبة مكانها غير موجود أو مكرر (منع التكرار)
+			if attachPart and not plant.dates[slotName] then
+				local stage = math.clamp(math.floor(tonumber(saved.stage) or 1), 1, finalStage)
+				local date = createDate(plant, slotName, attachPart, stage)
+				if date then
+					if stage >= finalStage then
+						date.ripe = true
+						addPrompt(plant, date)
+					else
+						local remaining = tonumber(saved.remaining)
+						if not remaining or remaining ~= remaining then
+							remaining = randomStageDelay()
+						end
+						scheduleStage(plant, date, math.clamp(remaining, 0, Config.Dates.StageDelayMax))
+					end
+				end
+			end
+		end
+	end
+
+	-- استكمال مؤقت الحبة الجديدة من الوقت المتبقي (وليس من الصفر)
+	local remaining = tonumber(spawnRemaining)
+	if remaining and remaining == remaining then
+		scheduleSpawn(plant, math.clamp(remaining, 0, maxSpawnDelay()))
+	elseif not hasGrowingDate(plant) and plant.dateCount < Config.Dates.MaxPerPalm then
+		-- لا توجد حبة تنمو ولا مؤقت محفوظ: نستمر بالدورة الطبيعية
+		scheduleSpawn(plant, randomNewDateDelay())
+	end
 end
 
 function DateService.init()

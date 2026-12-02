@@ -23,7 +23,7 @@ SharedConfig.Gui = {
 SharedConfig.SaplingToolName = "النخلة الاصيلة"
 
 -- تهدئة من جهة العميل فقط لتقليل الطلبات (الحماية الحقيقية في السيرفر)
-SharedConfig.ClientTeleportCooldown = 2
+SharedConfig.ClientTeleportCooldown = 0.5 -- كولداون أزرار MzrTle و BayTle و SellTle
 SharedConfig.ClientPlantCooldown    = 1.5
 
 return SharedConfig

@@ -179,6 +179,140 @@ function Util.placeModelCenterAt(model, position)
 end
 
 ------------------------------------------------------------------
+-- حسابات دقيقة للتموضع (تُستخدم للنخلة والتمر)
+------------------------------------------------------------------
+
+-- نصف امتداد البارت على محاور العالم (صحيح حتى لو كان البارت مُدوّراً)
+function Util.getPartWorldHalfExtents(part)
+	local cf = part.CFrame
+	local half = part.Size * 0.5
+	local right, up, look = cf.RightVector, cf.UpVector, cf.LookVector
+	return Vector3.new(
+		math.abs(right.X) * half.X + math.abs(up.X) * half.Y + math.abs(look.X) * half.Z,
+		math.abs(right.Y) * half.X + math.abs(up.Y) * half.Y + math.abs(look.Y) * half.Z,
+		math.abs(right.Z) * half.X + math.abs(up.Z) * half.Y + math.abs(look.Z) * half.Z
+	)
+end
+
+-- أدنى وأعلى نقطة لمجموعة بارتات في العالم
+function Util.getWorldBounds(parts)
+	local minV, maxV
+	for _, part in ipairs(parts) do
+		local center = part.Position
+		local extents = Util.getPartWorldHalfExtents(part)
+		local pMin, pMax = center - extents, center + extents
+		if not minV then
+			minV, maxV = pMin, pMax
+		else
+			minV = Vector3.new(math.min(minV.X, pMin.X), math.min(minV.Y, pMin.Y), math.min(minV.Z, pMin.Z))
+			maxV = Vector3.new(math.max(maxV.X, pMax.X), math.max(maxV.Y, pMax.Y), math.max(maxV.Z, pMax.Z))
+		end
+	end
+	return minV, maxV
+end
+
+-- الشفافية الأصلية للبارت (حتى لو كان مخفياً حالياً بواسطة setPartVisible)
+local function getOriginalTransparency(part)
+	local saved = part:GetAttribute("PF_Transparency")
+	if saved ~= nil then
+		return saved
+	end
+	return part.Transparency
+end
+
+-- البارتات المرئية فعلاً في الموديل (تتجاهل بارتات التصادم الشفافة بالكامل)
+-- onlyNumbered = true: البارتات المرقمة فقط (أجزاء النخلة الحقيقية)
+function Util.getVisibleParts(model, onlyNumbered)
+	local result = {}
+	for _, descendant in ipairs(model:GetDescendants()) do
+		if descendant:IsA("BasePart") and getOriginalTransparency(descendant) < 1 then
+			if not onlyNumbered or tonumber(descendant.Name) then
+				table.insert(result, descendant)
+			end
+		end
+	end
+	if #result == 0 then
+		-- بديل: كل البارتات
+		for _, descendant in ipairs(model:GetDescendants()) do
+			if descendant:IsA("BasePart") then
+				table.insert(result, descendant)
+			end
+		end
+	end
+	return result
+end
+
+-- نقطة على السطح العلوي للبارت فوق/تحت نقطة معيّنة مباشرة (رأسياً)
+-- تعمل بدقة حتى لو كان البارت مائلاً. بدون position تُستخدم نقطة منتصف البارت.
+function Util.getTopSurfacePoint(part, position)
+	local cf = part.CFrame
+	local half = part.Size * 0.5
+	local axes = {
+		{ vector = cf.RightVector, half = half.X },
+		{ vector = cf.UpVector,    half = half.Y },
+		{ vector = cf.LookVector,  half = half.Z },
+	}
+
+	-- الوجه العلوي = الوجه الذي يتجه عموده أكثر شيء للأعلى
+	local normal, halfSize, bestY = nil, nil, 0
+	for _, axis in ipairs(axes) do
+		local y = axis.vector.Y
+		if math.abs(y) > bestY then
+			bestY = math.abs(y)
+			normal = (y >= 0) and axis.vector or -axis.vector
+			halfSize = axis.half
+		end
+	end
+
+	local center = cf.Position
+	local point = position or center
+	if not normal or bestY < 1e-4 then
+		return Vector3.new(point.X, center.Y + half.Y, point.Z)
+	end
+
+	-- معادلة مستوى الوجه العلوي: normal · (p - center) = halfSize
+	local dx = point.X - center.X
+	local dz = point.Z - center.Z
+	local y = center.Y + (halfSize - normal.X * dx - normal.Z * dz) / normal.Y
+	return Vector3.new(point.X, y, point.Z)
+end
+
+-- وضع الموديل بحيث تلامس أدنى نقطة مرئية فيه السطح تماماً (لا ارتفاع ولا اختراق)
+-- parts        : البارتات التي يُحسب منها الشكل (عادة getVisibleParts)
+-- anchorMode   : "lowestPart" = يُطابق منتصف أدنى بارت مع النقطة أفقياً (جذع النخلة)
+--                "center"     = يُطابق منتصف الموديل مع النقطة أفقياً (التمر)
+-- إزاحة فقط بدون تدوير، فيبقى اتجاه الموديل كما هو.
+function Util.placeModelOnSurface(model, surfacePoint, parts, anchorMode)
+	parts = parts or Util.getVisibleParts(model, false)
+	if #parts == 0 then
+		return
+	end
+
+	-- 1) الإزاحة الأفقية
+	local anchorX, anchorZ
+	if anchorMode == "lowestPart" then
+		local lowestPart, lowestY = nil, math.huge
+		for _, part in ipairs(parts) do
+			local bottom = part.Position.Y - Util.getPartWorldHalfExtents(part).Y
+			if bottom < lowestY then
+				lowestY = bottom
+				lowestPart = part
+			end
+		end
+		anchorX, anchorZ = lowestPart.Position.X, lowestPart.Position.Z
+	else
+		local minV, maxV = Util.getWorldBounds(parts)
+		anchorX, anchorZ = (minV.X + maxV.X) * 0.5, (minV.Z + maxV.Z) * 0.5
+	end
+
+	model:PivotTo(model:GetPivot() + Vector3.new(surfacePoint.X - anchorX, 0, surfacePoint.Z - anchorZ))
+
+	-- 2) الإزاحة الرأسية بعد الإزاحة الأفقية (أدنى نقطة = السطح)
+	local minV = Util.getWorldBounds(parts)
+	model:PivotTo(model:GetPivot() + Vector3.new(0, surfacePoint.Y - minV.Y, 0))
+end
+
+------------------------------------------------------------------
 -- مركز الموديل في العالم
 ------------------------------------------------------------------
 function Util.getModelCenter(model)

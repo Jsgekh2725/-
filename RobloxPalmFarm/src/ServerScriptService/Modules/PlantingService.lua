@@ -5,12 +5,17 @@
 	نظام زراعة "النخلة الاصيلة":
 		• يجب أن تكون الأداة في يد اللاعب (داخل الشخصية) وقت الزراعة.
 		• الزراعة مسموحة فقط داخل GatPart الخاص بمزرعة اللاعب.
-		• تتم الزراعة في نفس النقطة التي ضغط عليها اللاعب بالضبط.
+		• تتم الزراعة في نفس النقطة التي ضغط عليها اللاعب (أفقياً)، وعلى سطح
+		  GatPart تماماً (رأسياً).
 		• تختفي الأداة من يده ومن حقيبته بعد نجاح الزراعة.
-		• يظهر تأثير التربة، ثم تبدأ النخلة بالنمو حسب التوقيت في Config.
+		• تظهر دائرة ترابية واحدة فقط، ثم تبدأ النخلة بالنمو حسب التوقيت في Config.
+		• لا يُسمح بالزراعة قبل اكتمال تحميل بيانات اللاعب.
 
 	كل تحقق يتم في السيرفر: الأداة، الملكية، الحدود، المسافة، التهدئة،
-	والتباعد بين النخلات، والحد الأعلى لعدد النخلات.
+	والتباعد بين النخلات، والحد الأعلى لعدد النخلات، وتحميل البيانات.
+
+	ملاحظة: تنظيف النخلات عند خروج اللاعب أصبح في DataService حتى يتم
+	الحفظ أولاً ثم الحذف (منع فقدان البيانات).
 ]]
 
 local Players = game:GetService("Players")
@@ -26,6 +31,7 @@ local FarmService = require(script.Parent.FarmService)
 local PlantRegistry = require(script.Parent.PlantRegistry)
 local SoilEffect = require(script.Parent.SoilEffect)
 local PalmGrowthService = require(script.Parent.PalmGrowthService)
+local DataService = require(script.Parent.DataService)
 local RemoteNames = require(ReplicatedStorage:WaitForChild("SharedModules"):WaitForChild("RemoteNames"))
 
 local PlantingService = {}
@@ -44,23 +50,15 @@ local function findEquippedSapling(character)
 	return nil
 end
 
--- حذف الأداة من اليد ومن الحقيبة
-local function removeAllSaplings(player, character)
-	if character then
-		for _, child in ipairs(character:GetChildren()) do
-			if child:IsA("Tool") and child.Name == Config.SaplingToolName then
-				child:Destroy()
-			end
-		end
+-- حذف أداة واحدة فقط: الممسوكة في اليد (التي تمت بها الزراعة)
+-- باقي الشتلات في الحقيبة تبقى كما هي حتى لا يخسرها اللاعب.
+local function consumeEquippedSapling(character)
+	local tool = findEquippedSapling(character)
+	if tool then
+		tool:Destroy()
+		return true
 	end
-	local backpack = player:FindFirstChildOfClass("Backpack")
-	if backpack then
-		for _, child in ipairs(backpack:GetChildren()) do
-			if child:IsA("Tool") and child.Name == Config.SaplingToolName then
-				child:Destroy()
-			end
-		end
-	end
+	return false
 end
 
 function PlantingService.giveSapling(player, amount)
@@ -78,6 +76,11 @@ end
 -- التحقق من طلب الزراعة
 ------------------------------------------------------------------
 local function validateRequest(player, targetPart, position)
+	-- 0) يجب أن تكون بيانات اللاعب محمّلة ومسترجعة
+	if not DataService.isReady(player) then
+		return nil, "جاري تحميل بياناتك، انتظر لحظة"
+	end
+
 	-- 1) نوع البيانات القادمة من العميل
 	if typeof(position) ~= "Vector3" then
 		return nil, "طلب غير صالح"
@@ -119,13 +122,16 @@ local function validateRequest(player, targetPart, position)
 		return nil, "لا يمكنك الزراعة خارج مزرعتك"
 	end
 
+	-- نفس نقطة الضغط أفقياً، وعلى سطح GatPart تماماً رأسياً
+	local surfacePoint = Util.getTopSurfacePoint(basePart, position)
+
 	-- 6) المسافة بين اللاعب ومكان الزراعة
-	if (position - root.Position).Magnitude > Config.Planting.MaxDistance then
+	if (surfacePoint - root.Position).Magnitude > Config.Planting.MaxDistance then
 		return nil, "المكان بعيد جداً"
 	end
 
 	-- 7) منع زراعة نخلتين في نفس المكان
-	if PlantRegistry.isTooClose(player.UserId, position, Config.Planting.MinSpacing) then
+	if PlantRegistry.isTooClose(player.UserId, surfacePoint, Config.Planting.MinSpacing) then
 		return nil, "يوجد نخلة قريبة من هذا المكان"
 	end
 
@@ -135,9 +141,10 @@ local function validateRequest(player, targetPart, position)
 	end
 
 	return {
-		character = character,
-		farmIndex = farmIndex,
-		basePart  = basePart,
+		character    = character,
+		farmIndex    = farmIndex,
+		basePart     = basePart,
+		surfacePoint = surfacePoint,
 	}
 end
 
@@ -161,33 +168,35 @@ function PlantingService.plant(player, targetPart, position)
 		end
 
 		-- حذف الأداة أولاً حتى لا يستغلها اللاعب مرتين
-		removeAllSaplings(player, context.character)
+		if not consumeEquippedSapling(context.character) then
+			message = "يجب أن تمسك " .. Config.SaplingToolName
+			return
+		end
 
-		local plant = PlantRegistry.create(player, context.farmIndex, position)
+		local surfacePoint = context.surfacePoint
+		local plant = PlantRegistry.create(player, context.farmIndex, surfacePoint)
+		-- الموقع النسبي داخل المزرعة (يُستخدم في الحفظ لأن رقم المزرعة قد يتغير في سيرفر آخر)
+		plant.localPosition = context.basePart.CFrame:PointToObjectSpace(surfacePoint)
+		plant.container = Runtime.createPlantContainer(player, plant.id)
 
-		local container = Instance.new("Folder")
-		container.Name = "Plant_" .. tostring(plant.id)
-		container:SetAttribute("OwnerUserId", player.UserId)
-		container.Parent = Runtime.getPlayerFolder(player)
-		plant.container = container
+		-- دائرة ترابية واحدة فقط مرتبطة بهذه الزراعة
+		if not plant.soil then
+			plant.soil = SoilEffect.play(plant.container, surfacePoint)
+		end
 
-		-- التربة: تبقى 3 ثوانٍ ثم تختفي تدريجياً
-		local soil = SoilEffect.play(container, position, context.basePart)
-		plant.soil = soil
-
+		local soil = plant.soil
 		task.delay(Config.Soil.HoldTime, function()
-			if not plant.alive then return end
+			if not plant.alive or plant.soil ~= soil then return end
 			SoilEffect.fade(soil, function()
-				plant.soil = nil
+				if plant.soil == soil then
+					plant.soil = nil
+				end
 			end)
 		end)
 
 		-- بعد انتهاء التربة ننتظر 5 ثوانٍ إضافية ثم يبدأ النمو
 		local growthDelay = Config.Soil.HoldTime + Config.Soil.FadeTime + Config.Soil.GrowthDelayAfterFade
-		task.delay(growthDelay, function()
-			if not plant.alive then return end
-			PalmGrowthService.start(plant)
-		end)
+		PalmGrowthService.scheduleStart(plant, growthDelay)
 
 		success = true
 	end)
@@ -219,30 +228,10 @@ function PlantingService.init()
 		end
 	end)
 
-	if Config.GiveSaplingOnSpawn then
-		local function setupCharacter(player)
-			player.CharacterAdded:Connect(function()
-				task.wait(0.5)
-				if player.Parent then
-					PlantingService.giveSapling(player, Config.SaplingsOnSpawn)
-				end
-			end)
-			if player.Character then
-				PlantingService.giveSapling(player, Config.SaplingsOnSpawn)
-			end
-		end
+	-- إعطاء الشتلات عند الظهور أصبح في InventoryService (مع الحفظ ومنع التكرار)
 
-		for _, player in ipairs(Players:GetPlayers()) do
-			setupCharacter(player)
-		end
-		Players.PlayerAdded:Connect(setupCharacter)
-	end
-
-	-- تنظيف بيانات التهدئة والنخلات والأشياء المؤقتة عند الخروج
 	Players.PlayerRemoving:Connect(function(player)
 		limiter:clear(player)
-		PlantRegistry.clearPlayer(player.UserId)
-		Runtime.clearPlayer(player)
 	end)
 end
 

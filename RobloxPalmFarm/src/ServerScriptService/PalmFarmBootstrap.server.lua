@@ -13,6 +13,8 @@
 		5) DateService / PalmGrowthService : النمو
 		6) PlantingService : الزراعة
 		7) HarvestService : جمع التمر
+		8) InventoryService : حفظ واسترجاع الأدوات والبذور
+		9) DataService : الحفظ في DataStore واسترجاع تقدّم اللاعب
 
 	لإضافة نظام جديد مستقبلاً: أنشئ ModuleScript داخل Modules يحتوي دالة init()
 	ثم أضف سطراً واحداً في القائمة أدناه. لا حاجة لتعديل أي نظام آخر.
@@ -38,6 +40,9 @@ local systems = {
 	{ name = "PalmGrowthService", module = require(Modules:WaitForChild("PalmGrowthService")) },
 	{ name = "PlantingService",   module = require(Modules:WaitForChild("PlantingService")) },
 	{ name = "HarvestService",    module = require(Modules:WaitForChild("HarvestService")) },
+	{ name = "InventoryService",  module = require(Modules:WaitForChild("InventoryService")) },
+	-- DataService آخر نظام: يحمّل البيانات ثم يسترجع النخلات والأدوات
+	{ name = "DataService",       module = require(Modules:WaitForChild("DataService")) },
 }
 
 for _, system in ipairs(systems) do

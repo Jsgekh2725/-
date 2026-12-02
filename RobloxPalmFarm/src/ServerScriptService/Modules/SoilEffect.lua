@@ -3,10 +3,13 @@
 	المكان: ServerScriptService > Modules > SoilEffect
 
 	تأثير التربة عند الزراعة:
-		• دائرة ترابية صغيرة بلون بني غامق، غير مكتملة وغير مثالية.
-		• تظهر فوق سطح المزرعة في نفس مكان الضغط.
-		• تبقى 3 ثوانٍ ثم يبدأ لونها بالاختفاء تدريجياً حتى يعود لون الأرض.
-	الدالة play تعيد الموديل، ودالة fade تتولى الاختفاء ثم الحذف.
+		• دائرة ترابية واحدة فقط لكل عملية زراعة، بلون بني غامق.
+		• الشكل غير مثالي (بيضاوي قليلاً بنسبة عشوائية) لكنه قطعة واحدة.
+		• تظهر فوق سطح المزرعة في نفس مكان الزراعة.
+		• تبقى 3 ثوانٍ ثم يبدأ لونها بالاختفاء تدريجياً حتى يعود لون الأرض، ثم تُحذف.
+
+	الحماية من التكرار: الدائرة تُنشأ داخل مجلد النخلة نفسها باسم ثابت،
+	وإذا كانت موجودة مسبقاً لا تُنشأ دائرة ثانية.
 ]]
 
 local TweenService = game:GetService("TweenService")
@@ -15,62 +18,48 @@ local Config = require(script.Parent.Config)
 
 local SoilEffect = {}
 
+SoilEffect.SoilName = "PalmSoil"
+
 ------------------------------------------------------------------
--- إنشاء الدائرة الترابية
+-- إنشاء الدائرة الترابية (واحدة فقط لكل مجلد زراعة)
 ------------------------------------------------------------------
-function SoilEffect.play(parent, position, surfacePart)
-	local soil = Instance.new("Model")
-	soil.Name = "PalmSoil"
+function SoilEffect.play(parent, position)
+	if not parent then
+		return nil
+	end
+
+	-- منع إنشاء أكثر من دائرة لنفس عملية الزراعة
+	local existing = parent:FindFirstChild(SoilEffect.SoilName)
+	if existing then
+		return existing
+	end
 
 	local settings = Config.Soil
-	local baseY = position.Y + settings.HeightOffset
 	local random = Random.new()
 
-	local count = settings.PatchCount
-	for index = 1, count do
-		-- توزيع القطع على شكل دائرة غير منتظمة مع فراغات عشوائية
-		if random:NextNumber() >= settings.MissingChance then
-			local angle = (index / count) * math.pi * 2 + random:NextNumber(-0.25, 0.25)
-			local distance = settings.Radius * math.sqrt(random:NextNumber(0.05, 1))
-			local offset = Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
+	-- عدم انتظام بسيط: قطر مختلف قليلاً على كل محور
+	local diameter = settings.Diameter
+	local irregular = settings.Irregularity
+	local sizeA = diameter * (1 - random:NextNumber(0, irregular))
+	local sizeB = diameter * (1 - random:NextNumber(0, irregular))
 
-			local patch = Instance.new("Part")
-			patch.Name = "SoilPatch"
-			patch.Shape = Enum.PartType.Cylinder
-			local diameter = random:NextNumber(0.7, 1.7)
-			patch.Size = Vector3.new(0.08, diameter, diameter)
-			-- تدوير الأسطوانة لتصبح قرصاً مسطحاً على الأرض
-			patch.CFrame = CFrame.new(position.X + offset.X, baseY, position.Z + offset.Z)
-				* CFrame.Angles(0, random:NextNumber(0, math.pi * 2), math.rad(90))
-			patch.Anchored = true
-			patch.CanCollide = false
-			patch.CanTouch = false
-			patch.CanQuery = false
-			patch.CastShadow = false
-			patch.Material = Enum.Material.Ground
-			patch.Color = settings.Color:Lerp(Color3.fromRGB(40, 25, 12), random:NextNumber(0, 0.5))
-			patch.Transparency = random:NextNumber(0, 0.15)
-			patch.Parent = soil
-		end
-	end
-
-	-- ضمان وجود قطعة واحدة على الأقل
-	if #soil:GetChildren() == 0 then
-		local patch = Instance.new("Part")
-		patch.Name = "SoilPatch"
-		patch.Shape = Enum.PartType.Cylinder
-		patch.Size = Vector3.new(0.08, 1.4, 1.4)
-		patch.CFrame = CFrame.new(position.X, baseY, position.Z) * CFrame.Angles(0, 0, math.rad(90))
-		patch.Anchored = true
-		patch.CanCollide = false
-		patch.CanQuery = false
-		patch.Material = Enum.Material.Ground
-		patch.Color = settings.Color
-		patch.Parent = soil
-	end
-
-	soil.PrimaryPart = soil:FindFirstChildWhichIsA("BasePart")
+	local soil = Instance.new("Part")
+	soil.Name = SoilEffect.SoilName
+	soil.Shape = Enum.PartType.Cylinder
+	-- محور الأسطوانة هو X، لذلك نديرها 90 درجة لتصبح قرصاً مسطحاً
+	soil.Size = Vector3.new(settings.Thickness, sizeA, sizeB)
+	soil.CFrame = CFrame.new(position.X, position.Y + settings.HeightOffset + settings.Thickness * 0.5, position.Z)
+		* CFrame.Angles(0, random:NextNumber(0, math.pi * 2), math.rad(90))
+	soil.Anchored = true
+	soil.CanCollide = false
+	soil.CanTouch = false
+	soil.CanQuery = false
+	soil.CastShadow = false
+	soil.Material = Enum.Material.Ground
+	soil.Color = settings.Color
+	soil.Transparency = 0
 	soil.Parent = parent
+
 	return soil
 end
 
@@ -83,12 +72,14 @@ function SoilEffect.fade(soil, onFinished)
 		return
 	end
 
-	local info = TweenInfo.new(Config.Soil.FadeTime, Enum.EasingStyle.Linear)
-	for _, patch in ipairs(soil:GetChildren()) do
-		if patch:IsA("BasePart") then
-			TweenService:Create(patch, info, { Transparency = 1 }):Play()
-		end
+	-- منع تشغيل الاختفاء مرتين على نفس الدائرة
+	if soil:GetAttribute("Fading") then
+		return
 	end
+	soil:SetAttribute("Fading", true)
+
+	local info = TweenInfo.new(Config.Soil.FadeTime, Enum.EasingStyle.Linear)
+	TweenService:Create(soil, info, { Transparency = 1 }):Play()
 
 	task.delay(Config.Soil.FadeTime + 0.1, function()
 		if soil and soil.Parent then

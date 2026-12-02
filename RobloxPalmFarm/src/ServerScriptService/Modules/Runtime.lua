@@ -3,7 +3,7 @@
 	المكان: ServerScriptService > Modules > Runtime
 
 	يدير مجلدات الأشياء المؤقتة داخل Workspace:
-		Workspace > PalmFarmRuntime > Player_<UserId>
+		Workspace > PalmFarmRuntime > Player_<UserId> > Plant_<Id>
 	كل ما يُنشأ أثناء اللعب (تربة، نخلات، تمر) يوضع داخل مجلد اللاعب،
 	وبهذا يصبح التنظيف عند خروجه عملية واحدة بسيطة.
 ]]
@@ -43,6 +43,22 @@ function Runtime.getPlayerFolder(player)
 		folder.Parent = root
 	end
 	return folder
+end
+
+-- مجلد خاص بكل نخلة (يُستخدم عند الزراعة وعند الاسترجاع من الحفظ)
+function Runtime.createPlantContainer(player, plantId)
+	local parent = Runtime.getPlayerFolder(player)
+	local name = "Plant_" .. tostring(plantId)
+	local existing = parent:FindFirstChild(name)
+	if existing then
+		return existing
+	end
+	local container = Instance.new("Folder")
+	container.Name = name
+	container:SetAttribute("OwnerUserId", player.UserId)
+	container:SetAttribute("PlantId", plantId)
+	container.Parent = parent
+	return container
 end
 
 function Runtime.clearPlayer(player)
