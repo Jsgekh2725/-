@@ -18,9 +18,11 @@
 		8.1) MoneyService : الفلوس
 		8.2) ShopService : متجر البذور والمخزون الموحّد
 		8.3) SellService : بيع التمر
+		8.4) SecretMissionService : المهمة السرية (العود الضايع ← بذرة نخلة العود)
 		9) DataService : الحفظ في DataStore واسترجاع تقدّم اللاعب
 
-	أنواع النخيل في PalmTypes، وإعدادات المتجر في ShopConfig (ModuleScripts بدون init).
+	أنواع النخيل في PalmTypes، وإعدادات المتجر في ShopConfig، وإعدادات المهمة السرية
+	في MissionConfig (ModuleScripts بدون init).
 
 	لإضافة نظام جديد مستقبلاً: أنشئ ModuleScript داخل Modules يحتوي دالة init()
 	ثم أضف سطراً واحداً في القائمة أدناه. لا حاجة لتعديل أي نظام آخر.
@@ -51,6 +53,8 @@ local systems = {
 	{ name = "MoneyService",      module = require(Modules:WaitForChild("MoneyService")) },
 	{ name = "ShopService",       module = require(Modules:WaitForChild("ShopService")) },
 	{ name = "SellService",       module = require(Modules:WaitForChild("SellService")) },
+	-- قبل DataService حتى يُسجَّل قسم حفظ المهمة قبل تحميل أي لاعب
+	{ name = "SecretMissionService", module = require(Modules:WaitForChild("SecretMissionService")) },
 	-- DataService آخر نظام: يحمّل البيانات ثم يسترجع النخلات والأدوات
 	{ name = "DataService",       module = require(Modules:WaitForChild("DataService")) },
 }

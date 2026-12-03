@@ -284,7 +284,7 @@ end
 -- التهيئة
 ------------------------------------------------------------------
 function HarvestService.init()
-	for _, def in ipairs(PalmTypes.List) do
+	for _, def in ipairs(PalmTypes.getPlantable()) do
 		if not InventoryService.hasTemplate(def.dateTool) then
 			warn(("[HarvestService] أداة التمر %s غير موجودة في ServerStorage"):format(def.dateTool))
 		end

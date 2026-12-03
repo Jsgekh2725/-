@@ -48,6 +48,11 @@ local MoneyService = require(script.Parent.MoneyService)
 
 local DataService = {}
 
+-- أقسام بيانات إضافية تسجّلها أنظمة أخرى (مثل المهمة السرية) بدون تعديل هذا الملف:
+-- DataService.registerSection("mission", { setup = f(player, saved), getForSave = f(player), cleanup = f(player) })
+local sections = {}      -- { { name, handlers } }
+local readyCallbacks = {} -- دوال تُستدعى عند اكتمال تحميل اللاعب
+
 local DataConfig = Config.Data
 
 local store             -- الـ DataStore (nil إذا لم يكن متاحاً)
@@ -254,6 +259,18 @@ local function capture(player, session)
 	if money ~= nil then
 		session.data.money = money
 	end
+
+	-- الأقسام المسجّلة (المهمة السرية...)
+	for _, section in ipairs(sections) do
+		if section.handlers.getForSave then
+			local ok, value = pcall(section.handlers.getForSave, player)
+			if ok and value ~= nil then
+				session.data[section.name] = value
+			elseif not ok then
+				warn(("[DataService] خطأ في حفظ القسم %s: %s"):format(section.name, tostring(value)))
+			end
+		end
+	end
 end
 
 ------------------------------------------------------------------
@@ -435,6 +452,16 @@ local function onPlayerAdded(player)
 	-- الفلوس (لاعب قديم بدون رصيد محفوظ يبدأ بالرصيد الافتراضي)
 	MoneyService.setup(player, data.money)
 
+	-- الأقسام المسجّلة (كل قسم يقرأ بياناته المحفوظة أو nil للاعب جديد)
+	for _, section in ipairs(sections) do
+		if section.handlers.setup then
+			local ok, err = pcall(section.handlers.setup, player, data[section.name])
+			if not ok then
+				warn(("[DataService] خطأ في تحميل القسم %s: %s"):format(section.name, tostring(err)))
+			end
+		end
+	end
+
 	-- النخلات والتمر: بعد تحديد المزرعة فقط
 	local farmIndex = waitForFarm(player, session, Config.Teleport.FarmWaitTimeout)
 	if session.leaving or not player.Parent or sessions[userId] ~= session then
@@ -454,6 +481,15 @@ local function onPlayerAdded(player)
 
 	session.ready = true
 	player:SetAttribute("DataLoaded", true)
+
+	for _, callback in ipairs(readyCallbacks) do
+		task.spawn(function()
+			local ok, err = pcall(callback, player)
+			if not ok then
+				warn("[DataService] خطأ في معالج اكتمال التحميل: " .. tostring(err))
+			end
+		end)
+	end
 end
 
 ------------------------------------------------------------------
@@ -472,6 +508,11 @@ local function onPlayerRemoving(player)
 	Runtime.clearPlayer(player)
 	InventoryService.cleanup(player)
 	MoneyService.cleanup(player)
+	for _, section in ipairs(sections) do
+		if section.handlers.cleanup then
+			pcall(section.handlers.cleanup, player)
+		end
+	end
 
 	if not session then
 		return
@@ -490,6 +531,18 @@ end
 -- واجهة الأنظمة الأخرى
 ------------------------------------------------------------------
 -- هل يمكن للاعب الزراعة وجمع التمر الآن؟
+-- تسجيل قسم بيانات جديد (يُستدعى من init الخاص بالنظام قبل DataService.init)
+function DataService.registerSection(name, handlers)
+	assert(type(name) == "string" and name ~= "", "اسم القسم غير صالح")
+	assert(name ~= "plants" and name ~= "inventory" and name ~= "money" and name ~= "sessionLock", "اسم القسم محجوز: " .. name)
+	table.insert(sections, { name = name, handlers = handlers })
+end
+
+-- تنفيذ دالة بعد اكتمال تحميل بيانات اللاعب واسترجاع نخلاته
+function DataService.onPlayerReady(callback)
+	table.insert(readyCallbacks, callback)
+end
+
 function DataService.isReady(player)
 	local session = player and sessions[player.UserId]
 	return session ~= nil and session.ready == true and not session.leaving

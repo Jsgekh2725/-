@@ -307,6 +307,63 @@ function InventoryService.giveTool(player, toolName, amount)
 end
 
 ------------------------------------------------------------------
+-- عدد ما يملكه اللاعب فعلاً من أداة معيّنة (يُستخدم في المهام)
+-- يشمل: الأدوات في الحقيبة واليد، أو العدد المحفوظ إذا لم تُعطَ للشخصية بعد،
+-- والأدوات قيد التسليم.
+------------------------------------------------------------------
+function InventoryService.countOwned(player, toolName)
+	local key = getKeyForTool(toolName)
+	local state = states[player.UserId]
+	if not key or not state then
+		return 0
+	end
+	local character = player.Character
+	local total = state.counts[key] or 0
+	if character and state.givenCharacter == character then
+		local counts = InventoryService.countTools(player, character)
+		if counts then
+			total = counts[key] or 0
+		end
+	end
+	return total + (state.pending[key] or 0)
+end
+
+------------------------------------------------------------------
+-- حذف كل نسخ أداة من اللاعب: الحقيبة، اليد، StarterGear، والعدد المحفوظ.
+-- يعيد عدد ما تم حذفه.
+------------------------------------------------------------------
+function InventoryService.removeAll(player, toolName)
+	local removed = 0
+	local function scan(container)
+		if not container then return end
+		for _, child in ipairs(container:GetChildren()) do
+			if child:IsA("Tool") and child.Name == toolName then
+				child.Parent = nil
+				child:Destroy()
+				removed += 1
+			end
+		end
+	end
+	scan(player:FindFirstChildOfClass("Backpack"))
+	scan(player.Character)
+	scan(player:FindFirstChild("StarterGear"))
+
+	local key = getKeyForTool(toolName)
+	local state = states[player.UserId]
+	if key and state then
+		local character = player.Character
+		if not (character and state.givenCharacter == character) then
+			-- أدوات محفوظة لم تُعطَ للشخصية بعد
+			removed += (state.counts[key] or 0)
+		end
+		state.counts[key] = 0
+		removed += (state.pending[key] or 0)
+		state.pending[key] = 0
+	end
+	return removed
+end
+
+------------------------------------------------------------------
 -- البيانات التي تُحفظ في DataStore (الأدوات الفعلية + قيد التسليم)
 ------------------------------------------------------------------
 function InventoryService.getForSave(player)

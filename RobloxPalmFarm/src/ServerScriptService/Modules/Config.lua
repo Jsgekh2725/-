@@ -8,9 +8,11 @@
 	أنواع النخيل (الموديلات، البذور، أدوات التمر، أوقات النمو، أسعار البيع)
 	موجودة في ModuleScript مستقل: PalmTypes
 	إعدادات المتجر (الأسعار، المخزون، نسب الظهور) موجودة في: ShopConfig
+	إعدادات المهمة السرية (السعر، الأماكن، الأداة، المكافأة) موجودة في: MissionConfig
 ]]
 
 local PalmTypes = require(script.Parent.PalmTypes)
+local MissionConfig = require(script.Parent.MissionConfig)
 
 local Config = {}
 
@@ -160,13 +162,20 @@ Config.Data = {
 	ShutdownTimeout    = 25,                -- أقصى انتظار للحفظ عند إغلاق السيرفر
 
 	-- الأدوات التي تُحفظ: تُبنى تلقائياً من PalmTypes (بذرة + تمر لكل نوع)
+	-- + أدوات المهام (العود الضايع) حتى لا يفقدها اللاعب عند الموت أو الخروج
 	SavedTools = {},
 }
 
 for _, def in ipairs(PalmTypes.List) do
 	table.insert(Config.Data.SavedTools, { key = def.seedKey, tool = def.seedTool, kind = "Seed", palmType = def.id })
-	table.insert(Config.Data.SavedTools, { key = def.dateKey, tool = def.dateTool, kind = "Date", palmType = def.id })
+	-- النوع غير المكتمل ليس له أداة تمر بعد
+	if type(def.dateTool) == "string" then
+		table.insert(Config.Data.SavedTools, { key = def.dateKey, tool = def.dateTool, kind = "Date", palmType = def.id })
+	end
 end
+
+-- أداة المهمة السرية (المفتاح ثابت، لا تغيّره بعد النشر)
+table.insert(Config.Data.SavedTools, { key = MissionConfig.OudSaveKey, tool = MissionConfig.OudToolName, kind = "Quest" })
 
 ------------------------------------------------------------------
 -- أسماء مجلدات التشغيل داخل Workspace (ينشئها السيرفر تلقائياً)

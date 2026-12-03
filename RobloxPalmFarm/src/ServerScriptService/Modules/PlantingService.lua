@@ -71,7 +71,7 @@ end
 
 -- إعطاء بذور (للأنظمة الأخرى). typeId اختياري، الافتراضي النخلة الأصيلة.
 function PlantingService.giveSapling(player, amount, typeId)
-	local def = PalmTypes.resolve(typeId)
+	local def = PalmTypes.get(typeId) or PalmTypes.getDefault()
 	return InventoryService.giveTool(player, def.seedTool, amount or 1)
 end
 
@@ -105,6 +105,10 @@ local function validateRequest(player, targetPart, position)
 	local seedTool, typeDef = findEquippedSeed(character)
 	if not seedTool then
 		return nil, "يجب أن تمسك بذرة نخلة"
+	end
+	-- نوع لم تُجهَّز عناصره بعد (الموديل/مراحل التمر): البذرة تبقى مع اللاعب
+	if not PalmTypes.isPlantable(typeDef) then
+		return nil, typeDef.displayName .. " غير جاهزة للزراعة بعد"
 	end
 
 	-- 4) ملكية المزرعة

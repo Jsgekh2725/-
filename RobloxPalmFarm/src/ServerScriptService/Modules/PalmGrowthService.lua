@@ -48,7 +48,7 @@ local function getTemplate(def)
 end
 
 function PalmGrowthService.init()
-	for _, def in ipairs(PalmTypes.List) do
+	for _, def in ipairs(PalmTypes.getPlantable()) do
 		if not getTemplate(def) then
 			warn(("[PalmGrowthService] الموديل %s (%s) غير موجود في ServerStorage"):format(def.palmModel, def.displayName))
 		end
@@ -124,6 +124,7 @@ local function finishGrowth(plant, model, unnumbered)
 	plant.state = "complete"
 	plant.growth = nil
 	model:SetAttribute("Complete", true)
+	model:SetAttribute("GrowthEndAt", nil)
 end
 
 ------------------------------------------------------------------
@@ -196,6 +197,10 @@ function PalmGrowthService.start(plant, startAt, total)
 		Util.setPartVisible(numbered[index], true)
 		numbered[index].Anchored = true
 	end
+
+	-- للعرض عند العميل فقط (عداد الوقت المتبقي لاكتمال النخلة)
+	model:SetAttribute("GrowthStartAt", Util.toClientTime(startAt))
+	model:SetAttribute("GrowthEndAt", Util.toClientTime(startAt + total))
 
 	model.Parent = plant.container
 	plant.model = model

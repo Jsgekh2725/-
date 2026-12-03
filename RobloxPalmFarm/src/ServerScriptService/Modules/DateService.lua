@@ -163,6 +163,7 @@ local function buildStageModel(plant, date, stage)
 	model:SetAttribute("PalmType", plant.palmType)
 	model:SetAttribute("DateSlot", date.slotName)
 	model:SetAttribute("DateStage", stage)
+	model:SetAttribute("DateStages", finalStageOf(plant))
 	model.Parent = plant.container
 	return model
 end
@@ -235,6 +236,10 @@ local function scheduleStageAt(plant, date, dueAt)
 	date.token = (date.token or 0) + 1
 	local token = date.token
 	date.stageDueAt = dueAt
+	-- للعرض عند العميل فقط (عداد الوقت المتبقي للمرحلة التالية)
+	if date.model then
+		date.model:SetAttribute("StageDueAt", Util.toClientTime(dueAt))
+	end
 
 	task.delay(math.max(0, dueAt - Util.now()), function()
 		if date.token ~= token then return end
@@ -550,7 +555,7 @@ end
 -- التحقق من قوالب كل الأنواع عند بدء السيرفر (تحذيرات فقط)
 ------------------------------------------------------------------
 function DateService.init()
-	for _, def in ipairs(PalmTypes.List) do
+	for _, def in ipairs(PalmTypes.getPlantable()) do
 		for _, modelName in ipairs(def.dateStages) do
 			local template = ServerStorage:FindFirstChild(modelName)
 			if not template or not template:IsA("Model") then

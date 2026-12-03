@@ -54,6 +54,12 @@ function Util.now()
 	return DateTime.now().UnixTimestampMillis / 1000
 end
 
+-- تحويل وقت Unix (من Util.now) إلى ساعة Workspace:GetServerTimeNow() التي يقرؤها العميل،
+-- حتى يحسب العميل الوقت المتبقي بدقة من بيانات السيرفر وليس من ساعة جهازه.
+function Util.toClientTime(unixTime)
+	return unixTime + (Workspace:GetServerTimeNow() - Util.now())
+end
+
 ------------------------------------------------------------------
 -- شخصية اللاعب (تدعم R6 و R15)
 ------------------------------------------------------------------

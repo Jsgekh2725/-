@@ -18,6 +18,7 @@ RemoteNames.RequestTeleport = "RequestTeleport" -- طلب انتقال
 RemoteNames.RemovePalm      = "RemovePalm"      -- طلب حذف نخلة بالمجرفة (يرسل رقم النخلة فقط)
 RemoteNames.BuySeed         = "BuySeed"         -- طلب شراء بذرة (يرسل رقم الزر فقط 1..5)
 RemoteNames.SellDates       = "SellDates"       -- طلب بيع التمر (يرسل "all" أو "held" فقط)
+RemoteNames.StartMission    = "StartMission"    -- طلب بدء المهمة السرية (بدون أي بيانات)
 
 -- أحداث يرسلها السيرفر إلى العميل
 RemoteNames.FarmAssigned = "FarmAssigned" -- إبلاغ اللاعب برقم مزرعته
@@ -28,6 +29,8 @@ RemoteNames.OpenGui      = "OpenGui"      -- فتح واجهة (المتجر / �
 RemoteNames.GuiKinds = {
 	Shop = "Shop",
 	Sell = "Sell",
+	Mission        = "Mission",        -- فتح واجهة المهمة السرية (SecrQw > SecrFrame)
+	MissionStarted = "MissionStarted", -- بدأت المهمة بنجاح: إغلاق الواجهة وإظهار SecrNsQw
 }
 
 -- أنواع البيع المسموح بها في SellDates

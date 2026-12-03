@@ -102,4 +102,66 @@ SharedConfig.SellAnimation = {
 	ButtonOffsetY  = 12,   -- الأزرار تصعد هذه المسافة (بكسل) أثناء ظهورها
 }
 
+------------------------------------------------------------------
+-- التحديث الخامس
+------------------------------------------------------------------
+
+-- نافذة تأكيد حذف النخلة بالمجرفة
+SharedConfig.ShovelConfirmGui = {
+	ScreenGui = "MgaGui",
+	Frame     = "MgaFrame",
+	Confirm   = "MgaButt1", -- تأكيد الحذف
+	Cancel    = "MgaButt2", -- إلغاء
+}
+
+-- واجهة المهمة السرية
+SharedConfig.MissionGui = {
+	ScreenGui    = "SecrQw",
+	Frame        = "SecrFrame",
+	StartButton  = "SecrZr1",  -- بدء المهمة (السيرفر يتحقق ويخصم 150,000)
+	CloseButton  = "SecrZr2",  -- إغلاق فقط
+	Text         = "SecrNs",   -- نص المهمة (يُكتب حرفاً حرفاً)
+	StartedLabel = "SecrNsQw", -- إشعار بدء المهمة
+	PromptPart   = "MhmtPart", -- للإغلاق التلقائي عند الابتعاد فقط
+}
+
+-- أنميشن واجهة المهمة
+SharedConfig.MissionAnimation = {
+	CharDelay       = 0.035, -- بين كل حرف وآخر (SecrNs)
+	NotifyCharDelay = 0.04,  -- بين كل حرف وآخر (SecrNsQw)
+	NotifyHold      = 7,     -- يبقى الإشعار 7 ثوانٍ بعد اكتمال الكتابة
+	NotifyFadeTime  = 0.6,   -- ثم يختفي تدريجياً
+	ButtonDelay     = 0.12,  -- بين ظهور كل زر وآخر
+	ButtonTime      = 0.3,
+	ButtonOffsetY   = 12,
+}
+
+-- مجلد عوود المهمة في Workspace (ينشئه السيرفر؛ كل لاعب يرى عوده فقط)
+SharedConfig.MissionRuntimeFolderName = "SecretMissionRuntime"
+SharedConfig.ClientMissionCooldown    = 1
+
+-- زر إخفاء نخلات اللاعبين الآخرين (محلي فقط، لا يُحفظ ولا يغيّر العالم)
+SharedConfig.HideOthersToggle = {
+	ScreenGui   = "TleGui",
+	Button      = "AfaAln11",
+	TextShown   = "إخفاء نخلات الآخرين",
+	TextHidden  = "إظهار نخلات الآخرين",
+	ColorShown  = Color3.fromRGB(60, 140, 70),  -- النخلات ظاهرة
+	ColorHidden = Color3.fromRGB(170, 55, 55),  -- النخلات مخفية
+	Attribute   = "PF_HideOthers",              -- خاصية محلية على اللاعب (عند العميل فقط)
+}
+
+-- عداد وقت النمو (عند تمرير الماوس أو الضغط على النخلة/التمر)
+SharedConfig.GrowthTimer = {
+	MaxDistance    = 120,  -- أقصى مسافة بين الكاميرا والهدف
+	TapShowTime    = 6,    -- على الجوال: يبقى العداد ظاهراً هذه المدة بعد الضغط
+	UpdateInterval = 1,    -- تحديث النص كل ثانية
+	PalmFormat     = "اكتمال النخلة: %s",
+	DateFormat     = "التمر %d/%d — المرحلة التالية: %s",
+	TextColor      = Color3.fromRGB(255, 255, 255),
+	StrokeColor    = Color3.fromRGB(0, 0, 0),
+	BackColor      = Color3.fromRGB(25, 25, 25),
+	BackTransparency = 0.35,
+}
+
 return SharedConfig
