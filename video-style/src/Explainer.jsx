@@ -2,6 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {
   AbsoluteFill,
   Audio,
+  Img,
   OffthreadVideo,
   Sequence,
   continueRender,
@@ -319,7 +320,13 @@ const Icons = ({words, stickers = [], top = 470}) => {
               filter: 'drop-shadow(0 10px 0 #000) drop-shadow(0 0 26px #000a)',
             }}
           >
-            {w.icon.startsWith('@') ? <CustomIcon name={w.icon.slice(1)} /> : w.icon}
+            {w.icon.startsWith('@') ? (
+              <CustomIcon name={w.icon.slice(1)} />
+            ) : w.icon.startsWith('apple:') ? (
+              <Img src={staticFile(`emoji/apple/${w.icon.slice(6)}.png`)} style={{width: 220, height: 220}} />
+            ) : (
+              w.icon
+            )}
           </div>
         );
       })}
@@ -332,7 +339,7 @@ export const DEFAULT_MUSIC = 'music/default.m4a';
 
 export const Explainer = ({title, titleEnd, words, accent, video, audio, music = DEFAULT_MUSIC, musicVolume = 0.12, segments, stickers = [], cards = [], podium = [], sfx = [], showcase = [], phases = [], iconY = 470, cuts = []}) => {
   const {durationInFrames} = useVideoConfig();
-  useFont([...words, ...stickers].map((w) => (w.icon && !w.icon.startsWith('@') ? w.icon : '')).join(''));
+  useFont([...words, ...stickers].map((w) => (w.icon && !/^(@|apple:)/.test(w.icon) ? w.icon : '')).join(''));
   const {fps} = useVideoConfig();
   // Lower the music under segments that carry their own soundtrack (kind "outro").
   // Music level per segment: "outro" segments (their own soundtrack) drop to 20%, and any segment can set

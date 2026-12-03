@@ -10,6 +10,7 @@
     "@fontsource/luckiest-guy": "^5.3.0",
     "@fontsource/noto-color-emoji": "^5.3.2",
     "@remotion/cli": "^4.0.543",
+    "emoji-datasource-apple": "^16.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "remotion": "^4.0.543"

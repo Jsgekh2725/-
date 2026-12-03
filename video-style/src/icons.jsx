@@ -362,6 +362,32 @@ const SpikeWall = () => (
   </svg>
 );
 
+// A bunch of glossy dates on a stalk, for "تمر".
+const Dates = () => {
+  const pts = [[92,120],[128,112],[160,128],[76,156],[112,152],[148,160],[96,190],[132,192],[172,170]];
+  return (
+    <svg viewBox="0 0 240 240" width="100%" height="100%">
+      <path d="M120 18 C118 50 110 70 96 100 M120 18 C124 52 138 74 156 104 M120 30 C100 56 82 80 70 128" fill="none" stroke="#e8b04a" strokeWidth="8" strokeLinecap="round" />
+      <path d="M120 18 C118 50 110 70 96 100 M120 18 C124 52 138 74 156 104 M120 30 C100 56 82 80 70 128" fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" opacity="0.4" />
+      {pts.map(([x, y], i) => (
+        <g key={i} transform={`rotate(${(i % 3 - 1) * 14} ${x} ${y})`}>
+          <ellipse cx={x} cy={y} rx="20" ry="30" fill={i % 2 ? '#7a2d12' : '#8f3a17'} stroke="#111" strokeWidth="6" />
+          <ellipse cx={x - 7} cy={y - 10} rx="5" ry="10" fill="#d9844f" opacity="0.8" />
+        </g>
+      ))}
+    </svg>
+  );
+};
+
+// Round age badge reading +16.
+const Age16 = () => (
+  <svg viewBox="0 0 240 240" width="100%" height="100%">
+    <circle cx="120" cy="120" r="102" fill="#ff7a1a" stroke="#111" strokeWidth="10" />
+    <circle cx="120" cy="120" r="82" fill="none" stroke="#fff" strokeWidth="8" />
+    <text x="120" y="152" textAnchor="middle" fontFamily={FONT} fontSize="96" fill="#fff" stroke="#111" strokeWidth="6" paintOrder="stroke">+16</text>
+  </svg>
+);
+
 export const CUSTOM_ICONS = {
   'ghost-shmagh': GhostShmagh,
   arabic: Arabic,
@@ -387,4 +413,6 @@ export const CUSTOM_ICONS = {
   'off-sale': OffSale,
   limited: Limited,
   'spike-wall': SpikeWall,
+  dates: Dates,
+  age16: Age16,
 };

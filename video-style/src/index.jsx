@@ -4,6 +4,7 @@ import {Explainer} from './Explainer';
 import {IconSheet} from './IconSheet';
 import {Trailer} from './Trailer';
 import tumble from './edit-tumble.json';
+import palm from './edit-palm.json';
 import demo from './demo.json';
 import edit from './edit.json';
 import mafqood from './edit-mafqood.json';
@@ -131,7 +132,16 @@ const Root = () => (
     defaultProps={tumble}
     durationInFrames={Math.round(tumble.duration * tumble.fps)}
   />
-  <Composition id="IconSheet" component={IconSheet} fps={30} width={3000} height={1700} durationInFrames={1} />
+  <Composition
+    id="Palm"
+    component={Explainer}
+    fps={palm.fps}
+    width={1080}
+    height={1920}
+    defaultProps={palm}
+    durationInFrames={Math.round(palm.duration * palm.fps)}
+  />
+  <Composition id="IconSheet" component={IconSheet} fps={30} width={3000} height={1800} durationInFrames={1} />
   </>
 );
 

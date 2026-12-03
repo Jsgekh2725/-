@@ -92,6 +92,28 @@ for g, s in zip(segments, cfg["segments"]):
 stickers = [{"t": round(starts[k["src"]][0] + k["t"] - starts[k["src"]][1], 3), "icon": k["icon"]}
             for k in cfg.get("stickers", [])]
 
+# iPhone-style emoji: swap emoji characters for Apple emoji images (emoji-datasource-apple, 64px), which
+# scripts/apple_emoji.py upscales into public/emoji/apple/. Words keep "apple:<code>" as their icon.
+if cfg.get("appleEmoji"):
+    import os
+    APPLE = "node_modules/emoji-datasource-apple/img/apple/64"
+    def apple_code(e):
+        code = "-".join(f"{ord(c):x}".rjust(4, "0") for c in e)
+        for cand in (code, code.replace("-fe0f", "")):
+            if os.path.exists(f"{APPLE}/{cand}.png"):
+                return cand
+        return None
+    needed = set()
+    for w in words + stickers:
+        ic = w.get("icon", "")
+        if ic and not ic.startswith("@"):
+            code = apple_code(ic)
+            if code:
+                w["icon"] = f"apple:{code}"
+                needed.add(code)
+    open("public/emoji/needed.txt", "w").write("\n".join(sorted(needed)) + "\n") if os.path.isdir("public/emoji") else None
+    print("apple emoji:", " ".join(sorted(needed)))
+
 # Overlays pinned to segments: {"seg": index, "at": offset, ...} -> absolute time "t".
 def pin(item):
     g = segments[item["seg"]]
