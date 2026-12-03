@@ -42,10 +42,13 @@ local LOCAL_PLAYER = Players.LocalPlayer
 local DEFAULTS = {
 	DesignResolution     = Vector2.new(1280, 720), -- الدقة التي صُممت عليها الواجهة
 	AutoDesignResolution = true,  -- استنتاج دقة التصميم من حجم الواجهة الفعلي
-	GrowthDamping        = 0.55,  -- كم ننمو على الشاشات الكبيرة (0 = لا نمو)
+	AllowUpscale         = false, -- الشاشات الكبيرة: لا تكبير إطلاقًا (التحجيم ≤ 1)
+	GrowthDamping        = 0.55,  -- يُستخدم فقط لو فعّلت AllowUpscale
 	ShrinkDamping        = 0.85,  -- كم نصغر على الشاشات الصغيرة
 	PreserveAspect       = true,  -- UIAspectRatioConstraint لمنع التشوه
 	ClampIntoScreen      = true,  -- منع الخروج خارج حدود الشاشة
+	PreventOverlap       = true,  -- منع تداخل عنصر مع عنصر آخر
+	ShrinkToFit          = true,  -- تصغير إضافي للعنصر الذي لا يتسع في حدوده
 	ApplySafeInsets      = true,  -- النوتش + الشريط العلوي
 	ScaleText            = true,  -- ضمان قراءة النصوص
 	TouchTargets         = true,  -- أزرار مناسبة للمس
@@ -60,11 +63,11 @@ local DEFAULTS = {
 -- Min/Max: حدود التحجيم | Mult: معامل الجهاز | Coverage: أقصى تغطية للشاشة
 -- Pad: هامش أمان | MinText: أصغر حجم نص مقروء (px) | MinTouch: أصغر زر للمس (px)
 local PROFILES = {
-	PhoneSmall = { Min=0.52, Max=0.95, Mult=1.10, Coverage=0.99, Pad=0.015, MinText=11, MinTouch=44 },
-	Phone      = { Min=0.58, Max=1.02, Mult=1.06, Coverage=0.99, Pad=0.015, MinText=11, MinTouch=44 },
-	Tablet     = { Min=0.70, Max=1.15, Mult=1.00, Coverage=0.97, Pad=0.020, MinText=12, MinTouch=40 },
-	Desktop    = { Min=0.70, Max=1.35, Mult=1.00, Coverage=0.95, Pad=0.010, MinText=10, MinTouch=0  },
-	Console    = { Min=0.80, Max=1.50, Mult=1.15, Coverage=0.90, Pad=0.050, MinText=18, MinTouch=0  },
+	PhoneSmall = { Min=0.52, Max=1.00, Mult=1.10, Coverage=0.99, Pad=0.015, MinText=11, MinTouch=44 },
+	Phone      = { Min=0.58, Max=1.00, Mult=1.06, Coverage=0.99, Pad=0.015, MinText=11, MinTouch=44 },
+	Tablet     = { Min=0.70, Max=1.00, Mult=1.00, Coverage=0.97, Pad=0.008, MinText=12, MinTouch=40 },
+	Desktop    = { Min=0.70, Max=1.00, Mult=1.00, Coverage=0.96, Pad=0.000, MinText=10, MinTouch=0  },
+	Console    = { Min=0.80, Max=1.00, Mult=1.00, Coverage=0.94, Pad=0.040, MinText=18, MinTouch=0  },
 }
 
 local SCALE_TAG  = "_ResponsiveScale"
@@ -115,17 +118,49 @@ local function hasGuiChildren(inst)
 	return false
 end
 
--- هل الأب يتحكم بترتيب الأبناء عبر UIListLayout / UIGridLayout؟
-local function parentHasLayout(inst)
-	local p = inst.Parent
-	if not p then return false end
-	for _, c in ipairs(p:GetChildren()) do
+-- حاصل ضرب UIScale للآباء فقط (لتحويل px إلى Offset محلي)
+local function ancestorScale(inst, root)
+	local s = 1
+	local cur = inst.Parent
+	while cur and cur ~= root do
+		if isGui(cur) then
+			local us = cur:FindFirstChildWhichIsA("UIScale")
+			if us then s *= us.Scale end
+		end
+		cur = cur.Parent
+	end
+	return (s > 0) and s or 1
+end
+
+-- هل هذا العنصر يحتوي Layout يتحكم بترتيب أبنائه؟
+local function hasLayout(parent)
+	if not parent then return false end
+	for _, c in ipairs(parent:GetChildren()) do
 		if c:IsA("UIListLayout") or c:IsA("UIGridLayout")
 			or c:IsA("UIPageLayout") or c:IsA("UITableLayout") then
 			return true
 		end
 	end
 	return false
+end
+
+-- هل الأب يتحكم بترتيب الأبناء؟
+local function parentHasLayout(inst)
+	return hasLayout(inst.Parent)
+end
+
+-- تداخل مستطيلين: يرجع (هل يتداخلان، مقدار التداخل أفقيًا، رأسيًا)
+local function rectsOverlap(a, b, tol)
+	local ix = math.min(a.x + a.w, b.x + b.w) - math.max(a.x, b.x)
+	local iy = math.min(a.y + a.h, b.y + b.h) - math.max(a.y, b.y)
+	return (ix > tol and iy > tol), ix, iy
+end
+
+-- هل المستطيل r داخل المستطيل c؟
+local function rectInside(r, c, tol)
+	return r.x >= c.x - tol and r.y >= c.y - tol
+		and r.x + r.w <= c.x + c.w + tol
+		and r.y + r.h <= c.y + c.h + tol
 end
 
 local function scaleUDim(u, k)
@@ -198,7 +233,10 @@ function Controller.new(gui)
 	self.conns       = {}
 	self.orig        = {}      -- Instance -> الخصائص الأصلية
 	self.added       = {}      -- العناصر التي أضفناها (للإرجاع)
+	self.delta       = {}      -- Instance -> إزاحة الموضع التي طبّقناها
+	self.extra       = {}      -- Instance -> تصغير إضافي ليتسع داخل حدوده
 	self.token       = 0
+	self.layoutToken = 0
 	self.destroyed   = false
 	self.lastScale   = nil
 	self.designRes   = nil
@@ -373,23 +411,15 @@ function Controller:safeArea()
 
 	-- مناطق الأمان (النوتش) على الهواتف
 	if cfg.ApplySafeInsets and self.device.isTouch then
-		-- هامش إضافي أفقي للنوتش في الوضع الأفقي
-		if not self.device.portrait then
+		-- هامش إضافي أفقي للنوتش في الوضع الأفقي (الهواتف فقط)
+		local isPhone = (self.device.class == "Phone" or self.device.class == "PhoneSmall")
+		if isPhone and not self.device.portrait then
 			local nx = c.X * 0.035
 			minX = math.max(minX, nx)
 			maxX = math.min(maxX, c.X - nx)
 		end
 		-- منطقة أزرار التحكم (شمال أسفل) + شريط الإيماءات (أسفل)
 		maxY = math.min(maxY, c.Y - math.max(pad, c.Y * 0.02))
-	end
-
-	-- الشاشات العريضة جدًا: لا نسمح للواجهة باستغلال كل العرض
-	if self.device.ultrawide then
-		local usable = c.Y * 2.0
-		if usable < (maxX - minX) then
-			local cx = (minX + maxX) * 0.5
-			minX, maxX = cx - usable * 0.5, cx + usable * 0.5
-		end
 	end
 
 	return minX, minY, maxX, maxY
@@ -442,7 +472,12 @@ function Controller:candidateScale(design)
 		scale = math.min(scale, 1 + (c.Y / dH - 1) * damping)
 	end
 
-	return clamp(scale, prof.Min, prof.Max)
+	-- الشاشات الكبيرة تبقى كما هي: لا تكبير فوق التصميم الأصلي
+	if not cfg.AllowUpscale then
+		scale = math.min(scale, 1)
+	end
+
+	return clamp(scale, math.min(prof.Min, 1), math.min(prof.Max, cfg.AllowUpscale and prof.Max or 1))
 end
 
 -- أكبر معامل تحجيم يبقي كل اللوحات داخل المساحة الآمنة
@@ -454,7 +489,25 @@ function Controller:fitScale(panels, candidate)
 	local limH = (maxY - minY) * prof.Coverage
 	local canClamp = cfg.ClampIntoScreen
 
-	local function fits(scale)
+	-- هل كان العنصران متداخلين في التصميم الأصلي؟ (تداخل مقصود لا نفسده)
+	local checkOverlap = cfg.PreventOverlap and #panels > 1 and #panels <= 24
+	local pairsToCheck = {}
+	if checkOverlap then
+		for i = 1, #panels - 1 do
+			for j = i + 1, #panels do
+				local a, b = panels[i], panels[j]
+				local ok, wasHit = pcall(function()
+					return (rectsOverlap(self:designBox(a), self:designBox(b), 2))
+				end)
+				if ok and not wasHit then
+					table.insert(pairsToCheck, { a, b })
+				end
+			end
+		end
+	end
+
+	local function fits(scale, strict)
+		local boxes = strict and {} or nil
 		for _, panel in ipairs(panels) do
 			local x, y, w, h = self:rectAt(panel, scale)
 			if w > limW or h > limH then return false end
@@ -464,18 +517,55 @@ function Controller:fitScale(panels, candidate)
 					return false
 				end
 			end
+			if strict then
+				-- نحاكي كبح الحدود الفعلي قبل اختبار التداخل
+				if canClamp and not parentHasLayout(panel) then
+					if w <= (maxX - minX) then
+						if x < minX then x = minX
+						elseif x + w > maxX then x = maxX - w end
+					else
+						x = minX + ((maxX - minX) - w) * 0.5
+					end
+					if h <= (maxY - minY) then
+						if y < minY then y = minY
+						elseif y + h > maxY then y = maxY - h end
+					else
+						y = minY + ((maxY - minY) - h) * 0.5
+					end
+				end
+				boxes[panel] = { x = x, y = y, w = w, h = h }
+			end
+		end
+		-- الأهم: ألا يخترق عنصر عنصرًا آخر بسبب حجم الشاشة
+		if strict then
+			for _, pair in ipairs(pairsToCheck) do
+				local ra, rb = boxes[pair[1]], boxes[pair[2]]
+				if ra and rb and (rectsOverlap(ra, rb, 1)) then return false end
+			end
 		end
 		return true
 	end
 
-	if fits(candidate) then return candidate end
-
-	local lo, hi = cfg.HardMinScale, candidate
-	for _ = 1, 16 do
-		local mid = (lo + hi) * 0.5
-		if fits(mid) then lo = mid else hi = mid end
+	local function search(lo, hi, strict)
+		for _ = 1, 16 do
+			local mid = (lo + hi) * 0.5
+			if fits(mid, strict) then lo = mid else hi = mid end
+		end
+		return lo
 	end
-	return clamp(lo, cfg.HardMinScale, cfg.HardMaxScale)
+
+	-- المرحلة 1: نحاول حل كل شيء بالتحجيم (يحافظ على التصميم كما هو)
+	if #pairsToCheck > 0 then
+		if fits(candidate, true) then return candidate end
+		local floor = math.max(cfg.HardMinScale, math.min(prof.Min * 0.6, candidate))
+		if fits(floor, true) then
+			return clamp(search(floor, candidate, true), cfg.HardMinScale, cfg.HardMaxScale)
+		end
+	end
+
+	-- المرحلة 2: الحدود فقط (محرّك التخطيط يتولى ما تبقّى من تداخل)
+	if fits(candidate, false) then return candidate end
+	return clamp(search(cfg.HardMinScale, candidate, false), cfg.HardMinScale, cfg.HardMaxScale)
 end
 
 --==============================================================================
@@ -486,7 +576,8 @@ function Controller:applyPanel(panel, scale)
 	local cfg = self._cfg
 	local us  = self:getUIScale(panel)
 	local baseScale = (self.orig[us] and self.orig[us].Scale) or 1
-	us.Scale = math.max(0.01, baseScale * scale)
+	local extra = self.extra[panel] or 1
+	us.Scale = math.max(0.01, baseScale * scale * extra)
 
 	-- المحافظة على تناسب الأبعاد الأصلي (يمنع التشوه على النسب المختلفة)
 	if cfg.PreserveAspect and not parentHasLayout(panel) then
@@ -581,6 +672,12 @@ function Controller:clampPanels(panels, scale)
 			pos.Y.Scale, math.round(pos.Y.Offset + dy)
 		)
 		if panel.Position ~= target then panel.Position = target end
+
+		if math.abs(dx) >= 0.5 or math.abs(dy) >= 0.5 then
+			self.delta[panel] = Vector2.new(dx, dy)
+		else
+			self.delta[panel] = nil
+		end
 	end
 end
 
@@ -674,6 +771,338 @@ function Controller:applyGamepadFocus()
 end
 
 --==============================================================================
+-- 8.5) محرّك منع التراكب والخروج عن الحدود
+--      يعمل على قياسات حقيقية بعد الرسم، ويقارنها بهندسة التصميم الأصلية:
+--      ما كان متراكبًا أو خارجًا بالأصل (تصميم مقصود) لا نلمسه،
+--      وما صار متراكبًا أو خارجًا بسبب حجم الشاشة نصلحه.
+--==============================================================================
+
+-- مستطيل العنصر في فضاء الواجهة عند دقة التصميم الأصلية (مرجع "نية المصمم")
+function Controller:designBox(inst)
+	local memo = self._designBox
+	local cached = memo[inst]
+	if cached then return cached end
+
+	local parent = inst.Parent
+	local pX, pY, pW, pH
+	if parent == self.gui or not isGui(parent) then
+		pX, pY, pW, pH = 0, 0, self.designRes.X, self.designRes.Y
+	else
+		local pr = self:designBox(parent)
+		pX, pY, pW, pH = pr.x, pr.y, pr.w, pr.h
+	end
+
+	local size   = self:origSize(inst)
+	local pos    = self:origPosition(inst)
+	local anchor = inst.AnchorPoint
+	local w = size.X.Scale * pW + size.X.Offset
+	local h = size.Y.Scale * pH + size.Y.Offset
+
+	local box = {
+		x = pX + pos.X.Scale * pW + pos.X.Offset - anchor.X * w,
+		y = pY + pos.Y.Scale * pH + pos.Y.Offset - anchor.Y * h,
+		w = w, h = h,
+	}
+	memo[inst] = box
+	return box
+end
+
+function Controller:resolveLayout()
+	if self.destroyed or not self.gui.Parent then return end
+	local cfg = self._cfg
+	if not cfg then return end
+	if not (cfg.ClampIntoScreen or cfg.PreventOverlap) then return end
+
+	local guiPos = self.gui.AbsolutePosition
+	local sMinX, sMinY, sMaxX, sMaxY = self:safeArea()
+	local screenRect = { x = sMinX, y = sMinY, w = sMaxX - sMinX, h = sMaxY - sMinY }
+
+	local rects, all, groups = {}, {}, {}
+	local budget = 400
+
+	---------------------------------------------------------------- القياس
+	-- نقيس الحالة الفعلية ثم نطرح تعديلاتنا السابقة للوصول إلى الموضع الأساسي
+	local function measure(inst)
+		local r = rects[inst]
+		if r then return r end
+
+		local k     = ancestorScale(inst, self.gui)
+		local extra = self.extra[inst] or 1
+		local d     = self.delta[inst]
+		local ap    = inst.AbsolutePosition - guiPos
+		local as    = inst.AbsoluteSize
+
+		local w, h = as.X / extra, as.Y / extra
+		local x, y = ap.X, ap.Y
+		if d then
+			x -= d.X * k
+			y -= d.Y * k
+		end
+		if extra ~= 1 then
+			-- التصغير الإضافي يحدث حول نقطة الارتكاز
+			x -= inst.AnchorPoint.X * (w - as.X)
+			y -= inst.AnchorPoint.Y * (h - as.Y)
+		end
+
+		r = {
+			inst = inst, x = x, y = y, w = w, h = h, k = k,
+			shiftX = 0, shiftY = 0, extra = 1, index = 0,
+		}
+		rects[inst] = r
+		table.insert(all, r)
+		return r
+	end
+
+	-- عنصر لا نتدخل في موضعه: داخل ScrollingFrame أو حجمه تلقائي (AutomaticSize)
+	local function mustSkip(parent, child)
+		if parent:IsA("ScrollingFrame") then return true end
+		local ok, auto = pcall(function() return child.AutomaticSize end)
+		if ok and auto ~= nil and auto ~= Enum.AutomaticSize.None then return true end
+		return false
+	end
+
+	local function collect(parent, depth)
+		if depth > 4 or budget <= 0 then return end
+		local list, free = {}, {}
+		for i, child in ipairs(parent:GetChildren()) do
+			if budget <= 0 then break end
+			if isGui(child) and child.Visible and not isIgnored(child, self.gui) then
+				local as = child.AbsoluteSize
+				if as.X > 1 and as.Y > 1 then
+					budget -= 1
+					local r = measure(child)
+					r.index = i
+					r.skip  = mustSkip(parent, child)
+					table.insert(list, r)
+					if not r.skip then table.insert(free, r) end
+				end
+			end
+		end
+		if #free > 1 and #free <= 60 and not hasLayout(parent) then
+			table.insert(groups, free)
+		end
+		for _, r in ipairs(list) do
+			if hasGuiChildren(r.inst) then collect(r.inst, depth + 1) end
+		end
+	end
+
+	collect(self.gui, 0)
+	if #all == 0 then return end
+
+	------------------------------------------------------- الحدود المسموحة
+	local function containerFor(inst)
+		local parent = inst.Parent
+		if parent == self.gui or not isGui(parent) then return screenRect end
+
+		local pr = rects[parent]
+		local cx, cy, cw, ch
+		if pr then
+			cx, cy, cw, ch = pr.x + pr.shiftX, pr.y + pr.shiftY, pr.w, pr.h
+		else
+			local ap = parent.AbsolutePosition - guiPos
+			cx, cy, cw, ch = ap.X, ap.Y, parent.AbsoluteSize.X, parent.AbsoluteSize.Y
+		end
+
+		-- أب يغطي الشاشة ⇒ الحد الفعلي هو المساحة الآمنة
+		if cw >= self.canvas.X * 0.95 and ch >= self.canvas.Y * 0.95 then
+			return screenRect
+		end
+		-- عنصر كان خارج أبيه في التصميم الأصلي (تصميم مقصود) ⇒ نحصره بالشاشة فقط
+		local okA, inside = pcall(function()
+			return rectInside(self:designBox(inst), self:designBox(parent), 2)
+		end)
+		if not okA or not inside then return screenRect end
+
+		return { x = cx, y = cy, w = cw, h = ch }
+	end
+
+	local function clampInto(r, c)
+		local dx, dy = 0, 0
+		local x, y = r.x + r.shiftX, r.y + r.shiftY
+		if r.w <= c.w then
+			if x < c.x then dx = c.x - x
+			elseif x + r.w > c.x + c.w then dx = (c.x + c.w) - (x + r.w) end
+		else
+			dx = c.x + (c.w - r.w) * 0.5 - x
+		end
+		if r.h <= c.h then
+			if y < c.y then dy = c.y - y
+			elseif y + r.h > c.y + c.h then dy = (c.y + c.h) - (y + r.h) end
+		else
+			dy = c.y + (c.h - r.h) * 0.5 - y
+		end
+		return dx, dy
+	end
+
+	----------------------------------- (1) تصغير ما لا يتسع + كبح الحدود
+	for _, r in ipairs(all) do
+		if r.skip then continue end
+		local c = containerFor(r.inst)
+		if cfg.ShrinkToFit and self._panels[r.inst] and (r.w > c.w + 1 or r.h > c.h + 1) then
+			local f = clamp(math.min(c.w / math.max(r.w, 1), c.h / math.max(r.h, 1)), 0.2, 1)
+			local anchor = r.inst.AnchorPoint
+			local newW, newH = r.w * f, r.h * f
+			r.x += anchor.X * (r.w - newW)
+			r.y += anchor.Y * (r.h - newH)
+			r.w, r.h, r.extra = newW, newH, f
+		end
+		if cfg.ClampIntoScreen then
+			local dx, dy = clampInto(r, c)
+			r.shiftX += dx
+			r.shiftY += dy
+		end
+	end
+
+	------------------------------------------ (2) فصل العناصر المتداخلة
+	local separated = 0
+	if cfg.PreventOverlap then
+		for _, list in ipairs(groups) do
+			for _ = 1, 3 do
+				local moved = false
+				for i = 1, #list - 1 do
+					for j = i + 1, #list do
+						local a, b = list[i], list[j]
+						local ra = { x = a.x + a.shiftX, y = a.y + a.shiftY, w = a.w, h = a.h }
+						local rb = { x = b.x + b.shiftX, y = b.y + b.shiftY, w = b.w, h = b.h }
+						local hit, ix, iy = rectsOverlap(ra, rb, 1.5)
+						if hit then
+							-- هل كانا متداخلين في التصميم الأصلي؟ إن نعم فهو مقصود
+							local okD, wasHit = pcall(function()
+								return (rectsOverlap(self:designBox(a.inst), self:designBox(b.inst), 2))
+							end)
+							if okD and not wasHit then
+								-- نحرّك العنصر الذي يُرسم فوق الآخر
+								local target, other, tr, orr = b, a, rb, ra
+								if a.inst.ZIndex > b.inst.ZIndex
+									or (a.inst.ZIndex == b.inst.ZIndex and a.index > b.index) then
+									target, other, tr, orr = a, b, ra, rb
+								end
+
+								local cands
+								local pushRight = (orr.x + orr.w) - tr.x + 1
+								local pushLeft  = (orr.x - (tr.x + tr.w)) - 1
+								local pushDown  = (orr.y + orr.h) - tr.y + 1
+								local pushUp    = (orr.y - (tr.y + tr.h)) - 1
+								if ix <= iy then
+									cands = { {pushRight,0}, {pushLeft,0}, {0,pushDown}, {0,pushUp} }
+								else
+									cands = { {0,pushDown}, {0,pushUp}, {pushRight,0}, {pushLeft,0} }
+								end
+								table.sort(cands, function(p1, p2)
+									return (math.abs(p1[1]) + math.abs(p1[2]))
+										 < (math.abs(p2[1]) + math.abs(p2[2]))
+								end)
+
+								local function canPlace(c, nx, ny, w, h)
+									return nx >= c.x - 0.5 and ny >= c.y - 0.5
+										and nx + w <= c.x + c.w + 0.5
+										and ny + h <= c.y + c.h + 0.5
+								end
+
+								local c = containerFor(target.inst)
+								local placed = false
+								for _, cand in ipairs(cands) do
+									if canPlace(c, tr.x + cand[1], tr.y + cand[2], tr.w, tr.h) then
+										target.shiftX += cand[1]
+										target.shiftY += cand[2]
+										placed = true
+										break
+									end
+								end
+
+								-- لم يتسع أي اتجاه: ندفع العنصرين معًا، كل واحد نصف المسافة
+								if not placed then
+									local co = containerFor(other.inst)
+									local axisX = (ix <= iy)
+									local need  = (axisX and ix or iy) * 0.5 + 1
+									local tFirst
+									if axisX then
+										tFirst = (tr.x + tr.w * 0.5) >= (orr.x + orr.w * 0.5)
+									else
+										tFirst = (tr.y + tr.h * 0.5) >= (orr.y + orr.h * 0.5)
+									end
+									local dT = tFirst and need or -need
+									local dO = -dT
+									local tnx = tr.x + (axisX and dT or 0)
+									local tny = tr.y + (axisX and 0 or dT)
+									local onx = orr.x + (axisX and dO or 0)
+									local ony = orr.y + (axisX and 0 or dO)
+									if canPlace(c, tnx, tny, tr.w, tr.h)
+										and canPlace(co, onx, ony, orr.w, orr.h) then
+										if axisX then
+											target.shiftX += dT
+											other.shiftX  += dO
+										else
+											target.shiftY += dT
+											other.shiftY  += dO
+										end
+										placed = true
+									end
+								end
+
+								if placed then
+									moved, separated = true, separated + 1
+								end
+							end
+						end
+					end
+				end
+				if not moved then break end
+			end
+		end
+	end
+
+	------------------------------- (3) كبح نهائي: حدود الشاشة لها الأولوية
+	if cfg.ClampIntoScreen then
+		for _, r in ipairs(all) do
+			if not r.skip then
+				local dx, dy = clampInto(r, containerFor(r.inst))
+				r.shiftX += dx
+				r.shiftY += dy
+			end
+		end
+	end
+
+	---------------------------------------------------------- (4) التطبيق
+	local shifted = 0
+	for _, r in ipairs(all) do
+		local inst = r.inst
+		pcall(function()
+			-- الموضع
+			local dx = (math.abs(r.shiftX) >= 0.5) and math.round(r.shiftX / r.k) or 0
+			local dy = (math.abs(r.shiftY) >= 0.5) and math.round(r.shiftY / r.k) or 0
+			if dx ~= 0 or dy ~= 0 then
+				self.delta[inst] = Vector2.new(dx, dy)
+				shifted += 1
+			else
+				self.delta[inst] = nil
+			end
+			local pos = self:origPosition(inst)
+			local target = UDim2.new(
+				pos.X.Scale, pos.X.Offset + dx,
+				pos.Y.Scale, pos.Y.Offset + dy
+			)
+			if inst.Position ~= target then inst.Position = target end
+
+			-- التصغير الإضافي (للوحات فقط)
+			if self._panels[inst] then
+				local prev = self.extra[inst] or 1
+				local want = (r.extra < 0.999) and r.extra or nil
+				if math.abs(prev - (want or 1)) > 0.005 then
+					self.extra[inst] = want
+					local us = self:getUIScale(inst)
+					local base = (self.orig[us] and self.orig[us].Scale) or 1
+					us.Scale = math.max(0.01, base * (self._scale or 1) * (want or 1))
+				end
+			end
+		end)
+	end
+
+	self:log(("تصحيح التخطيط: عناصر=%d  مُزاحة=%d  فصل تداخل=%d")
+		:format(#all, shifted, separated))
+end
+
+--==============================================================================
 -- 9) الدورة الكاملة
 --==============================================================================
 
@@ -692,7 +1121,10 @@ function Controller:apply()
 	self.device = Device.detect(canvas)
 
 	local targets = self:collect()
-	self.designRes = self:designResolution(targets.panels)
+	self.designRes  = self:designResolution(targets.panels)
+	self._designBox = {}
+	self._panels    = {}
+	for _, panel in ipairs(targets.panels) do self._panels[panel] = true end
 
 	local candidate = self:candidateScale(self.designRes)
 	local scale     = self:fitScale(targets.panels, candidate)
@@ -712,6 +1144,7 @@ function Controller:apply()
 	self:applyGamepadFocus()
 
 	self.lastScale = scale
+	self._scale    = scale
 	pcall(function()
 		self.gui:SetAttribute("Responsive_AppliedScale", scale)
 		self.gui:SetAttribute("Responsive_DeviceClass", self.device.class)
@@ -724,10 +1157,25 @@ function Controller:apply()
 		self:request(0.08)
 	end
 
+	-- تصحيح التخطيط على قياسات حقيقية بعد عدة إطارات من الرسم
+	self:scheduleLayoutFix(0.08)
+
 	self:log(("جهاز=%s  شاشة=%dx%d  تصميم=%dx%d  تحجيم=%.3f  لوحات=%d  ممتد=%d")
 		:format(self.device.class, canvas.X, canvas.Y,
 			self.designRes.X, self.designRes.Y, scale,
 			#targets.panels, #targets.stretch))
+end
+
+-- جدولة تصحيح التخطيط (مرة واحدة، بدون حلقات)
+function Controller:scheduleLayoutFix(delay)
+	if self.destroyed then return end
+	self.layoutToken += 1
+	local token = self.layoutToken
+	task.delay(delay or 0.08, function()
+		if self.destroyed or token ~= self.layoutToken then return end
+		local ok, err = pcall(function() self:resolveLayout() end)
+		if not ok then warn("[SmartResponsiveGUI] خطأ في تصحيح التخطيط: " .. tostring(err)) end
+	end)
 end
 
 -- إعادة الحساب بتهدئة (بدون حلقات مستمرة)
@@ -768,7 +1216,9 @@ function Controller:start()
 		if isGui(inst) then self:request(0.10) end
 	end)
 	self:bind(gui.DescendantRemoving, function(inst)
-		self.orig[inst] = nil
+		self.orig[inst]  = nil
+		self.delta[inst] = nil
+		self.extra[inst] = nil
 		if isGui(inst) then self:request(0.10) end
 	end)
 
@@ -807,6 +1257,8 @@ function Controller:restore()
 		pcall(function() if inst.Parent then inst:Destroy() end end)
 	end
 	table.clear(self.added)
+	table.clear(self.delta)
+	table.clear(self.extra)
 	for inst, rec in pairs(self.orig) do
 		pcall(function()
 			if not inst.Parent then return end
@@ -823,6 +1275,8 @@ function Controller:destroy()
 	table.clear(self.conns)
 	table.clear(self.orig)
 	table.clear(self.added)
+	table.clear(self.delta)
+	table.clear(self.extra)
 end
 
 --==============================================================================
