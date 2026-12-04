@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Render (1080x1920, 60 fps), then voice -> SFX -> music -> final encode (20 Mbps, -11 LUFS) + light phone copy.
+# Render (1080x1920, 60 fps), then voice -> SFX -> music -> final encode (5 Mbps 2-pass, -11 LUFS).
 set -euo pipefail; cd "$(dirname "$0")"; T=../../video-tools
 [ -f public/r1.mp4 ] || bash prep.sh
 [ -d node_modules ] || npm install --no-audit --no-fund -q
@@ -54,10 +54,9 @@ bash $T/add-music.sh out/step2_sfx.mp4 out/step3_music.mp4 0.11
 VF="scale=1080:1920:flags=lanczos:in_range=auto:out_range=tv:out_color_matrix=bt709,format=yuv420p"
 TAGS="-profile:v high -level:v 4.2 -r 60 -g 120 -keyint_min 60 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -tag:v avc1"
 AF="loudnorm=I=-10.4:TP=-1:LRA=7"
-# 20 Mbps master (as requested)
-ffmpeg -nostdin -loglevel error -y -i out/step3_music.mp4 -vf "$VF" -c:v libx264 -preset slow -b:v 20M -minrate 20M -maxrate 20M -bufsize 20M \
-  -x264-params nal-hrd=cbr:force-cfr=1 $TAGS -af "$AF" -ar 48000 -ac 2 -c:a aac -b:a 256k -movflags +faststart out/celeb-best-maps-2.mp4
-# light copy that saves easily on a phone
-ffmpeg -nostdin -loglevel error -y -i out/step3_music.mp4 -vf "$VF" -c:v libx264 -preset slow -crf 19 -maxrate 9M -bufsize 18M $TAGS \
-  -af "$AF" -ar 48000 -ac 2 -c:a aac -b:a 192k -movflags +faststart out/celeb-best-maps-2-phone.mp4
+# 5 Mbps 2-pass (user asked for 5 Mbps so it saves on the phone)
+X="-c:v libx264 -preset slower -tune animation -b:v 5M -maxrate 7.5M -bufsize 10M $TAGS"
+ffmpeg -nostdin -loglevel error -y -i out/step3_music.mp4 -vf "$VF" $X -pass 1 -passlogfile out/x264 -an -f mp4 /dev/null
+ffmpeg -nostdin -loglevel error -y -i out/step3_music.mp4 -vf "$VF" $X -pass 2 -passlogfile out/x264 \
+  -af "$AF" -ar 48000 -ac 2 -c:a aac -b:a 192k -movflags +faststart out/celeb-best-maps-2.mp4
 echo out/celeb-best-maps-2.mp4
