@@ -22,6 +22,14 @@
 
 	التفاعل: ينشئ ProximityPrompt على الحبة الناضجة فقط، وتنفيذ الجمع
 	يتم في HarvestService عبر DateService.OnPromptTriggered.
+
+	التحديث السادس:
+		• تطويرات التمر (DateMutations): يُحدَّد التطوير عشوائياً في السيرفر مرة واحدة
+		  عند إنشاء الحبة (مباشرة أو أثناء محاكاة الغياب)، ويُحفظ مع الحبة (الحقل m)
+		  ويظهر على كل مراحلها، ولا يتغير حتى الجمع.
+		• سرعة النمو من لوحة الأونر (LiveSettings) تُطبَّق على المؤقتات الجديدة.
+		• إذا لم توجد أماكن التمر بالأسماء المحددة داخل موديل النخلة (مثل Palm6)
+		  تُختار تلقائياً البارتات المرقمة في أعلى النخلة.
 ]]
 
 local ServerStorage = game:GetService("ServerStorage")
@@ -29,6 +37,8 @@ local ServerStorage = game:GetService("ServerStorage")
 local Config = require(script.Parent.Config)
 local Util = require(script.Parent.Util)
 local PalmTypes = require(script.Parent.PalmTypes)
+local DateMutations = require(script.Parent.DateMutations)
+local LiveSettings = require(script.Parent.LiveSettings)
 
 local DateService = {}
 
@@ -54,11 +64,11 @@ local function maxDatesOf(plant)
 end
 
 local function randomStageDelay(plant)
-	return PalmTypes.randomIn(getDef(plant).dateStageTime)
+	return LiveSettings.scaleDuration(PalmTypes.randomIn(getDef(plant).dateStageTime))
 end
 
 local function randomNewDateDelay(plant)
-	return PalmTypes.randomIn(getDef(plant).newDateTime)
+	return LiveSettings.scaleDuration(PalmTypes.randomIn(getDef(plant).newDateTime))
 end
 
 local function getStageTemplate(plant, stage)
@@ -77,16 +87,48 @@ end
 ------------------------------------------------------------------
 -- أماكن التمر المتاحة داخل موديل النخلة (حسب نوعها)
 ------------------------------------------------------------------
+-- عدد الأماكن التي تُختار تلقائياً إذا لم توجد الأسماء المحددة
+local AUTO_ATTACH_COUNT = 16
+
+-- بديل تلقائي: البارتات المرقمة في أعلى النخلة (رأسها)، مرتبة بالاسم حتى تبقى
+-- نفس الأماكن في كل مرة (مهم لاسترجاع التمر المحفوظ في مكانه).
+local function collectAutoAttachParts(model)
+	local numbered = Util.getNumberedParts(model)
+	if #numbered == 0 then
+		return {}
+	end
+	table.sort(numbered, function(a, b)
+		if a.Position.Y == b.Position.Y then
+			return a.Name < b.Name
+		end
+		return a.Position.Y > b.Position.Y
+	end)
+	local parts = {}
+	local count = math.min(AUTO_ATTACH_COUNT, math.max(1, math.floor(#numbered * 0.3)))
+	for index = 1, count do
+		local part = numbered[index]
+		if not parts[part.Name] then
+			parts[part.Name] = part
+		end
+	end
+	return parts
+end
+
 local function collectAttachParts(plant)
 	local parts = {}
 	if not plant.model then
 		return parts
 	end
+	local found = false
 	for _, name in ipairs(PalmTypes.getAttachParts(getDef(plant))) do
 		local part = plant.model:FindFirstChild(name, true)
 		if part and part:IsA("BasePart") then
 			parts[name] = part
+			found = true
 		end
+	end
+	if not found then
+		parts = collectAutoAttachParts(plant.model)
 	end
 	return parts
 end
@@ -164,6 +206,10 @@ local function buildStageModel(plant, date, stage)
 	model:SetAttribute("DateSlot", date.slotName)
 	model:SetAttribute("DateStage", stage)
 	model:SetAttribute("DateStages", finalStageOf(plant))
+	if date.mutation then
+		-- قولد / رينبو: نفس المظهر في كل المراحل
+		DateMutations.applyVisual(model, date.mutation)
+	end
 	model.Parent = plant.container
 	return model
 end
@@ -182,7 +228,7 @@ local function addPrompt(plant, date)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "CollectDatePrompt"
 	prompt.ActionText = "جمع التمر"
-	prompt.ObjectText = getDef(plant).dateTool
+	prompt.ObjectText = DateMutations.getToolName(getDef(plant), date.mutation) or getDef(plant).dateTool
 	prompt.HoldDuration = 0
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.RequiresLineOfSight = false
@@ -292,9 +338,11 @@ end
 ------------------------------------------------------------------
 -- بيانات حبة (بدون موديل) وحجز مكانها فوراً لمنع تجاوز الحد
 ------------------------------------------------------------------
-local function createDateData(plant, slotName, attachPart, stage)
+-- mutation: تطوير الحبة (يُحدَّد مرة واحدة فقط عند إنشائها، أو من البيانات المحفوظة)
+local function createDateData(plant, slotName, attachPart, stage, mutation)
 	local date = {
 		slotName     = slotName,
+		mutation     = mutation,
 		stage        = stage,
 		ripe         = false,
 		collected    = false,
@@ -333,7 +381,7 @@ function DateService.trySpawnDate(plant, at)
 		return
 	end
 
-	local date = createDateData(plant, slotName, attachPart, 1)
+	local date = createDateData(plant, slotName, attachPart, 1, DateMutations.roll())
 	local model = buildStageModel(plant, date, 1)
 	if not model then
 		removeDateData(plant, date)
@@ -421,7 +469,7 @@ local function simulate(plant, now)
 			if plant.dateCount < maxDates then
 				local slotName, attachPart = pickSlot(plant)
 				if slotName and attachPart then
-					local date = createDateData(plant, slotName, attachPart, 1)
+					local date = createDateData(plant, slotName, attachPart, 1, DateMutations.roll())
 					date.stageDueAt = spawnDue + randomStageDelay(plant)
 				end
 			end
@@ -457,6 +505,9 @@ function DateService.serialize(plant)
 			}
 			if not date.ripe and date.stageDueAt then
 				entry.dueAt = date.stageDueAt
+			end
+			if date.mutation then
+				entry.m = date.mutation
 			end
 			table.insert(dates, entry)
 		end
@@ -496,7 +547,7 @@ function DateService.restore(plant, savedDates, spawnDueAt)
 			-- تجاهل أي حبة مكانها غير موجود أو مكرر (منع التكرار)
 			if attachPart and not plant.dates[slotName] then
 				local stage = math.clamp(math.floor(tonumber(saved.stage) or 1), 1, finalStage)
-				local date = createDateData(plant, slotName, attachPart, stage)
+				local date = createDateData(plant, slotName, attachPart, stage, DateMutations.sanitize(saved.m))
 				if stage >= finalStage or saved.ripe == true then
 					date.stage = finalStage
 					date.ripe = true
@@ -506,7 +557,7 @@ function DateService.restore(plant, savedDates, spawnDueAt)
 						dueAt = now + randomStageDelay(plant)
 					end
 					-- لا يمكن أن يكون الموعد أبعد من أقصى مدة مرحلة (حماية من بيانات خاطئة)
-					date.stageDueAt = math.min(dueAt, now + def.dateStageTime.max)
+					date.stageDueAt = math.min(dueAt, now + math.max(def.dateStageTime.max, LiveSettings.scaleDuration(def.dateStageTime.max)))
 				end
 			end
 		end

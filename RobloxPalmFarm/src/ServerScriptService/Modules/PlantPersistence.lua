@@ -10,7 +10,7 @@
 		state           "soil" | "growing" | "complete"
 		growthStartAt   وقت Unix لبدء النمو (لحالة soil)
 		growth          { startAt, total } بتوقيت Unix (لحالة growing)
-		dates           { { slot, stage, ripe, dueAt } } (لحالة complete)
+		dates           { { slot, stage, ripe, dueAt, m } } (لحالة complete، m = تطوير الحبة)
 		spawnDueAt      وقت Unix لظهور حبة جديدة (لحالة complete)
 
 	استمرار النمو أثناء الغياب:
@@ -120,7 +120,7 @@ local function normalize(saved, def, now)
 
 	elseif saved.state == "growing" then
 		local growth = type(saved.growth) == "table" and saved.growth or {}
-		local total = math.clamp(safeNumber(growth.total, def.growthTime.min), 1, def.growthTime.max * 2)
+		local total = math.clamp(safeNumber(growth.total, def.growthTime.min), 1, def.growthTime.max * 4) -- ×4 يسمح بإبطاء النمو من لوحة الأونر
 		local startAt
 		if isNew then
 			startAt = safeNumber(growth.startAt, now)
@@ -149,6 +149,7 @@ local function normalize(saved, def, now)
 						stage = savedDate.stage,
 						ripe  = savedDate.ripe,
 						dueAt = dueAt,
+						m     = savedDate.m, -- تطوير الحبة (قولد / رينبو)
 					})
 				end
 			end

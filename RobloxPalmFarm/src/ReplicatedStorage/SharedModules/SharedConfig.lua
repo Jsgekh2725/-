@@ -151,17 +151,63 @@ SharedConfig.HideOthersToggle = {
 	Attribute   = "PF_HideOthers",              -- خاصية محلية على اللاعب (عند العميل فقط)
 }
 
--- عداد وقت النمو (عند تمرير الماوس أو الضغط على النخلة/التمر)
+-- عداد وقت النمو: يتبع مؤشر الماوس (كمبيوتر) أو إصبع اللاعب (جوال/تابلت)
 SharedConfig.GrowthTimer = {
-	MaxDistance    = 120,  -- أقصى مسافة بين الكاميرا والهدف
-	TapShowTime    = 6,    -- على الجوال: يبقى العداد ظاهراً هذه المدة بعد الضغط
-	UpdateInterval = 1,    -- تحديث النص كل ثانية
-	PalmFormat     = "اكتمال النخلة: %s",
-	DateFormat     = "التمر %d/%d — المرحلة التالية: %s",
-	TextColor      = Color3.fromRGB(255, 255, 255),
-	StrokeColor    = Color3.fromRGB(0, 0, 0),
-	BackColor      = Color3.fromRGB(25, 25, 25),
-	BackTransparency = 0.35,
+	MaxDistance     = 120,  -- أقصى مسافة بين الكاميرا والهدف
+	TouchHoldTime   = 1.5,  -- الجوال: يبقى العداد لحظة بعد رفع الإصبع ثم يختفي
+	UpdateInterval  = 1,    -- تحديث النص كل ثانية
+	RaycastInterval = 0.1,  -- فحص ما تحت المؤشر 10 مرات في الثانية (خفيف)
+	CursorOffset    = Vector2.new(18, -12), -- مكان النص بجانب المؤشر
+	TouchOffset     = Vector2.new(0, -70),  -- فوق الإصبع حتى لا يغطيه
+	PalmFormat      = "اكتمال النخلة: %s",
+	DateNextFormat  = "التمر %d/%d%s — المرحلة التالية: %s",
+	DateRipeFormat  = "التمر %d/%d%s — جاهز للجمع بعد: %s",
+	TextColor       = Color3.fromRGB(255, 255, 255),
+	StrokeColor     = Color3.fromRGB(0, 0, 0),
+	BackColor       = Color3.fromRGB(25, 25, 25),
+	BackTransparency = 0.3,
+}
+
+------------------------------------------------------------------
+-- التحديث السادس
+------------------------------------------------------------------
+
+-- تطويرات التمر (المظهر عند العميل فقط؛ النوع والسعر يحددهما السيرفر)
+SharedConfig.Mutations = {
+	Attribute          = "PF_Mutation", -- "Gold" / "Rainbow" على موديل التمر والأداة
+	RainbowTag         = "PF_Rainbow",  -- CollectionService: كل ما يجب تلوينه بألوان قوس قزح
+	RainbowCycle       = 7,     -- ثوانٍ لدورة ألوان كاملة (بطيء وناعم)
+	RainbowUpdateRate  = 20,    -- تحديثات في الثانية
+	RainbowMaxDistance = 220,   -- لا تُلوَّن التمور البعيدة عن الكاميرا (توفير الأداء)
+	Labels = { Gold = " (قولد)", Rainbow = " (رينبو)" },
+}
+
+-- حالة اللعبة المشتركة (مضاعف الأموال وسرعة النمو) داخل ReplicatedStorage
+SharedConfig.GameStateFolder = "PalmGameState"
+
+-- إشعار تجديد المتجر (StarterGui > ShopGui > ShopRes)
+SharedConfig.ShopRestockNotice = {
+	Label    = "ShopRes",
+	SoundId  = "rbxassetid://115037290162561",
+	TypeTime = 2,    -- كتابة النص كاملاً خلال ثانيتين
+	HoldTime = 5,    -- يبقى 5 ثوانٍ
+	FadeTime = 0.6,  -- ثم يختفي تدريجياً
+}
+
+-- واجهة شراء ميزة الانتقال (StarterGui > JzrGui)
+SharedConfig.TeleportGui = {
+	ScreenGui = "JzrGui",
+	Frame     = "JzrFrame",
+	Buy       = "JzrButt1", -- الدفع (السيرفر يتحقق ويخصم)
+	Close     = "JzrButt2", -- إغلاق فقط
+	Text      = "JzrText",
+	PromptPart = "TleProPart1", -- للإغلاق التلقائي عند الابتعاد فقط
+	CharDelay     = 0.035,
+	ButtonDelay   = 0.12,
+	ButtonTime    = 0.3,
+	ButtonOffsetY = 12,
+	CloseTime     = 0.3,   -- اختفاء الفريم تدريجياً
+	ClientCooldown = 1,
 }
 
 return SharedConfig

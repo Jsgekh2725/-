@@ -36,7 +36,9 @@ local function setLocalHidden(instance, state)
 		-- Texture يرث من Decal
 		instance.LocalTransparencyModifier = state and 1 or 0
 	elseif instance:IsA("ParticleEmitter") or instance:IsA("Beam") or instance:IsA("Trail")
-		or instance:IsA("BillboardGui") or instance:IsA("SurfaceGui") or instance:IsA("Highlight") then
+		or instance:IsA("BillboardGui") or instance:IsA("SurfaceGui") or instance:IsA("Highlight")
+		or instance:IsA("Light") then
+		-- Light يشمل PointLight (ضوء تمر القولد)
 		-- عناصر بدون LocalTransparencyModifier: نخفيها محلياً بخاصية Enabled ونرجعها كما كانت
 		if state then
 			if instance:GetAttribute("PF_LocalEnabled") == nil then

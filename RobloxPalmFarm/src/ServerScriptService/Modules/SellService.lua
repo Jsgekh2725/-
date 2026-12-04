@@ -17,6 +17,12 @@
 		• نوع الأداة وقيمتها يُحددان في السيرفر من اسمها.
 		• تحميل البيانات، القرب من مكان البيع، تهدئة لمنع السبام.
 		• الفلوس تُضاف عبر MoneyService فقط ثم يُطلب حفظ سريع.
+
+	التحديث السادس:
+		• التمر المطوّر: سعر الحبة = سعر النوع العشوائي × مضاعف التطوير
+		  (قولد ×1.5، رينبو ×5) مقرّباً لعدد صحيح. التطوير يُعرف من اسم الأداة الذي
+		  يحدده السيرفر عند الجمع، ولا يمكن للعميل تغييره.
+		• مضاعف الأموال من لوحة الأونر (LiveSettings) يُطبَّق على مجموع البيع.
 ]]
 
 local Players = game:GetService("Players")
@@ -27,7 +33,8 @@ local Config = require(script.Parent.Config)
 local Util = require(script.Parent.Util)
 local Remotes = require(script.Parent.Remotes)
 local RateLimiter = require(script.Parent.RateLimiter)
-local PalmTypes = require(script.Parent.PalmTypes)
+local DateMutations = require(script.Parent.DateMutations)
+local LiveSettings = require(script.Parent.LiveSettings)
 local DataService = require(script.Parent.DataService)
 local MoneyService = require(script.Parent.MoneyService)
 local SharedModules = ReplicatedStorage:WaitForChild("SharedModules")
@@ -84,10 +91,11 @@ end
 ------------------------------------------------------------------
 -- سعر حبة واحدة (عشوائي صحيح ضمن نطاق نوعها)
 ------------------------------------------------------------------
-local function rollPrice(def)
+local function rollPrice(def, mutation)
 	local minPrice = math.floor(def.sellPrice.min)
 	local maxPrice = math.max(minPrice, math.floor(def.sellPrice.max))
-	return random:NextInteger(minPrice, maxPrice)
+	local base = random:NextInteger(minPrice, maxPrice)
+	return math.floor(base * DateMutations.getMultiplier(mutation) + 0.5)
 end
 
 -- أدوات التمر الحقيقية داخل حاوية (Backpack أو الشخصية)
@@ -98,9 +106,9 @@ local function collectDateTools(container, list)
 			return
 		end
 		if child:IsA("Tool") then
-			local def = PalmTypes.getByDateTool(child.Name)
+			local def, mutation = DateMutations.parseDateTool(child.Name)
 			if def then
-				table.insert(list, { tool = child, def = def })
+				table.insert(list, { tool = child, def = def, mutation = mutation })
 			end
 		end
 	end
@@ -160,7 +168,7 @@ function SellService.sell(player, mode)
 		if stillOwned then
 			tool.Parent = nil
 			tool:Destroy()
-			total += rollPrice(item.def)
+			total += rollPrice(item.def, item.mutation)
 			count += 1
 		end
 	end
@@ -169,10 +177,15 @@ function SellService.sell(player, mode)
 		return false, "لا يوجد معك تمر للبيع"
 	end
 
+	-- مضاعف الأموال (إن كان مفعّلاً من لوحة الأونر)
+	local boost = LiveSettings.getMoneyMultiplier()
+	total = math.floor(total * boost + 0.5)
+
 	MoneyService.add(player, total)
 	DataService.requestSave(player)
 
-	return true, ("بعت %d تمرة وحصلت على %s فلوس"):format(count, NumberFormat.abbreviate(total))
+	local boostText = boost > 1 and (" (مضاعف ×%s)"):format(tostring(boost)) or ""
+	return true, ("بعت %d تمرة وحصلت على %s فلوس%s"):format(count, NumberFormat.abbreviate(total), boostText)
 end
 
 ------------------------------------------------------------------

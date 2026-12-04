@@ -30,6 +30,7 @@ local Config = require(script.Parent.Config)
 local Util = require(script.Parent.Util)
 local PalmTypes = require(script.Parent.PalmTypes)
 local DateService = require(script.Parent.DateService)
+local LiveSettings = require(script.Parent.LiveSettings)
 
 local PalmGrowthService = {}
 
@@ -55,9 +56,9 @@ function PalmGrowthService.init()
 	end
 end
 
--- مدة نمو عشوائية حسب النوع
+-- مدة نمو عشوائية حسب النوع (مع سرعة النمو من لوحة الأونر)
 function PalmGrowthService.randomTotalTime(def)
-	return PalmTypes.randomIn(def.growthTime)
+	return LiveSettings.scaleDuration(PalmTypes.randomIn(def.growthTime))
 end
 
 -- عدد البارتات المرقمة في موديل النوع (يُستخدم لتحويل بيانات الحفظ القديمة)

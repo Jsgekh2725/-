@@ -5,6 +5,7 @@
 	نظام جمع التمر:
 		• الجمع يتم عبر ProximityPrompt الموجود على الحبة الناضجة فقط.
 		• كل نخلة تعطي أداة التمر الخاصة بنوعها (PalmTypes.dateTool).
+		• الحبة المطوّرة (قولد / رينبو) تعطي أداة التمر المطوّرة بنفس التطوير.
 		• التحقق كامل في السيرفر:
 			- بيانات اللاعب محمّلة ومسترجعة (DataService).
 			- اللاعب هو صاحب المزرعة.
@@ -48,6 +49,7 @@ local FarmService = require(script.Parent.FarmService)
 local DateService = require(script.Parent.DateService)
 local DataService = require(script.Parent.DataService)
 local InventoryService = require(script.Parent.InventoryService)
+local DateMutations = require(script.Parent.DateMutations)
 
 local HarvestService = {}
 
@@ -244,8 +246,8 @@ function HarvestService.collect(player, plant, date)
 		return false
 	end
 
-	-- أداة التمر الخاصة بهذا النوع
-	local toolName = def.dateTool
+	-- أداة التمر الخاصة بهذا النوع وتطوير الحبة (قولد / رينبو) الذي حدده السيرفر عند إنشائها
+	local toolName = DateMutations.getToolName(def, date.mutation)
 	if not InventoryService.hasTemplate(toolName) then
 		warn(("[HarvestService] الأداة %s غير موجودة في ServerStorage"):format(toolName))
 		Remotes.notify(player, "أداة التمر غير متوفرة حالياً")

@@ -97,6 +97,22 @@ function MoneyService.trySpend(player, amount)
 	return true, balance
 end
 
+------------------------------------------------------------------
+-- خصم إداري (لوحة الأونر): يخصم المبلغ أو كل الرصيد إن كان أقل، ولا يصبح سالباً أبداً.
+-- يعيد true والرصيد الجديد والمبلغ الذي خُصم فعلاً.
+------------------------------------------------------------------
+function MoneyService.remove(player, amount)
+	local balance = balances[player.UserId]
+	if balance == nil or not isValidAmount(amount) then
+		return false, balance or 0, 0
+	end
+	local taken = math.min(balance, amount)
+	balance -= taken
+	balances[player.UserId] = balance
+	publish(player)
+	return true, balance, taken
+end
+
 -- القيمة التي تُحفظ في DataStore
 function MoneyService.getForSave(player)
 	return balances[player.UserId]

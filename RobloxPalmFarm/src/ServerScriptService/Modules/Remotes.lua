@@ -31,6 +31,20 @@ local function ensureEvent(name)
 	return event
 end
 
+-- RemoteFunction (يُستخدم للوحة الأونر فقط: العميل يطلب والسيرفر يرد بعد التحقق)
+local function ensureFunction(name)
+	local existing = folder:FindFirstChild(name)
+	if existing and existing:IsA("RemoteFunction") then
+		cache[name] = existing
+		return existing
+	end
+	local remote = Instance.new("RemoteFunction")
+	remote.Name = name
+	remote.Parent = folder
+	cache[name] = remote
+	return remote
+end
+
 function Remotes.init()
 	if folder then
 		return folder
@@ -52,6 +66,8 @@ function Remotes.init()
 	ensureEvent(RemoteNames.FarmAssigned)
 	ensureEvent(RemoteNames.Notify)
 	ensureEvent(RemoteNames.OpenGui)
+	ensureEvent(RemoteNames.BuyTeleport)
+	ensureFunction(RemoteNames.OwnerRequest)
 
 	return folder
 end

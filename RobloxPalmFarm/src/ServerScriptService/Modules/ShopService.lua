@@ -52,6 +52,11 @@ local shopPart
 local stocks = {}     -- [index] = الكمية الحالية
 local available = {}  -- [index] = ظهر في آخر تحديث
 local nextRestockAt = 0
+local restockId = 0   -- يزيد مع كل تجديد حقيقي (العميل يعرض إشعار ShopRes عند تغيّره)
+local chances = {}    -- [index] = احتمال التوفر الحالي (يبدأ من ShopConfig، والأونر يغيّره)
+for index, item in ipairs(ShopConfig.Items) do
+	chances[index] = item.chance
+end
 
 ------------------------------------------------------------------
 -- نشر الحالة للعملاء (عرض فقط)
@@ -68,6 +73,7 @@ local function publishAll()
 	end
 	stateFolder:SetAttribute("NextRestock", nextRestockAt)
 	stateFolder:SetAttribute("RestockInterval", ShopConfig.RestockInterval)
+	stateFolder:SetAttribute("RestockId", restockId)
 end
 
 ------------------------------------------------------------------
@@ -75,7 +81,7 @@ end
 ------------------------------------------------------------------
 function ShopService.restock()
 	for index, item in ipairs(ShopConfig.Items) do
-		if random:NextNumber() < item.chance then
+		if random:NextNumber() < (chances[index] or item.chance) then
 			local minStock = math.max(1, math.floor(item.minStock))
 			local maxStock = math.max(minStock, math.floor(item.maxStock))
 			stocks[index] = random:NextInteger(minStock, maxStock)
@@ -86,11 +92,105 @@ function ShopService.restock()
 		end
 	end
 	nextRestockAt = Workspace:GetServerTimeNow() + ShopConfig.RestockInterval
+	-- تجديد حقيقي واحد = رقم جديد واحد (إشعار واحد وصوت واحد عند كل لاعب)
+	restockId += 1
 	publishAll()
 end
 
 function ShopService.getStock(index)
 	return stocks[index] or 0
+end
+
+------------------------------------------------------------------
+-- أوامر الإدارة (تُستدعى من OwnerPanelService فقط بعد التحقق من الأونر)
+------------------------------------------------------------------
+local function validIndex(index)
+	return type(index) == "number" and index % 1 == 0 and ShopConfig.Items[index] ~= nil
+end
+
+local function clampStock(amount)
+	return math.clamp(math.floor(tonumber(amount) or 0), 0, 9999)
+end
+
+-- إعادة تعيين: كل المخزون صفر (بدون إشعار تجديد)
+function ShopService.resetStock()
+	for index in ipairs(ShopConfig.Items) do
+		stocks[index] = 0
+		available[index] = false
+	end
+	publishAll()
+end
+
+function ShopService.setStock(index, amount)
+	if not validIndex(index) then return false end
+	stocks[index] = clampStock(amount)
+	available[index] = stocks[index] > 0
+	publishItem(index)
+	return true
+end
+
+function ShopService.addStock(index, amount)
+	if not validIndex(index) then return false end
+	stocks[index] = clampStock((stocks[index] or 0) + clampStock(amount))
+	available[index] = stocks[index] > 0
+	publishItem(index)
+	return true
+end
+
+-- كل الأنواع متوفرة بأقصى كمية لها
+function ShopService.fillAll()
+	for index, item in ipairs(ShopConfig.Items) do
+		stocks[index] = math.max(stocks[index] or 0, math.max(1, math.floor(item.maxStock)))
+		available[index] = true
+	end
+	publishAll()
+end
+
+-- percent: 0 - 100
+function ShopService.setChance(index, percent)
+	if not validIndex(index) then return false end
+	percent = tonumber(percent)
+	if not percent or percent ~= percent then return false end
+	chances[index] = math.clamp(percent, 0, 100) / 100
+	return true
+end
+
+-- التجديد القادم بعد عدد ثوانٍ
+function ShopService.setNextRestockIn(seconds)
+	seconds = tonumber(seconds)
+	if not seconds or seconds ~= seconds then return false end
+	nextRestockAt = Workspace:GetServerTimeNow() + math.clamp(seconds, 1, 86400)
+	publishAll()
+	return true
+end
+
+function ShopService.getState()
+	local items = {}
+	for index, item in ipairs(ShopConfig.Items) do
+		local def = PalmTypes.get(item.palmType)
+		table.insert(items, {
+			index     = index,
+			name      = def and def.displayName or tostring(item.palmType),
+			price     = item.price,
+			stock     = stocks[index] or 0,
+			available = available[index] == true,
+			chance    = math.floor((chances[index] or item.chance) * 1000 + 0.5) / 10,
+		})
+	end
+	return {
+		items       = items,
+		nextRestock = math.max(0, nextRestockAt - Workspace:GetServerTimeNow()),
+	}
+end
+
+-- خيارات القائمة في لوحة الأونر
+function ShopService.getItemOptions()
+	local options = {}
+	for index, item in ipairs(ShopConfig.Items) do
+		local def = PalmTypes.get(item.palmType)
+		table.insert(options, { value = index, label = ("%d - %s"):format(index, def and def.displayName or tostring(item.palmType)) })
+	end
+	return options
 end
 
 ------------------------------------------------------------------

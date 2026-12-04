@@ -305,3 +305,22 @@ RemoteEvents جديدة (تُنشأ تلقائياً): `BuySeed`, `SellDates`, `
 - **المهمة السرية**: `SecretMissionService` + `MissionConfig`. البدء عبر RemoteEvent `StartMission` (بدون بيانات)، خصم 150,000 في السيرفر، عود خاص لكل لاعب في `Workspace > SecretMissionRuntime` فوق `MhmtAly`، التسليم عند `MhmtZr11` → بذرة "نخلة العود" مرة واحدة. الحالة محفوظة في قسم `mission`.
 - **نخلة العود (Oud)**: مضافة في PalmTypes كنوع غير مكتمل (البذرة تُحفظ وتُعطى، الزراعة مرفوضة حتى تُضاف أسماء الموديل والمراحل وأداة التمر والأوقات والسعر).
 - **AfaAln11**: `PalmVisibilityClient` يخفي نخلات الآخرين محلياً (LocalTransparencyModifier) بدون أي تغيير في العالم أو الحفظ.
+
+## 11) التحديث السادس: عداد يتبع المؤشر + أسعار +5% + تطويرات قولد/رينبو + إشعار المتجر + نخلة العود + انتقال ProximityPrompt + لوحة الأونر
+
+| النوع | سعر البيع الجديد (+5%) |
+|---|---|
+| الاصيل | 12–17 |
+| النفود | 34–56 |
+| الشامخة | 166–221 |
+| الوديعة | 772–1379 |
+| التبر | 3859–8269 |
+| العود (Palm6) | 9450–15750 |
+
+- **العداد** (`GrowthTimerClient`): نص واحد يتبع الماوس أو الإصبع، Raycast 10 مرات/ثانية، النص يتحدث كل ثانية.
+- **التطويرات** (`DateMutations`): قولد 15% ×1.5، رينبو 5% ×5، تُحدَّد في السيرفر عند إنشاء الحبة وتُحفظ (`m`)، الأداة المطوّرة باسم خاص `(قولد)` / `(رينبو)` ومفتاح حفظ خاص. تلوين الرينبو عند العميل (`MutationVisualClient`).
+- **إشعار المتجر** (`ShopRestockClient`): يعتمد على `PalmShopState.RestockId` الذي يزيد مع كل تجديد حقيقي.
+- **نخلة العود**: Palm6 + Palm61/62/63، أداة التمر "تمر نخلة العود" (بديل تلقائي: قالب "تمر نخلة التبر").
+- **الانتقال** (`PromptTeleportService` + `PromptTeleportConfig`): TlePro1 مدفوع 15,000 مرة واحدة (محفوظ في قسم `promptTeleports`)، TlePro2 مجاني.
+- **لوحة الأونر** (`OwnerConfig` + `OwnerPanelService` + `ServerStorage > OwnerPanelClient`): للـ UserId الخاص بـ poxacot فقط، RemoteFunction `OwnerRequest` مع تحقق في كل طلب، Rate Limit، تأكيد للأوامر الحساسة، سجل في DataStore `PalmFarmAdminLog_v1`.
+- **LiveSettings**: سرعة النمو ومضاعف الأموال ×2 (مزامنة عبر `ReplicatedStorage > PalmGameState`).

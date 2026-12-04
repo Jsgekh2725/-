@@ -32,6 +32,7 @@
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(script.Parent.Config)
+local DateMutations = require(script.Parent.DateMutations)
 
 local InventoryService = {}
 
@@ -74,6 +75,16 @@ InventoryService.getKeyForTool = getKeyForTool
 
 -- قالب الأداة في ServerStorage (مع الأسماء البديلة في Config.ToolTemplateAliases)
 local function getTemplate(toolName)
+	-- أداة التمر المطوّر تُنسخ من قالب التمر العادي
+	local savedEntry = entryByTool[toolName]
+	if savedEntry and savedEntry.template and savedEntry.template ~= toolName then
+		local mutatedTemplate = ServerStorage:FindFirstChild(toolName)
+		if mutatedTemplate and mutatedTemplate:IsA("Tool") then
+			return mutatedTemplate
+		end
+		return getTemplate(savedEntry.template)
+	end
+
 	local template = ServerStorage:FindFirstChild(toolName)
 	if template and template:IsA("Tool") then
 		return template
@@ -106,6 +117,10 @@ local function cloneInto(toolName, backpack)
 	if entry then
 		tool:SetAttribute("PF_Kind", entry.kind)
 		tool:SetAttribute("PF_PalmType", entry.palmType)
+		if entry.mutation then
+			-- مظهر التطوير على الأداة في الحقيبة وفي اليد
+			DateMutations.applyVisual(tool, entry.mutation)
+		end
 	end
 	tool.Parent = backpack
 	return true

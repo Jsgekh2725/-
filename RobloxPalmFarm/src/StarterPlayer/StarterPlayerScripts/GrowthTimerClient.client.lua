@@ -1,19 +1,22 @@
 --[[
-	GrowthTimerClient  (LocalScript)  ← جديد
+	GrowthTimerClient  (LocalScript)  ← معدّل (التحديث السادس)
 	المكان: StarterPlayer > StarterPlayerScripts > GrowthTimerClient
 
-	عداد تنازلي للنخلة والتمر أثناء النمو:
-		• الكمبيوتر   : يظهر عند تمرير الماوس فوق النخلة أو حبة التمر.
-		• الجوال/التابلت: يظهر عند الضغط على النخلة أو حبة التمر، ويبقى لحظات ثم يختفي.
-		• النخلة : الوقت المتبقي حتى اكتمال نموها (خاصية GrowthEndAt من السيرفر).
-		• التمر  : المرحلة الحالية والوقت المتبقي للمرحلة التالية (خاصية StageDueAt من السيرفر).
-		• يتحدث كل ثانية، ويختفي تلقائياً عند اكتمال النمو أو نضج التمر.
-
-	الأوقات يكتبها السيرفر بساعة Workspace:GetServerTimeNow() (نفس الساعة عند كل
-	اللاعبين)، فالعداد لا يعتمد على ساعة جهاز اللاعب.
-	للعرض فقط: لا يرسل أي شيء للسيرفر.
+	عداد الوقت المتبقي للنمو، يظهر في نفس المكان الذي يشير إليه اللاعب:
+		• الكمبيوتر    : يتبع مؤشر الماوس ويظهر بجانبه مباشرة.
+		• الجوال/التابلت: يتبع إصبع اللاعب أثناء اللمس (فوق الإصبع حتى لا يغطيه)،
+		  ويختفي بعد لحظة من رفع الإصبع.
+		• ينتقل فوراً للعنصر الجديد إذا تحرك المؤشر/الإصبع لنخلة أو تمرة أخرى،
+		  ويختفي إذا لم يعد يشير لعنصر ينمو.
+		• النخلة : الوقت المتبقي حتى اكتمالها (GrowthEndAt من السيرفر).
+		• التمر  : الوقت المتبقي للمرحلة التالية، وفي المرحلة قبل الأخيرة الوقت المتبقي
+		  حتى يصبح قابلاً للجمع (StageDueAt / DateStage / DateStages من السيرفر).
+		• يختفي عند اكتمال النمو، ويتحدث النص كل ثانية.
+	الأوقات بساعة Workspace:GetServerTimeNow() التي يكتبها السيرفر (لا تعتمد على ساعة الجهاز).
+	خفيف: Raycast واحد 10 مرات في الثانية، ونص واحد فقط يتحرك مع المؤشر.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -25,6 +28,8 @@ local SharedConfig = require(SharedModules:WaitForChild("SharedConfig"))
 
 local settings = SharedConfig.GrowthTimer
 local hideAttribute = SharedConfig.HideOthersToggle.Attribute
+local mutationAttribute = SharedConfig.Mutations.Attribute
+local mutationLabels = SharedConfig.Mutations.Labels
 
 local player = Players.LocalPlayer
 
@@ -33,62 +38,61 @@ raycastParams.FilterType = Enum.RaycastFilterType.Exclude
 raycastParams.IgnoreWater = true
 
 ------------------------------------------------------------------
--- BillboardGui واحد فقط يُنقل للهدف الحالي
+-- نص واحد فقط يتبع المؤشر
 ------------------------------------------------------------------
-local billboard = Instance.new("BillboardGui")
-billboard.Name = "PalmGrowthTimer"
-billboard.AlwaysOnTop = true
-billboard.LightInfluence = 0
-billboard.Size = UDim2.fromOffset(190, 34)
-billboard.StudsOffsetWorldSpace = Vector3.new(0, 1.5, 0)
-billboard.MaxDistance = settings.MaxDistance
-billboard.ResetOnSpawn = false
-billboard.Enabled = false
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "PalmGrowthTimerGui"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true -- نفس إحداثيات الشاشة التي يستخدمها المؤشر
+screenGui.DisplayOrder = 20
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-local background = Instance.new("Frame")
-background.Name = "Background"
-background.Size = UDim2.fromScale(1, 1)
-background.BackgroundColor3 = settings.BackColor
-background.BackgroundTransparency = settings.BackTransparency
-background.BorderSizePixel = 0
-background.Parent = billboard
+local box = Instance.new("Frame")
+box.Name = "Timer"
+box.AnchorPoint = Vector2.new(0, 0.5)
+box.AutomaticSize = Enum.AutomaticSize.X
+box.Size = UDim2.fromOffset(0, 28)
+box.BackgroundColor3 = settings.BackColor
+box.BackgroundTransparency = settings.BackTransparency
+box.BorderSizePixel = 0
+box.Visible = false
+box.Active = false
+box.Parent = screenGui
 
 local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 8)
-corner.Parent = background
+corner.Parent = box
+
+local boxPadding = Instance.new("UIPadding")
+boxPadding.PaddingLeft = UDim.new(0, 8)
+boxPadding.PaddingRight = UDim.new(0, 8)
+boxPadding.Parent = box
 
 local label = Instance.new("TextLabel")
 label.Name = "TimerText"
 label.BackgroundTransparency = 1
-label.Size = UDim2.new(1, -10, 1, -4)
-label.Position = UDim2.fromOffset(5, 2)
+label.AutomaticSize = Enum.AutomaticSize.X
+label.Size = UDim2.fromScale(0, 1)
 label.Font = Enum.Font.GothamBold
-label.TextScaled = true
+label.TextSize = 15
 label.TextColor3 = settings.TextColor
 label.TextStrokeColor3 = settings.StrokeColor
 label.TextStrokeTransparency = 0.4
 label.Text = ""
-label.Parent = background
+label.Parent = box
 
-local sizeLimit = Instance.new("UITextSizeConstraint")
-sizeLimit.MaxTextSize = 18
-sizeLimit.MinTextSize = 8
-sizeLimit.Parent = label
-
-billboard.Parent = player:WaitForChild("PlayerGui")
+screenGui.Parent = player:WaitForChild("PlayerGui")
 
 ------------------------------------------------------------------
 -- الحالة
 ------------------------------------------------------------------
-local hoverTarget        -- الهدف تحت الماوس (كمبيوتر)
-local tapTarget          -- الهدف الذي ضُغط عليه (جوال)
-local tapExpiresAt = 0
-local tapFolder          -- مجلد النخلة ومكان الحبة (لمتابعة نفس الحبة بعد تغيّر مرحلتها)
-local tapSlot
-local shownTarget
+local target              -- الموديل الذي يشير إليه اللاعب الآن
+local pointerPosition     -- مكان المؤشر/الإصبع على الشاشة (بدون إزاحة شريط Roblox)
+local pointerIsTouch = false
+local touchActive = false
+local touchReleasedAt = 0
+local lastRaycast = 0
 local lastTextUpdate = 0
-local lastHoverCheck = 0
-local HOVER_CHECK_INTERVAL = 0.1 -- فحص الماوس 10 مرات في الثانية (خفيف)
 
 local function formatTime(seconds)
 	seconds = math.max(0, math.ceil(seconds))
@@ -102,19 +106,13 @@ local function formatTime(seconds)
 end
 
 ------------------------------------------------------------------
--- إيجاد النخلة أو حبة التمر من البارت
+-- إيجاد النخلة أو التمرة من البارت
 ------------------------------------------------------------------
-local function getRuntimeFolder()
-	return Workspace:FindFirstChild(SharedConfig.RuntimeFolderName)
-end
-
--- يعيد موديل النخلة أو موديل التمر (أو nil)
 local function findTarget(part)
-	local runtimeFolder = getRuntimeFolder()
+	local runtimeFolder = Workspace:FindFirstChild(SharedConfig.RuntimeFolderName)
 	if not runtimeFolder or not part or not part:IsDescendantOf(runtimeFolder) then
 		return nil
 	end
-
 	local node = part
 	local found
 	while node and node ~= runtimeFolder do
@@ -133,7 +131,7 @@ local function findTarget(part)
 	return found
 end
 
--- النص والوقت المتبقي، أو nil إذا كان الهدف مكتمل النمو
+-- النص، أو nil إذا كان العنصر مكتمل النمو
 local function getTimerText(model)
 	if not model or not model.Parent then
 		return nil
@@ -147,42 +145,37 @@ local function getTimerText(model)
 		if type(stage) ~= "number" or type(stages) ~= "number" or type(dueAt) ~= "number" then
 			return nil
 		end
-		if stage >= stages then
-			return nil -- ناضجة
+		if stage >= stages or dueAt - now <= 0 then
+			return nil -- ناضجة (أو تنتقل الآن)
 		end
-		return string.format(settings.DateFormat, stage, stages, formatTime(dueAt - now))
+		local mutation = model:GetAttribute(mutationAttribute)
+		local suffix = (type(mutation) == "string" and mutationLabels[mutation]) or ""
+		-- المرحلة قبل الأخيرة: الانتقال القادم = جاهزة للجمع
+		local format = (stage + 1 >= stages) and settings.DateRipeFormat or settings.DateNextFormat
+		return string.format(format, stage, stages, suffix, formatTime(dueAt - now))
 	end
 
 	if model:GetAttribute("Complete") == true then
 		return nil
 	end
 	local endAt = model:GetAttribute("GrowthEndAt")
-	if type(endAt) ~= "number" then
-		return nil
-	end
-	if endAt - now <= 0 then
-		-- انتهى الوقت: ننتظر السيرفر يعلن الاكتمال ونخفي العداد
+	if type(endAt) ~= "number" or endAt - now <= 0 then
 		return nil
 	end
 	return string.format(settings.PalmFormat, formatTime(endAt - now))
 end
 
-local function findDateInSlot(folder, slot)
-	for _, child in ipairs(folder:GetChildren()) do
-		if child:IsA("Model") and child:GetAttribute("DateSlot") == slot then
-			return child
-		end
-	end
-	return nil
-end
-
-local function raycastFromScreen(screenPosition)
+------------------------------------------------------------------
+-- Raycast من مكان المؤشر
+------------------------------------------------------------------
+local function raycastAt(screenPosition)
 	local camera = Workspace.CurrentCamera
-	if not camera then
+	if not camera or not screenPosition then
 		return nil
 	end
+	-- ViewportPointToRay يستخدم إحداثيات الشاشة كاملة (مع شريط Roblox العلوي)
 	local ray = camera:ViewportPointToRay(screenPosition.X, screenPosition.Y)
-	local exclude = { billboard }
+	local exclude = {}
 	if player.Character then
 		table.insert(exclude, player.Character)
 	end
@@ -191,133 +184,128 @@ local function raycastFromScreen(screenPosition)
 	return result and result.Instance
 end
 
-------------------------------------------------------------------
--- العرض
-------------------------------------------------------------------
 local function hide()
-	shownTarget = nil
-	billboard.Enabled = false
-	billboard.Adornee = nil
+	target = nil
+	box.Visible = false
 end
 
-local function show(model, text)
-	if shownTarget ~= model then
-		shownTarget = model
-		billboard.Adornee = model
-		-- فوق أعلى نقطة في الموديل
-		local ok, size = pcall(function()
-			local _, boundsSize = model:GetBoundingBox()
-			return boundsSize
-		end)
-		local height = (ok and size) and (size.Y * 0.5 + 1) or 1.5
-		billboard.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
-	end
-	label.Text = text
-	billboard.Enabled = true
-end
-
-local function refresh(force)
+local function refreshText(force)
 	local now = os.clock()
-	-- الجوال: الضغط له الأولوية لمدة محددة
-	local target = hoverTarget
-	if tapTarget and now < tapExpiresAt then
-		target = tapTarget
-	elseif tapTarget then
-		tapTarget = nil
-	end
-
 	if not target then
 		hide()
 		return
 	end
-
-	if not force and target == shownTarget and now - lastTextUpdate < settings.UpdateInterval then
-		return
-	end
-
-	local text = getTimerText(target)
-	if not text then
-		hide()
-		if target == tapTarget then
-			tapTarget = nil
-		end
+	if not force and now - lastTextUpdate < settings.UpdateInterval then
 		return
 	end
 	lastTextUpdate = now
-	show(target, text)
-end
-
-------------------------------------------------------------------
--- الكمبيوتر: تمرير الماوس
-------------------------------------------------------------------
-local function updateHover()
-	if not UserInputService.MouseEnabled then
-		hoverTarget = nil
+	local text = getTimerText(target)
+	if not text then
+		hide()
 		return
 	end
-	local mousePosition = UserInputService:GetMouseLocation()
-	-- GetMouseLocation يشمل شريط Roblox العلوي، ViewportPointToRay يتوقعه كذلك
-	local part = raycastFromScreen(mousePosition)
-	local target = findTarget(part)
-	if target ~= hoverTarget then
-		hoverTarget = target
-		refresh(true)
+	label.Text = text
+	box.Visible = true
+end
+
+local function updateTarget()
+	local newTarget = findTarget(raycastAt(pointerPosition))
+	if newTarget ~= target then
+		target = newTarget
+		refreshText(true)
 	end
 end
 
-------------------------------------------------------------------
--- الجوال والتابلت: الضغط على النخلة
-------------------------------------------------------------------
-UserInputService.TouchTapInWorld:Connect(function(position, processedByUI)
-	if processedByUI then
-		return
-	end
+local function placeBox()
+	if not pointerPosition then return end
+	local offset = pointerIsTouch and settings.TouchOffset or settings.CursorOffset
 	local camera = Workspace.CurrentCamera
-	if not camera then return end
-	local ray = camera:ViewportPointToRay(position.X, position.Y)
-	local exclude = { billboard }
-	if player.Character then
-		table.insert(exclude, player.Character)
+	local viewport = camera and camera.ViewportSize or Vector2.new(1920, 1080)
+	local width = box.AbsoluteSize.X
+	local x = pointerPosition.X + offset.X
+	if pointerIsTouch then
+		-- فوق الإصبع في المنتصف
+		x -= width * 0.5
 	end
-	raycastParams.FilterDescendantsInstances = exclude
-	local result = Workspace:Raycast(ray.Origin, ray.Direction * settings.MaxDistance, raycastParams)
-	local target = findTarget(result and result.Instance)
-	if target and getTimerText(target) then
-		tapTarget = target
-		tapExpiresAt = os.clock() + settings.TapShowTime
-		tapFolder = target.Parent
-		tapSlot = target:GetAttribute("DateSlot")
-	else
-		tapTarget = nil
+	-- لا يخرج خارج الشاشة
+	x = math.clamp(x, 4, math.max(4, viewport.X - width - 4))
+	local y = math.clamp(pointerPosition.Y + offset.Y, 18, math.max(18, viewport.Y - 18))
+	box.Position = UDim2.fromOffset(x, y)
+end
+
+------------------------------------------------------------------
+-- الإدخال
+------------------------------------------------------------------
+local function touchToScreen(position)
+	-- InputObject.Position بدون شريط Roblox العلوي؛ نضيفه ليطابق ViewportPointToRay
+	local inset = GuiService:GetGuiInset()
+	return Vector2.new(position.X, position.Y) + inset
+end
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if input.UserInputType == Enum.UserInputType.Touch then
+		if processed then return end
+		touchActive = true
+		pointerIsTouch = true
+		pointerPosition = touchToScreen(input.Position)
+		updateTarget()
+		placeBox()
 	end
-	refresh(true)
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch and touchActive then
+		pointerPosition = touchToScreen(input.Position)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch and touchActive then
+		touchActive = false
+		touchReleasedAt = os.clock()
+	end
 end)
 
 ------------------------------------------------------------------
--- حلقة خفيفة: فحص الماوس 10 مرات/ثانية وتحديث النص كل ثانية
+-- حلقة خفيفة
 ------------------------------------------------------------------
-RunService.Heartbeat:Connect(function()
+RunService.RenderStepped:Connect(function()
 	local now = os.clock()
-	if now - lastHoverCheck >= HOVER_CHECK_INTERVAL then
-		lastHoverCheck = now
-		updateHover()
-	end
-	if shownTarget and not shownTarget.Parent then
-		-- الهدف حُذف (انتقال التمر لمرحلة جديدة أو حذف النخلة)
-		local old = shownTarget
-		if hoverTarget == old then hoverTarget = nil end
-		if tapTarget == old then
-			-- الجوال: نكمل العرض على المرحلة الجديدة لنفس الحبة إن وجدت
-			tapTarget = (tapFolder and tapFolder.Parent and tapSlot) and findDateInSlot(tapFolder, tapSlot) or nil
+
+	if pointerIsTouch then
+		-- الجوال: يختفي بعد لحظة من رفع الإصبع
+		if not touchActive and now - touchReleasedAt > settings.TouchHoldTime then
+			if target then hide() end
+			-- إذا استُخدم الماوس بعدها (تابلت بماوس) نرجع لوضع الماوس
+			if UserInputService.MouseEnabled then
+				pointerIsTouch = false
+			end
+			return
 		end
-		hide()
+	elseif UserInputService.MouseEnabled then
+		pointerPosition = UserInputService:GetMouseLocation()
+	else
+		return
 	end
-	refresh(false)
+
+	if now - lastRaycast >= settings.RaycastInterval and (touchActive or not pointerIsTouch) then
+		lastRaycast = now
+		updateTarget()
+	end
+
+	if target and not target.Parent then
+		-- التمرة انتقلت لمرحلة جديدة (موديل جديد) أو حُذفت: نعيد الفحص فوراً
+		target = nil
+		updateTarget()
+	end
+
+	refreshText(false)
+	if box.Visible then
+		placeBox()
+	end
 end)
 
 -- عند تفعيل زر الإخفاء نخفي العداد فوراً إذا كان على نخلة لاعب آخر
 player:GetAttributeChangedSignal(hideAttribute):Connect(function()
-	hoverTarget = nil
-	tapTarget = nil
 	hide()
 end)

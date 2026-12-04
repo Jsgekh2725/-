@@ -13,6 +13,7 @@
 
 local PalmTypes = require(script.Parent.PalmTypes)
 local MissionConfig = require(script.Parent.MissionConfig)
+local DateMutations = require(script.Parent.DateMutations)
 
 local Config = {}
 
@@ -43,6 +44,8 @@ Config.ShovelToolName = "المجرفة"
 -- إذا لم توجد أداة بالاسم الجديد يُستخدم الاسم القديم كقالب، وتُعطى للاعب بالاسم الجديد.
 Config.ToolTemplateAliases = {
 	["تمر نخلة الاصيل"] = { "التمر" },
+	-- إذا لم تُنشأ أداة تمر نخلة العود بعد، تُستخدم أداة تمر التبر كقالب
+	["تمر نخلة العود"] = { "تمر نخلة التبر" },
 }
 
 ------------------------------------------------------------------
@@ -171,6 +174,17 @@ for _, def in ipairs(PalmTypes.List) do
 	-- النوع غير المكتمل ليس له أداة تمر بعد
 	if type(def.dateTool) == "string" then
 		table.insert(Config.Data.SavedTools, { key = def.dateKey, tool = def.dateTool, kind = "Date", palmType = def.id })
+		-- التمر المطوّر (قولد / رينبو): أداة باسم خاص تُنسخ من قالب التمر العادي
+		for _, mutationId in ipairs(DateMutations.Order) do
+			table.insert(Config.Data.SavedTools, {
+				key      = DateMutations.getSaveKey(def, mutationId),
+				tool     = DateMutations.getToolName(def, mutationId),
+				template = def.dateTool,
+				kind     = "Date",
+				palmType = def.id,
+				mutation = mutationId,
+			})
+		end
 	end
 end
 

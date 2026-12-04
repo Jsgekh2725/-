@@ -19,10 +19,14 @@
 		8.2) ShopService : متجر البذور والمخزون الموحّد
 		8.3) SellService : بيع التمر
 		8.4) SecretMissionService : المهمة السرية (العود الضايع ← بذرة نخلة العود)
+		8.5) PromptTeleportService : أزرار الانتقال TlePro1 (مدفوع) و TlePro2 (مجاني)
+		8.6) OwnerPanelService : لوحة تحكم الأونر (UserId فقط)
+	0) LiveSettings (أول نظام): سرعة النمو ومضاعف الأموال المشترك
 		9) DataService : الحفظ في DataStore واسترجاع تقدّم اللاعب
 
 	أنواع النخيل في PalmTypes، وإعدادات المتجر في ShopConfig، وإعدادات المهمة السرية
-	في MissionConfig (ModuleScripts بدون init).
+	في MissionConfig، وتطويرات التمر في DateMutations، والانتقال في PromptTeleportConfig،
+	وصلاحيات الأونر في OwnerConfig (ModuleScripts بدون init).
 
 	لإضافة نظام جديد مستقبلاً: أنشئ ModuleScript داخل Modules يحتوي دالة init()
 	ثم أضف سطراً واحداً في القائمة أدناه. لا حاجة لتعديل أي نظام آخر.
@@ -42,6 +46,7 @@ Remotes.init()
 Runtime.init()
 
 local systems = {
+	{ name = "LiveSettings",      module = require(Modules:WaitForChild("LiveSettings")) },
 	{ name = "FarmService",       module = require(Modules:WaitForChild("FarmService")) },
 	{ name = "TeleportService",   module = require(Modules:WaitForChild("TeleportService")) },
 	{ name = "DateService",       module = require(Modules:WaitForChild("DateService")) },
@@ -55,6 +60,8 @@ local systems = {
 	{ name = "SellService",       module = require(Modules:WaitForChild("SellService")) },
 	-- قبل DataService حتى يُسجَّل قسم حفظ المهمة قبل تحميل أي لاعب
 	{ name = "SecretMissionService", module = require(Modules:WaitForChild("SecretMissionService")) },
+	{ name = "PromptTeleportService", module = require(Modules:WaitForChild("PromptTeleportService")) },
+	{ name = "OwnerPanelService", module = require(Modules:WaitForChild("OwnerPanelService")) },
 	-- DataService آخر نظام: يحمّل البيانات ثم يسترجع النخلات والأدوات
 	{ name = "DataService",       module = require(Modules:WaitForChild("DataService")) },
 }

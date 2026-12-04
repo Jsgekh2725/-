@@ -56,7 +56,7 @@ PalmTypes.List = {
 		firstDateDelay = 7,
 		maxDates       = 5,
 		dateAttachParts = nil,
-		sellPrice      = { min = 11,  max = 16 },   -- كان 10-15 (+5%)
+		sellPrice      = { min = 12,  max = 17 },   -- كان 11-16 (+5% التحديث السادس)
 		seedKey        = "saplings", -- نفس مفتاح النسخ السابقة (توافق مع البيانات القديمة)
 		dateKey        = "dates",    -- نفس مفتاح النسخ السابقة
 	},
@@ -73,7 +73,7 @@ PalmTypes.List = {
 		firstDateDelay = 7,
 		maxDates       = 5,
 		dateAttachParts = nil,
-		sellPrice      = { min = 32,  max = 53 },   -- كان 30-50 (+5%)
+		sellPrice      = { min = 34,  max = 56 },   -- كان 32-53 (+5% التحديث السادس)
 		seedKey        = "seed_Nafud",
 		dateKey        = "dates_Nafud",
 	},
@@ -90,7 +90,7 @@ PalmTypes.List = {
 		firstDateDelay = 7,
 		maxDates       = 5,
 		dateAttachParts = nil,
-		sellPrice      = { min = 158, max = 210 },  -- كان 150-200 (+5%)
+		sellPrice      = { min = 166, max = 221 },  -- كان 158-210 (+5% التحديث السادس)
 		seedKey        = "seed_Shamikha",
 		dateKey        = "dates_Shamikha",
 	},
@@ -107,7 +107,7 @@ PalmTypes.List = {
 		firstDateDelay = 7,
 		maxDates       = 5,
 		dateAttachParts = nil,
-		sellPrice      = { min = 735, max = 1313 }, -- كان 700-1250 (+5%)
+		sellPrice      = { min = 772, max = 1379 }, -- كان 735-1313 (+5% التحديث السادس)
 		seedKey        = "seed_Wadiah",
 		dateKey        = "dates_Wadiah",
 	},
@@ -124,31 +124,29 @@ PalmTypes.List = {
 		firstDateDelay = 7,
 		maxDates       = 5,
 		dateAttachParts = nil,
-		sellPrice      = { min = 3675, max = 7875 }, -- كان 3500-7500 (+5%)
+		sellPrice      = { min = 3859, max = 8269 }, -- كان 3675-7875 (+5% التحديث السادس)
 		seedKey        = "seed_Tibr",
 		dateKey        = "dates_Tibr",
 	},
 	{
-		-- النوع السادس: مكافأة المهمة السرية.
-		-- أسماء الموديل ومراحل التمر وأداة التمر غير محددة في المشروع بعد، لذلك
-		-- تُركت فارغة (nil): البذرة تُعطى وتُحفظ، والزراعة تُرفض برسالة واضحة.
-		-- عند تجهيز العناصر في ServerStorage اكتب أسماءها هنا (وأوقاتها وسعرها):
-		--   palmModel = "...", dateStages = { "...", "...", "..." }, dateTool = "...",
-		--   growthTime = { min = ..., max = ... }, dateStageTime = { min = ..., max = ... },
-		--   sellPrice = { min = ..., max = ... }
+		-- النوع السادس: نخلة العود (مكافأة المهمة السرية، لا تُباع في المتجر).
+		-- أداة التمر "تمر نخلة العود": إذا لم تكن موجودة في ServerStorage تُستخدم أداة
+		-- "تمر نخلة التبر" كقالب وتُعطى باسم "تمر نخلة العود" (Config.ToolTemplateAliases).
+		-- أماكن التمر: إذا لم توجد بارتات بالأسماء الافتراضية داخل Palm6 يختار
+		-- DateService تلقائياً البارتات المرقمة في أعلى النخلة (رأس النخلة).
 		id             = "Oud",
 		displayName    = "نخلة العود",
 		seedTool       = "نخلة العود",
-		dateTool       = nil,
-		palmModel      = nil,
-		dateStages     = nil,
-		growthTime     = nil,
-		dateStageTime  = nil,
+		dateTool       = "تمر نخلة العود",
+		palmModel      = "Palm6",
+		dateStages     = { "Palm61", "Palm62", "Palm63" },
+		growthTime     = { min = 1500, max = 1800 }, -- 25 - 30 دقيقة (أعلى نوع)
+		dateStageTime  = { min = 100, max = 120 },
 		newDateTime    = { min = 30,  max = 40 },
 		firstDateDelay = 7,
 		maxDates       = 5,
 		dateAttachParts = nil,
-		sellPrice      = nil,
+		sellPrice      = { min = 9450, max = 15750 }, -- 9000-15000 + 5%
 		seedKey        = "seed_Oud",
 		dateKey        = "dates_Oud",
 	},

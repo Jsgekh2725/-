@@ -434,6 +434,75 @@ function SecretMissionService.start(player)
 end
 
 ------------------------------------------------------------------
+-- أوامر الإدارة (تُستدعى من OwnerPanelService فقط بعد التحقق من الأونر)
+------------------------------------------------------------------
+-- نسخة من حالة المهمة للعرض
+function SecretMissionService.getStatus(player)
+	local state = states[player.UserId]
+	if not state then
+		return nil
+	end
+	return {
+		status      = state.status,
+		paid        = state.paid,
+		startedAt   = state.startedAt,
+		oudPickedUp = state.oudPickedUp,
+		ownsOud     = InventoryService.countOwned(player, MissionConfig.OudToolName) > 0,
+		completedAt = state.completedAt,
+		rewardGiven = state.rewardGiven,
+	}
+end
+
+-- إعادة ضبط المهمة بالكامل: يحذف العود من اللاعب ومن العالم، ويستطيع البدء من جديد
+function SecretMissionService.adminReset(player)
+	if not states[player.UserId] then
+		return false
+	end
+	InventoryService.removeAll(player, MissionConfig.OudToolName)
+	removePickup(player.UserId)
+	states[player.UserId] = defaultState()
+	publish(player)
+	DataService.requestSave(player)
+	return true
+end
+
+-- إكمال المهمة إدارياً. giveReward = true يعطي بذرة المكافأة إذا لم تُستلم من قبل.
+function SecretMissionService.adminComplete(player, giveReward)
+	local state = states[player.UserId]
+	if not state then
+		return false, "بيانات اللاعب غير محمّلة"
+	end
+	InventoryService.removeAll(player, MissionConfig.OudToolName)
+	removePickup(player.UserId)
+	local rewarded = false
+	if giveReward and not state.rewardGiven then
+		local rewardDef = getRewardDef()
+		if rewardDef and InventoryService.giveTool(player, rewardDef.seedTool, MissionConfig.RewardAmount) then
+			state.rewardGiven = true
+			rewarded = true
+		end
+	end
+	state.status = STATUS.Completed
+	state.completedAt = os.time()
+	publish(player)
+	DataService.requestSave(player)
+	return true, rewarded
+end
+
+-- إعطاء مكافأة المهمة (بذور نخلة العود) يدوياً بدون تغيير حالة المهمة
+function SecretMissionService.adminGiveReward(player, amount)
+	local rewardDef = getRewardDef()
+	if not rewardDef or not InventoryService.hasTemplate(rewardDef.seedTool) then
+		return false
+	end
+	local ok = InventoryService.giveTool(player, rewardDef.seedTool, amount)
+	if ok then
+		DataService.requestSave(player)
+	end
+	return ok
+end
+
+------------------------------------------------------------------
 -- ربط زر المهمة
 ------------------------------------------------------------------
 local function bindPrompt(prompt)

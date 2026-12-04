@@ -157,6 +157,30 @@ function ShovelService.removePalm(player, plantId)
 end
 
 ------------------------------------------------------------------
+-- حذف إداري (لوحة الأونر فقط، بعد التحقق من الأونر في OwnerPanelService)
+-- targetUserId: صاحب النخلة المتوقع (حماية من حذف نخلة لاعب آخر بالخطأ)
+------------------------------------------------------------------
+function ShovelService.adminRemovePalm(targetUserId, plantId)
+	if type(plantId) ~= "number" or plantId % 1 ~= 0 then
+		return false, "رقم النخلة غير صالح"
+	end
+	local plant = PlantRegistry.get(plantId)
+	if not plant or not plant.alive or plant.removing then
+		return false, "هذه النخلة غير موجودة"
+	end
+	if plant.userId ~= targetUserId then
+		return false, "هذه النخلة ليست لهذا اللاعب"
+	end
+	plant.removing = true
+	PlantRegistry.remove(plant)
+	local owner = Players:GetPlayerByUserId(targetUserId)
+	if owner then
+		DataService.requestSave(owner)
+	end
+	return true, "تم حذف النخلة"
+end
+
+------------------------------------------------------------------
 -- التهيئة
 ------------------------------------------------------------------
 function ShovelService.init()
