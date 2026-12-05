@@ -1,6 +1,6 @@
 """AI-upscale only the gameplay shots a Remotion plan uses.
 usage: upscale_shots.py <project_dir> [crop=456:810:312:0] [out=1296x2304] [fps=30|60]
-Reads SHOTS from src/plan.ts (shots marked dark are skipped), crops each source range from source/<video>,
+Reads SHOTS from src/plan.ts (shots marked dark/nosr are skipped; `cx: N` on a shot overrides the crop's x offset), crops each source range from source/<video>,
 runs Real-ESRGAN general-x4v3 on CPU, downsamples to out size and writes public/sr/shotN.mp4 + public/sr/shots.json."""
 import sys, os, re, json, subprocess, time, numpy as np, torch
 sys.path.insert(0, os.path.dirname(__file__))
@@ -14,7 +14,8 @@ FPS = int(sys.argv[4]) if len(sys.argv) > 4 else 30  # 60: motion-interpolate (m
 torch.set_num_threads(os.cpu_count() or 4)
 m = load('/opt/sr/realesr-general-x4v3.pth', 32)
 plan = open(f'{proj}/src/plan.ts').read()
-shots = [dict(i=k, a=float(x[1]), b=float(x[2]), src=float(x[3]), video=x[5], nointerp='nointerp: true' in x[4])
+shots = [dict(i=k, a=float(x[1]), b=float(x[2]), src=float(x[3]), video=x[5], nointerp='nointerp: true' in x[4],
+              cx=int(re.search(r'cx: (\d+)', x[4])[1]) if 'cx: ' in x[4] else None)
          for k, x in enumerate(re.finditer(r"from: ([\d.]+), to: ([\d.]+), src: ([\d.]+)([^\n]*?)video: '([\w.]+)'", plan))
          if 'dark: true' not in x[4] and 'nosr: true' not in x[4]]
 os.makedirs(f'{proj}/public/sr', exist_ok=True); done = {}
@@ -23,12 +24,13 @@ if ONLY:
     keep = set(int(x) for x in ONLY.split(','))
     shots = [s for s in shots if s['i'] in keep]
     if os.path.exists(f'{proj}/public/sr/shots.json'): done = json.load(open(f'{proj}/public/sr/shots.json'))
+shot_crop = lambda s: crop if s['cx'] is None else f"{cw}:{ch}:{s['cx'] - s['cx'] % 2}:{cp[3]}"
 total = sum(round((s['b'] - s['a'] + PAD) * 30) for s in shots); n = 0; t0 = time.time()
 for s in shots:
     out = f"{proj}/public/sr/shot{s['i']}.mp4"; dur = s['b'] - s['a'] + PAD; nf = round(dur * 30)
     src_file = f"{proj}/source/{s['video'].replace('.mp4', '')}.mp4"
     dec = subprocess.Popen(['ffmpeg', '-nostdin', '-loglevel', 'error', '-ss', str(s['src']), '-i', src_file, '-frames:v', str(nf),
-        '-vf', f'fps=30,crop={crop}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
+        '-vf', f'fps=30,crop={shot_crop(s)}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
     enc = subprocess.Popen(['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', '30',
         '-i', '-', '-c:v', 'libx264', '-preset', 'slow', '-crf', '10', '-pix_fmt', 'yuv420p', '-g', '15', out], stdin=subprocess.PIPE)
     while True:

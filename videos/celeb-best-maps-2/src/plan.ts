@@ -3,7 +3,7 @@ export const FPS = 60;
 export const DURATION_S = 102.2;
 
 
-export type Shot = { from: number; to: number; src: number; z0: number; z1: number; dark?: boolean; nosr?: boolean; nointerp?: boolean; video: string };
+export type Shot = { from: number; to: number; src: number; z0: number; z1: number; dark?: boolean; nosr?: boolean; nointerp?: boolean; cx?: number; video: string };
 export const SHOTS: Shot[] = [
   // 0–1.05 s: hook (Opening)
   { from: 1.05, to: 4.91, src: 0.0, z0: 1.0, z1: 1.07, nosr: true, video: 'presenter_60.mp4' }, // "الجزء الثاني نروح لمشاهير روبلوكس"
@@ -32,7 +32,12 @@ export const SHOTS: Shot[] = [
   { from: 78.5, to: 80.65, src: 34.0, z0: 1.06, z1: 1.12, video: 'r3.mp4' }, // 10/10
   { from: 80.65, to: 83.24, src: 6.0, z0: 1.04, z1: 1.1, nosr: true, video: 'presenter_60.mp4' }, // Veyron intro
   { from: 83.24, to: 88.8, src: 0.0, z0: 1.06, z1: 1.12, nosr: true, video: 'presenter_60.mp4' }, // Veyron profile + map name
-  { from: 88.8, to: 96.57, src: 2.0, z0: 1.05, z1: 1.1, dark: true, nosr: true, video: 'presenter_60.mp4' }, // "تكتب أي شي وراح يصير" demo
+  { from: 88.8, to: 90.29, src: 5.0, z0: 1.06, z1: 1.12, video: 'r7.mp4' }, // أنجو بأفكارك — runway, helicopter
+  { from: 90.29, to: 91.19, src: 22.0, z0: 1.06, z1: 1.12, video: 'r6.mp4' }, // "الماب جامد" — fire on the tower
+  { from: 91.19, to: 92.61, src: 34.6, z0: 1.04, z1: 1.1, cx: 200, video: 'r7.mp4' }, // "تكتب أي شي" — typing تنين
+  { from: 92.61, to: 93.79, src: 40.5, z0: 1.06, z1: 1.12, video: 'r7.mp4' }, // "مهما كانت الكلمة" — تنين, Became a dragon!
+  { from: 93.79, to: 95.46, src: 42.0, z0: 1.04, z1: 1.12, nointerp: true, video: 'r7.mp4' }, // the dragon flies
+  { from: 95.46, to: 96.57, src: 57.0, z0: 1.06, z1: 1.12, video: 'r7.mp4' }, // 10/10 — dragon on the runway, fire
   { from: 96.57, to: 102.2, src: 5.0, z0: 1.05, z1: 1.1, dark: true, nosr: true, video: 'presenter_60.mp4' }, // scoreboard + outro
 ];
 
@@ -57,35 +62,37 @@ export const CARDS: Card[] = [
   { at: 49.49, until: 54.4, src: 'profile_cedric.jpg', w: 860, h: 814, cy: 0.72, iw: 828, ih: 784 },
   { at: 64.39, until: 69.2, src: 'profile_astro.jpg', w: 860, h: 730, cy: 0.72, iw: 828, ih: 703 },
   { at: 83.24, until: 87.2, src: 'profile_veyron.jpg', w: 860, h: 787, cy: 0.72, iw: 828, ih: 758 },
+  // map pages (top of the Roblox game page, AI-upscaled) when the map name is said
+  { at: 18.99, until: 21.4, src: 'map_a18.jpg', w: 860, h: 744, cy: 0.72, iw: 828, ih: 716 },
+  { at: 37.35, until: 39.9, src: 'map_badraizer.jpg', w: 860, h: 744, cy: 0.72, iw: 828, ih: 716 },
+  { at: 54.52, until: 56.6, src: 'map_cedric.jpg', w: 860, h: 744, cy: 0.72, iw: 828, ih: 716 },
+  { at: 69.31, until: 71.9, src: 'map_astro.jpg', w: 860, h: 744, cy: 0.72, iw: 828, ih: 716 },
+  { at: 87.3, until: 89.8, src: 'map_veyron.jpg', w: 860, h: 744, cy: 0.72, iw: 828, ih: 716 },
 ];
 
 // map name banner when it is said ("وقال جرب ماب ...")
 export type MapTitle = { at: number; until: number; text: string };
 export const MAP_TITLES: MapTitle[] = [
-  { at: 18.99, until: 20.55, text: 'الدمية الواقعية' },
+  { at: 18.99, until: 20.55, text: 'دمية واقعية للغاية' },
   { at: 37.35, until: 39.04, text: 'كرة القدم الممنوعة' },
-  { at: 54.52, until: 55.5, text: 'Blade Ball' },
-  { at: 69.31, until: 71.04, text: 'برج صغير لكن صعب' },
-  { at: 87.3, until: 88.8, text: 'انجُ بأفكارك' },
+  { at: 54.52, until: 55.5, text: 'كرة شفرة' },
+  { at: 69.31, until: 71.04, text: 'برج صغير ولكن صعب' },
+  { at: 87.3, until: 88.8, text: 'أنجو بأفكارك' },
 ];
 
-// "تكتب أي شي وراح يصير" — typing demo (no gameplay recording for this map)
-export const TYPE_DEMO = { at: 89.3, until: 95.4, items: [
-  { word: 'تنين', emoji: 'apple-dragon.png' },
-  { word: 'سيارة', emoji: 'apple-car.png' },
-  { word: 'بيت', emoji: 'apple-house.png' },
-] };
+// typing demo — not used any more (the map's gameplay recording arrived)
+export const TYPE_DEMO: { at: number; until: number; items: { word: string; emoji: string }[] } | null = null;
 
 export const AVATAR_ROW: { at: number; until: number; files: string[] } | null =
   { at: 2.19, until: 4.91, files: ['avatar_a18.png', 'avatar_badraizer.png', 'avatar_cedric.png', 'avatar_astro.png', 'avatar_veyron.png'] };
 
 export type Rating = { at: number; until: number; score: number; map: string; avatar: string };
 export const RATINGS: Rating[] = [
-  { at: 29.76, until: 30.87, score: 10, map: 'الدمية الواقعية', avatar: 'avatar_a18.png' },
+  { at: 29.76, until: 30.87, score: 10, map: 'دمية واقعية للغاية', avatar: 'avatar_a18.png' },
   { at: 45.67, until: 46.41, score: 8, map: 'كرة القدم الممنوعة', avatar: 'avatar_badraizer.png' },
-  { at: 62.03, until: 63.01, score: 9, map: 'Blade Ball', avatar: 'avatar_cedric.png' },
-  { at: 79.6, until: 80.65, score: 10, map: 'برج صغير لكن صعب', avatar: 'avatar_astro.png' },
-  { at: 95.46, until: 96.57, score: 10, map: 'انجُ بأفكارك', avatar: 'avatar_veyron.png' },
+  { at: 62.03, until: 63.01, score: 9, map: 'كرة شفرة', avatar: 'avatar_cedric.png' },
+  { at: 79.6, until: 80.65, score: 10, map: 'برج صغير ولكن صعب', avatar: 'avatar_astro.png' },
+  { at: 95.46, until: 96.57, score: 10, map: 'أنجو بأفكارك', avatar: 'avatar_veyron.png' },
 ];
 export const SCOREBOARD: { at: number; until: number } | null = { at: 96.57, until: 102.2 };
 
@@ -109,8 +116,9 @@ export const IMPACTS: Impact[] = [
   { at: 74.97, shake: 14 }, // "ما قدرت أتعدى المرحلة الأولى"
   { at: 79.6, punch: 1.05, flash: '#FFD84D' }, // 10/10
   { at: 83.24, shake: 12, punch: 1.05 }, // Veyron reveal
+  { at: 93.79, shake: 20, punch: 1.07, flash: '#ffffff' }, // the dragon appears
   { at: 95.46, punch: 1.05, flash: '#FFD84D' }, // 10/10
   { at: 96.57, punch: 1.04 }, // scoreboard
 ];
 
-export const HIGHLIGHT = ['لمشاهير', 'A18', 'الدمية', 'الواقعية', 'تاريخي', 'معصّب', 'تصفقهم', 'بدرايزر', 'الممنوعة', 'عشوائية', 'سيدريك', 'Blade', 'Ball', 'تعرّق', 'قدرات', 'أسترو', 'برج', 'صعب', 'فايرون', 'انجُ', 'بأفكارك', 'تكتب', 'يصير', 'لايك', 'وفولو', 'اللايك', 'والفولو', '10K', '10', '8', '9'];
+export const HIGHLIGHT = ['لمشاهير', 'A18', 'الدمية', 'الواقعية', 'تاريخي', 'معصّب', 'تصفقهم', 'بدرايزر', 'الممنوعة', 'عشوائية', 'سيدريك', 'Blade', 'Ball', 'تعرّق', 'قدرات', 'أسترو', 'برج', 'صعب', 'فايرون', 'أنجو', 'بأفكارك', 'الكلمة', 'تكتب', 'يصير', 'لايك', 'وفولو', 'اللايك', 'والفولو', '10K', '10', '8', '9'];

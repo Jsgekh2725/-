@@ -16,34 +16,36 @@ SFX=(
   card-pop@4.91@0.25 meme-undertale-yellow@4.93@0.26           # followers card
   transition-fire-swipe@10.18@0.38                             # "ويلا نبدأ"
   meme-vine-boom@13.19@0.3 card-pop@13.19@0.22                 # A18 reveal
-  hook-alert@18.99@0.22                                        # map name: الدمية الواقعية
+  hook-alert@18.99@0.22 card-pop@18.99@0.22                  # map name + map page: دمية واقعية للغاية
   transition-fire-swipe@20.11@0.38                             # "ويلا نجربه"
   meme-akhh@23.61@0.3 card-pop@23.61@0.18                      # 😡 "معصّب"
   meme-vine-boom@26.86@0.32                                    # "تصفقهم" slap
   card-pop@29.76@0.25 meme-correct@29.83@0.36 meme-anime-wow@29.9@0.26   # 10/10
   transition-swoosh@30.82@0.23                                 # → presenter
   meme-vine-boom@32.14@0.3 card-pop@32.14@0.22                 # Badraizer reveal
-  hook-alert@37.35@0.22                                        # map name: كرة القدم الممنوعة
+  hook-alert@37.35@0.22 card-pop@37.35@0.22                  # map name + map page: كرة القدم الممنوعة
   transition-fire-swipe@38.83@0.38                             # → gameplay
   card-pop@40.27@0.2                                           # ⚽
   card-pop@45.67@0.25 meme-correct@45.74@0.36                  # 8/10
   transition-swoosh@46.36@0.23                                 # → presenter
   meme-vine-boom@49.49@0.3 card-pop@49.49@0.22                 # Cedric reveal
-  hook-alert@54.52@0.22                                        # map name: Blade Ball
+  hook-alert@54.52@0.22 card-pop@54.52@0.22                  # map name + map page: كرة شفرة
   transition-fire-swipe@55.05@0.38                             # "ويلا نجربه"
   card-pop@58.39@0.2                                           # 🥵 "تعرّق"
   card-pop@62.03@0.25 meme-correct@62.1@0.36                   # 9/10
   transition-swoosh@62.96@0.23                                 # → presenter
   meme-vine-boom@64.39@0.3 card-pop@64.39@0.22                 # Astro reveal
-  hook-alert@69.31@0.22                                        # map name: برج صغير لكن صعب
+  hook-alert@69.31@0.22 card-pop@69.31@0.22                  # map name + map page: برج صغير ولكن صعب
   transition-fire-swipe@70.65@0.38                             # "ويلا نجربه"
   meme-roblox@74.97@0.3 card-pop@74.97@0.18                    # 💀 "ما قدرت أتعدى المرحلة الأولى"
   card-pop@79.6@0.25 meme-correct@79.67@0.36 meme-anime-wow@79.74@0.26   # 10/10
   transition-swoosh@80.6@0.23                                  # → presenter
   meme-vine-boom@83.24@0.3 card-pop@83.24@0.22                 # Veyron reveal
-  hook-alert@87.3@0.22                                         # map name: انجُ بأفكارك
+  hook-alert@87.3@0.22 card-pop@87.3@0.22                    # map name + map page: أنجو بأفكارك
   transition-fire-swipe@88.35@0.38                             # "ويلا نجربه"
-  meme-undertale-yellow@90.28@0.24 meme-undertale-yellow@92.32@0.24 meme-undertale-yellow@94.35@0.24  # typed word appears
+  meme-undertale-yellow@92.29@0.26                             # "تنين" typed — the word appears
+  card-pop@93.11@0.22                                          # "Became a dragon!"
+  meme-vine-boom@93.79@0.32                                    # the dragon appears (shake + flash)
   card-pop@95.46@0.25 meme-correct@95.53@0.36 meme-anime-wow@95.6@0.26   # 10/10
   meme-taco-bell@96.57@0.3 card-pop@96.57@0.22                 # final scoreboard
   card-pop@98.23@0.22 meme-correct@98.47@0.34                  # ❤️ + follow

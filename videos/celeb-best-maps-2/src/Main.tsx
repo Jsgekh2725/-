@@ -329,16 +329,16 @@ const MapTitleCard: React.FC<{ t: MapTitle }> = ({ t }) => {
 // ---------- typing demo: type a word → it appears ----------
 const TypeDemo: React.FC = () => {
   const frame = useFrame30();
-  const per = f30((TYPE_DEMO.until - TYPE_DEMO.at) / TYPE_DEMO.items.length);
-  const idx = Math.min(TYPE_DEMO.items.length - 1, Math.floor(frame / per));
+  const per = f30((TYPE_DEMO!.until - TYPE_DEMO!.at) / TYPE_DEMO!.items.length);
+  const idx = Math.min(TYPE_DEMO!.items.length - 1, Math.floor(frame / per));
   const local = frame - idx * per;
-  const item = TYPE_DEMO.items[idx];
+  const item = TYPE_DEMO!.items[idx];
   const typeEnd = per * 0.45;
   const chars = Math.round(interpolate(local, [2, typeEnd], [0, item.word.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
   const appear = spring({ frame: local - typeEnd - 2, fps: 30, config: { damping: 9, stiffness: 170, mass: 0.6 } });
   const boxPop = interpolate(frame, [0, 4, 7], [0.7, 1.06, 1], { extrapolateRight: 'clamp' });
   const cursor = Math.floor(frame / 8) % 2 === 0;
-  const total = f30(TYPE_DEMO.until - TYPE_DEMO.at);
+  const total = f30(TYPE_DEMO!.until - TYPE_DEMO!.at);
   const out = interpolate(frame, [total - 5, total], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const bw = 820, bh = 150;
   return (
@@ -407,9 +407,11 @@ export const Main: React.FC = () => {
           <MapTitleCard t={t} />
         </Sequence>
       ))}
-      <Sequence from={f(TYPE_DEMO.at)} durationInFrames={f(TYPE_DEMO.until - TYPE_DEMO.at)} layout="none">
-        <TypeDemo />
-      </Sequence>
+      {TYPE_DEMO && (
+        <Sequence from={f(TYPE_DEMO.at)} durationInFrames={f(TYPE_DEMO.until - TYPE_DEMO.at)} layout="none">
+          <TypeDemo />
+        </Sequence>
+      )}
       <Caption />
      </AbsoluteFill>
       <AbsoluteFill style={{ background: im.color, opacity: im.flash, pointerEvents: 'none' }} />
