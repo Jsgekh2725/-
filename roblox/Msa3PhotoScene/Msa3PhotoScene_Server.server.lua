@@ -9,8 +9,9 @@
 	║  ├── <السكن R6>            (Model فيه Humanoid + Torso + ...)     ║
 	║  │   └── Msa3PhotoScene_Server        (Script)                   ║
 	║  │       └── Msa3PhotoScene_Client    (LocalScript)              ║
-	║  └── Msa3                                                        ║
-	║      └── Msa3Pro           (ProximityPrompt جاهز - لا ننشئ جديد)  ║
+	║                                                                  ║
+	║  لا يحتاج أي زر أو Part أو ProximityPrompt:                      ║
+	║  المشهد يبدأ تلقائياً عندما يقترب اللاعب من السكن.               ║
 	╚══════════════════════════════════════════════════════════════════╝
 
 	وظيفة هذا السكربت:
@@ -18,7 +19,7 @@
 	  2) يجهز قوالب الشخصيات الخمس بمظهرها الحقيقي (أو مظهر احتياطي)
 	     داخل ReplicatedStorage (القوالب هناك لا تظهر لأحد في العالم).
 	  3) ينسخ الـ LocalScript إلى PlayerGui لكل لاعب (حتى يشتغل عنده).
-	  4) يستقبل التفاعل مع Msa3Pro ويرسل أمر بدء المشهد للاعب نفسه فقط.
+	  4) يراقب اقتراب كل لاعب من السكن، وعند اقترابه يرسل أمر بدء المشهد للاعب نفسه فقط.
 	     الشخصيات تُنشأ عند اللاعب فقط (Client-Side) فلا يراها غيره أبداً.
 	  5) يمنع المشاهد المكررة ويمسح جلسة اللاعب عند انتهاء المشهد أو خروجه.
 ]]
@@ -31,8 +32,8 @@ local HttpService = game:GetService("HttpService")
 -- الإعدادات
 ---------------------------------------------------------------------
 local CONFIG = {
-	PromptContainerName = "Msa3", -- Workspace.Msa3
-	PromptName = "Msa3Pro", -- Workspace.Msa3.Msa3Pro
+	TriggerDistance = 18, -- يبدأ المشهد عندما يقترب اللاعب من السكن لهذه المسافة (ستد)
+	RearmDistance = 32, -- بعد انتهاء المشهد لازم يبتعد اللاعب لهذه المسافة ثم يرجع حتى يتكرر
 
 	ClientScriptName = "Msa3PhotoScene_Client",
 	RuntimeGuiName = "Msa3PhotoScene_Runtime",
@@ -127,29 +128,6 @@ local function prepareMainRig()
 	end
 end
 prepareMainRig()
-
----------------------------------------------------------------------
--- 2) الـ ProximityPrompt الجاهز: Workspace.Msa3.Msa3Pro
----------------------------------------------------------------------
-local function findPrompt()
-	local container = workspace:WaitForChild(CONFIG.PromptContainerName, 30)
-	if not container then
-		warnf("لم يتم العثور على Workspace." .. CONFIG.PromptContainerName)
-		return nil
-	end
-	local prompt = container:WaitForChild(CONFIG.PromptName, 30)
-	if prompt and prompt:IsA("ProximityPrompt") then
-		return prompt
-	end
-	-- احتياط: لو Msa3Pro داخل Part داخل Msa3
-	for _, d in container:GetDescendants() do
-		if d.Name == CONFIG.PromptName and d:IsA("ProximityPrompt") then
-			return d
-		end
-	end
-	warnf(("لم يتم العثور على ProximityPrompt باسم %s داخل Workspace.%s"):format(CONFIG.PromptName, CONFIG.PromptContainerName))
-	return nil
-end
 
 ---------------------------------------------------------------------
 -- 3) مجلد الأصول + RemoteEvent + القوالب
@@ -483,15 +461,15 @@ remote.OnServerEvent:Connect(function(player, action, sessionId)
 	end
 end)
 
-local function onPromptTriggered(prompt, player)
+local function startScene(player)
 	if not (player and player.Parent == Players) then
-		return
+		return false
 	end
 	if sessions[player] then
-		return -- عنده مشهد شغال: لا ننشئ مجموعة مكررة
+		return false -- عنده مشهد شغال: لا ننشئ مجموعة مكررة
 	end
 	if lastEnded[player] and os.clock() - lastEnded[player] < CONFIG.Cooldown then
-		return
+		return false
 	end
 
 	local sessionId = HttpService:GenerateGUID(false)
@@ -515,11 +493,11 @@ local function onPromptTriggered(prompt, player)
 		remote:FireClient(player, "Start", {
 			sessionId = sessionId,
 			rig = mainRig,
-			prompt = prompt,
 			duration = CONFIG.SceneDuration,
 			usernames = CONFIG.NpcUsernames,
 		})
 	end)
+	return true
 end
 
 Players.PlayerAdded:Connect(function(player)
@@ -549,13 +527,39 @@ task.spawn(function()
 	end
 end)
 
+-- مراقبة اقتراب اللاعبين من السكن (بدل الزر)
+local armed = {} -- [player] = true إذا كان مسموحاً بدء مشهد له
+local proximityRoot = (mainRoot and mainRoot:IsA("BasePart")) and mainRoot or mainTorso
+
+Players.PlayerRemoving:Connect(function(player)
+	armed[player] = nil
+end)
+
 task.spawn(function()
-	local prompt = findPrompt()
-	if not prompt then
-		return
+	log("النظام جاهز. السكن:", mainRig:GetFullName(), "| مسافة البدء:", CONFIG.TriggerDistance)
+	while true do
+		task.wait(0.25)
+		if not (proximityRoot.Parent and mainRig.Parent) then
+			continue
+		end
+		local center = proximityRoot.Position
+		for _, player in Players:GetPlayers() do
+			local character = player.Character
+			local hrp = character and character:FindFirstChild("HumanoidRootPart")
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if hrp and humanoid and humanoid.Health > 0 then
+				local distance = (hrp.Position - center).Magnitude
+				if armed[player] == nil then
+					armed[player] = true
+				end
+				if distance > CONFIG.RearmDistance and not sessions[player] then
+					armed[player] = true -- ابتعد بعد المشهد: نسمح بمشهد جديد عند رجوعه
+				elseif distance <= CONFIG.TriggerDistance and armed[player] and not sessions[player] then
+					if startScene(player) then
+						armed[player] = false
+					end
+				end
+			end
+		end
 	end
-	prompt.Triggered:Connect(function(player)
-		onPromptTriggered(prompt, player)
-	end)
-	log("النظام جاهز. السكن:", mainRig:GetFullName(), "| البرومبت:", prompt:GetFullName())
 end)

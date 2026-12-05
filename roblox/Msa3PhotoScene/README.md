@@ -22,23 +22,23 @@ Workspace
 │   ├── HumanoidRootPart, Torso, Head, Left Arm, Right Arm, Left Leg, Right Leg
 │   └── Msa3PhotoScene_Server            (Script)
 │       └── Msa3PhotoScene_Client        (LocalScript)   ← الاسم بالضبط
-└── Msa3
-    └── Msa3Pro                          (ProximityPrompt الموجود عندك)
 ```
+
+لا يحتاج النظام أي زر أو Part أو ProximityPrompt.
 
 ## خطوات التركيب
 
 1. اختر موديل السكن R6 في Workspace، ثم اضغط `+` وأضف **Script** وسمّه `Msa3PhotoScene_Server`، والصق فيه محتوى `Msa3PhotoScene_Server.server.lua`.
 2. اختر الـ Script الذي أنشأته، ثم اضغط `+` وأضف **LocalScript** وسمّه `Msa3PhotoScene_Client`، والصق فيه محتوى `Msa3PhotoScene_Client.client.lua`.
-3. تأكد أن `Workspace › Msa3 › Msa3Pro` موجود وأنه **ProximityPrompt**. السكربت لا ينشئ برومبت جديد.
-4. شغّل اللعبة (Play) وتفاعل مع `Msa3Pro`.
+3. شغّل اللعبة (Play) وامشِ نحو السكن. يبدأ المشهد تلقائياً عندما تقترب منه لمسافة 18 ستد تقريباً.
+4. لتكرار المشهد: بعد انتهائه ابتعد عن السكن أكثر من 32 ستد، ثم ارجع إليه.
 
 > لا تضع أي شيء في StarterPlayerScripts. السيرفر ينسخ الـ LocalScript تلقائياً إلى `PlayerGui` لكل لاعب (داخل ScreenGui اسمه `Msa3PhotoScene_Runtime` مع `ResetOnSpawn = false`). الـ LocalScript لا يعمل وهو داخل Workspace، لذلك وجوده داخل السكن آمن.
 
 ## طريقة العمل
 
 ```
-[لاعب يضغط Msa3Pro]
+[لاعب يقترب من السكن]
         │  (السيرفر)  هل عنده مشهد شغال؟ ← إذا نعم: يتجاهل الضغط (لا توجد مجموعات مكررة)
         ▼
 RemoteEvent:FireClient(نفس اللاعب فقط, "Start", {...})
@@ -56,7 +56,6 @@ RemoteEvent:FireClient(نفس اللاعب فقط, "Start", {...})
 - **القوالب** موجودة في `ReplicatedStorage › Msa3PhotoScene_Assets › Templates`. لا تظهر في العالم لأنها ليست داخل Workspace.
 - **الخصوصية:** ما ينشئه الكلاينت داخل Workspace لا ينتقل إلى السيرفر ولا إلى أي لاعب آخر. لذلك لكل لاعب نسخته المستقلة، ويمكن أن يكون أكثر من لاعب داخل المشهد في نفس المكان دون أن يرى أحدهم مجموعة الآخر.
 - **التنظيف:** عند انتهاء المشهد، أو ابتعاد اللاعب أكثر من 160 ستد، أو حذف السكن، أو خروج اللاعب.
-- **البرومبت** يختفي عند صاحب المشهد فقط أثناء المشهد، ثم يرجع.
 
 ## الأنميشن
 
@@ -79,6 +78,8 @@ RemoteEvent:FireClient(نفس اللاعب فقط, "Start", {...})
 **في سكربت السيرفر (`CONFIG`):**
 - `SceneDuration`: مدة المشهد قبل الصورة الختامية (الافتراضي 32 ثانية).
 - `Cooldown`: مدة الانتظار بعد انتهاء المشهد.
+- `TriggerDistance`: المسافة التي يبدأ عندها المشهد (الافتراضي 18 ستد).
+- `RearmDistance`: المسافة التي يجب أن يبتعد إليها اللاعب بعد المشهد حتى يتكرر عند رجوعه (الافتراضي 32 ستد).
 - `NpcUsernames`: أسماء الشخصيات. إذا غيّرتها، غيّرها أيضاً في `NPC_SPECS` في الكلاينت.
 
 **في سكربت الكلاينت:**

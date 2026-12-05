@@ -499,7 +499,6 @@ function Scene.new(payload)
 	local self = setmetatable({}, Scene)
 	self.sessionId = payload.sessionId
 	self.rig = payload.rig
-	self.prompt = payload.prompt
 	self.duration = math.clamp(tonumber(payload.duration) or 32, 8, 300)
 	self.alive = true
 	self.phase = "intro" -- intro → main → finale → done
@@ -1298,18 +1297,6 @@ function Scene:start()
 	self.stateFolder = Instance.new("Folder")
 	self.stateFolder.Name = "AnimState"
 	self.stateFolder.Parent = self.folder
-
-	-- نخفي البرومبت عند هذا اللاعب فقط أثناء المشهد
-	local prompt = self.prompt
-	if prompt and prompt:IsA("ProximityPrompt") then
-		local was = prompt.Enabled
-		prompt.Enabled = false
-		self.maid:give(function()
-			if prompt.Parent then
-				prompt.Enabled = was
-			end
-		end)
-	end
 
 	self:computeLayout()
 
