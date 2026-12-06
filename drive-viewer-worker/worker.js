@@ -11,6 +11,8 @@
  *
  * إذا كان الرابط لمجلد: يعرض الموقع كل الفيديوهات داخله كقائمة تشغيل
  * (مع المجلدات الفرعية) وتقدر تشغّل أي فيديو مباشرة.
+ * المشغل المحسّن يدعم تعزيز الصوت حتى 400% (الفيديو يمر عبر الـ Worker)،
+ * وإن لم يعمل فيديو معيّن يتحول تلقائياً لمشغل Google Drive.
  * (اختياري) لقراءة أدق للمجلد أضف متغيراً سرياً GOOGLE_API_KEY بمفتاح Drive API.
  *
  * مهم: يجب أن يكون الملف في Drive مشاركاً بخيار
@@ -38,6 +40,8 @@ export default {
         return handleAdminGet(env);
       }
       if (path === "/favicon.ico") return new Response(null, { status: 204 });
+      const vm = path.match(/^\/v\/([\w-]{10,})$/);
+      if (vm) return handleVideoProxy(request, env, ctx, vm[1]);
       if (path === "/") return handleHome(env, ctx);
       return htmlResponse(page("غير موجود", messageBox("الصفحة غير موجودة", `<a class="btn" href="/">العودة للرئيسية</a>`)), 404);
     } catch (err) {
@@ -198,6 +202,58 @@ async function listFolderApi(folderId, key) {
   } while (pageToken);
 
   return { title: meta.name || "", entries };
+}
+
+/* ---------------- تمرير الفيديو (لتعزيز الصوت) ---------------- */
+
+const VIDEO_MIME = {
+  mp4: "video/mp4", m4v: "video/mp4", mov: "video/mp4", webm: "video/webm",
+  mkv: "video/webm", ogv: "video/ogg", "3gp": "video/3gpp", ts: "video/mp2t",
+};
+
+/** يسمح فقط بفيديوهات المجلد/الملف المحدد في الموقع (ليس بروكسي مفتوحاً) */
+async function findAllowedFile(id, env, ctx) {
+  const info = parseDriveLink(await getCurrentLink(env));
+  if (!info) return null;
+  if (info.kind === "file") return info.id === id ? { id, name: "" } : null;
+  if (info.kind !== "folder") return null;
+  const data = await getFolderVideos(info.id, env, ctx);
+  for (const s of data.sections) for (const f of s.files) if (f.id === id) return f;
+  return null;
+}
+
+async function handleVideoProxy(request, env, ctx, id) {
+  if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405 });
+  let file = null;
+  try { file = await findAllowedFile(id, env, ctx); } catch { file = null; }
+  if (!file) return new Response("Not found", { status: 404 });
+
+  const headers = new Headers({ "User-Agent": UA });
+  const range = request.headers.get("Range");
+  if (range) headers.set("Range", range);
+
+  const upstream = await fetch(
+    `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t`,
+    { method: request.method, headers, redirect: "follow" }
+  );
+  const ct = upstream.headers.get("Content-Type") || "";
+  // صفحة HTML = تجاوز حد التحميل أو الملف غير مشارك
+  if (!upstream.ok || ct.includes("text/html")) {
+    return new Response("Video unavailable", { status: 502 });
+  }
+
+  const out = new Headers();
+  for (const h of ["Content-Length", "Content-Range", "Last-Modified", "ETag"]) {
+    const v = upstream.headers.get(h);
+    if (v) out.set(h, v);
+  }
+  const ext = ((file.name || "").match(/\.([a-z0-9]+)$/i) || [])[1];
+  out.set("Content-Type", (ext && VIDEO_MIME[ext.toLowerCase()]) || (ct.startsWith("video/") ? ct : "video/mp4"));
+  out.set("Accept-Ranges", "bytes");
+  out.set("Content-Disposition", "inline");
+  out.set("Cache-Control", "private, max-age=3600");
+  out.set("X-Content-Type-Options", "nosniff");
+  return new Response(upstream.body, { status: upstream.status, headers: out });
 }
 
 /* ---------------- تحليل رابط Drive ---------------- */
@@ -414,6 +470,7 @@ const ICONS = {
   expand: `<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>`,
   shrink: `<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>`,
   close: `<path d="M18 6L6 18M6 6l12 12"/>`,
+  volume: `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>`,
   play: `<polygon points="6 4 20 12 6 20 6 4"/>`,
   arrowR: `<path d="M5 12h14M13 6l6 6-6 6"/>`,
   arrowL: `<path d="M19 12H5M11 6l-6 6 6 6"/>`,
@@ -513,9 +570,11 @@ function videoPage(info, data) {
 
   <div class="vlayout">
     <section class="player-col">
-      <div class="player" id="player">
+      <div class="player mode-native" id="player">
         <div class="loader" id="loader"><div class="spinner"></div><p>جاري تحميل الفيديو…</p></div>
+        <video id="vplayer" controls playsinline preload="metadata" controlsList="nodownload nofullscreen"></video>
         <iframe id="vframe" title="مشغل الفيديو" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+        <div class="fs-boost">${icon("volume")}<input type="range" class="boost-range" min="100" max="400" step="10" value="100" aria-label="تعزيز الصوت"><span class="boost-val">100%</span></div>
         <button class="fs-close" id="fsClose" type="button" title="تصغير الشاشة">${icon("close", 22)}</button>
       </div>
       <div class="now">
@@ -529,6 +588,12 @@ function videoPage(info, data) {
           <button class="btn" id="fsBtn" type="button" title="تكبير الشاشة (F)">${icon("expand")}<span>تكبير</span></button>
           <a class="btn ghost" id="dlBtn" target="_blank" rel="noopener" title="تحميل">${icon("download")}<span>تحميل</span></a>
         </div>
+      </div>
+      <div class="boost-row" id="boostRow">
+        <span class="boost-label">${icon("volume")}<span>تعزيز الصوت</span></span>
+        <input type="range" class="boost-range" min="100" max="400" step="10" value="100" aria-label="تعزيز الصوت">
+        <span class="boost-val">100%</span>
+        <button class="btn ghost mode-btn" id="modeBtn" type="button"></button>
       </div>
     </section>
 
@@ -613,7 +678,7 @@ function videoPage(info, data) {
 
       b.appendChild(th);
       b.appendChild(tx);
-      b.addEventListener("click", function () { play(i, true); });
+      b.addEventListener("click", function () { play(i, true, true); });
       list.appendChild(b);
       buttons.push(b);
       it.el = b; it.status = st;
@@ -627,13 +692,124 @@ function videoPage(info, data) {
       it.status.textContent = i === current ? "▶ يعرض الآن" : (w ? "✓ تمت المشاهدة" : "");
     }
 
-    function play(i, scroll) {
+    // ===== المشغّل: المحسّن (مع تعزيز الصوت) أو مشغل Drive =====
+    var video = document.getElementById("vplayer");
+    var player = document.getElementById("player");
+    var boostRow = document.getElementById("boostRow");
+    var modeBtn = document.getElementById("modeBtn");
+    var ranges = Array.prototype.slice.call(document.querySelectorAll(".boost-range"));
+    var vals = Array.prototype.slice.call(document.querySelectorAll(".boost-val"));
+    var forcedDrive = {};
+    var prefDrive = false;
+    try { prefDrive = localStorage.getItem("player_mode") === "drive"; } catch (e) {}
+    var loadTimer = null;
+    var mode = "native";
+
+    function setMode(m) {
+      mode = m;
+      player.classList.toggle("mode-native", m === "native");
+      boostRow.classList.toggle("disabled", m !== "native");
+      ranges.forEach(function (r) { r.disabled = m !== "native"; });
+      modeBtn.textContent = m === "native" ? "استخدم مشغل Drive" : "استخدم المشغل المحسّن";
+      modeBtn.title = m === "native" ? "إذا لم يعمل الفيديو جرّب مشغل Google Drive" : "المشغل المحسّن يدعم تعزيز الصوت";
+    }
+
+    function loadVideo(it, autoplay) {
+      clearTimeout(loadTimer);
+      loader.classList.remove("hidden");
+      if (!prefDrive && !forcedDrive[it.id]) {
+        setMode("native");
+        frame.src = "about:blank";
+        video.src = "/v/" + encodeURIComponent(it.id);
+        video.load();
+        if (autoplay) { ensureAudio(); var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); }
+        loadTimer = setTimeout(function () { if (video.readyState < 1) fallback(it); }, 20000);
+      } else {
+        setMode("drive");
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+        frame.src = "https://drive.google.com/file/d/" + encodeURIComponent(it.id) + "/preview";
+      }
+    }
+
+    function fallback(it) {
+      if (!it || items[current] !== it || forcedDrive[it.id] || mode !== "native") return;
+      forcedDrive[it.id] = 1;
+      showToast("تم التحويل لمشغل Drive — تعزيز الصوت غير متاح لهذا الفيديو");
+      loadVideo(it, false);
+    }
+
+    video.addEventListener("error", function () { if (video.getAttribute("src")) fallback(items[current]); });
+    video.addEventListener("loadedmetadata", function () {
+      clearTimeout(loadTimer);
+      if (video.videoWidth === 0 && video.videoHeight === 0) return fallback(items[current]); // صيغة غير مدعومة
+      loader.classList.add("hidden");
+    });
+    video.addEventListener("loadeddata", function () { loader.classList.add("hidden"); });
+    video.addEventListener("ended", function () { if (current < items.length - 1) play(current + 1, false, true); });
+
+    modeBtn.addEventListener("click", function () {
+      var it = items[current];
+      prefDrive = mode === "native";
+      if (!prefDrive) delete forcedDrive[it.id];
+      try { localStorage.setItem("player_mode", prefDrive ? "drive" : "native"); } catch (e) {}
+      loadVideo(it, !prefDrive);
+    });
+
+    // ===== تعزيز الصوت (Web Audio) =====
+    var boost = 1;
+    try { boost = Math.min(4, Math.max(1, parseFloat(localStorage.getItem("boost") || "1") || 1)); } catch (e) {}
+    var actx = null, gainNode = null;
+
+    function ensureAudio() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) {
+        try {
+          actx = new AC();
+          var src = actx.createMediaElementSource(video);
+          gainNode = actx.createGain();
+          var limiter = actx.createDynamicsCompressor(); // يقلل التشويش عند الرفع العالي
+          limiter.threshold.value = -3;
+          limiter.knee.value = 6;
+          limiter.ratio.value = 12;
+          limiter.attack.value = 0.003;
+          limiter.release.value = 0.25;
+          src.connect(gainNode);
+          gainNode.connect(limiter);
+          limiter.connect(actx.destination);
+          gainNode.gain.value = boost;
+        } catch (e) { actx = null; gainNode = null; return; }
+      }
+      if (actx.state === "suspended") actx.resume();
+    }
+
+    function applyBoost() {
+      var pct = Math.round(boost * 100);
+      ranges.forEach(function (r) { r.value = pct; });
+      vals.forEach(function (v) { v.textContent = pct + "%"; v.classList.toggle("hot", pct > 100); });
+      if (gainNode) gainNode.gain.setTargetAtTime(boost, actx.currentTime, 0.05);
+    }
+    function setBoost(pct) {
+      boost = Math.min(400, Math.max(100, pct)) / 100;
+      try { localStorage.setItem("boost", String(boost)); } catch (e) {}
+      ensureAudio();
+      applyBoost();
+    }
+    ranges.forEach(function (r) {
+      r.addEventListener("input", function () { setBoost(parseInt(r.value, 10)); });
+    });
+    video.addEventListener("play", ensureAudio);
+    document.addEventListener("click", function () { if (actx && actx.state === "suspended") actx.resume(); });
+    applyBoost();
+
+    function play(i, scroll, autoplay) {
       if (i < 0 || i >= items.length) return;
       var prev = current;
       current = i;
       var it = items[i];
-      loader.classList.remove("hidden");
-      frame.src = "https://drive.google.com/file/d/" + encodeURIComponent(it.id) + "/preview";
+      loadVideo(it, !!autoplay);
       vtitle.textContent = prettyName(it.name);
       vindex.textContent = "فيديو " + (i + 1) + " من " + items.length + (it.section ? " — " + it.section : "");
       dlBtn.href = "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(it.id);
@@ -654,10 +830,10 @@ function videoPage(info, data) {
       }
     }
 
-    frame.addEventListener("load", function () { loader.classList.add("hidden"); });
+    frame.addEventListener("load", function () { if (mode === "drive") loader.classList.add("hidden"); });
 
-    document.getElementById("prevBtn").addEventListener("click", function () { play(current - 1, true); });
-    document.getElementById("nextBtn").addEventListener("click", function () { play(current + 1, true); });
+    document.getElementById("prevBtn").addEventListener("click", function () { play(current - 1, true, true); });
+    document.getElementById("nextBtn").addEventListener("click", function () { play(current + 1, true, true); });
 
     search.addEventListener("input", function () {
       var q = search.value.trim().toLowerCase();
@@ -679,7 +855,6 @@ function videoPage(info, data) {
     });
 
     // ===== تكبير الشاشة =====
-    var player = document.getElementById("player");
     var fsBtn = document.getElementById("fsBtn");
     var ICON_EXPAND = ${JSON.stringify(icon("expand"))};
     var ICON_SHRINK = ${JSON.stringify(icon("shrink"))};
@@ -721,6 +896,7 @@ function videoPage(info, data) {
 
     fsBtn.addEventListener("click", toggleFs);
     document.getElementById("fsClose").addEventListener("click", exitFs);
+    video.addEventListener("dblclick", toggleFs);
     document.addEventListener("fullscreenchange", updateFsBtn);
     document.addEventListener("webkitfullscreenchange", updateFsBtn);
 
@@ -728,8 +904,11 @@ function videoPage(info, data) {
       if (e.target === search) return;
       if (e.key === "f" || e.key === "F" || e.key === "ب") { e.preventDefault(); toggleFs(); return; }
       if (e.key === "Escape" && player.classList.contains("pseudo-fs")) { pseudoFs(false); return; }
-      if (e.key === "ArrowLeft") play(current + 1, false);   // الاتجاه عربي: اليسار = التالي
-      if (e.key === "ArrowRight") play(current - 1, false);
+      if (e.target === video) return; // الأسهم داخل المشغل للتقديم والتأخير
+      if (e.key === "+" || e.key === "=") { setBoost(Math.round(boost * 100) + 10); showToast("تعزيز الصوت: " + Math.round(boost * 100) + "%"); return; }
+      if (e.key === "-" || e.key === "_") { setBoost(Math.round(boost * 100) - 10); showToast("تعزيز الصوت: " + Math.round(boost * 100) + "%"); return; }
+      if (e.key === "ArrowLeft") play(current + 1, false, true);   // الاتجاه عربي: اليسار = التالي
+      if (e.key === "ArrowRight") play(current - 1, false, true);
     });
 
     // البداية: الفيديو الموجود في الرابط أو أول فيديو
@@ -834,6 +1013,22 @@ code{background:var(--panel-2);padding:2px 6px;border-radius:6px;font-size:.9em;
   border:1px solid var(--border);box-shadow:0 20px 50px rgba(0,0,0,.35);scroll-margin-top:80px}
 .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .player .loader{background:#000}
+.player video{position:absolute;inset:0;width:100%;height:100%;background:#000;display:none}
+.player.mode-native video{display:block}
+.player.mode-native iframe{display:none}
+.boost-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px 14px;
+  background:var(--panel);border:1px solid var(--border);border-radius:12px}
+.boost-label{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.92rem}
+.boost-row input[type=range]{flex:1;min-width:140px;accent-color:var(--accent);cursor:pointer}
+.boost-val{min-width:52px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.boost-val.hot{color:#ffb547}
+.boost-row.disabled .boost-label,.boost-row.disabled input,.boost-row.disabled .boost-val{opacity:.35}
+.mode-btn{font-size:.8rem;padding:6px 10px}
+.fs-boost{display:none;position:absolute;top:12px;right:12px;z-index:3;align-items:center;gap:8px;padding:6px 12px;
+  border-radius:999px;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.25);opacity:.45;transition:opacity .2s}
+.fs-boost:hover,.fs-boost:focus-within{opacity:1}
+.fs-boost input{width:130px;accent-color:var(--accent)}
+.player.mode-native:fullscreen .fs-boost,.player.mode-native:-webkit-full-screen .fs-boost,.player.mode-native.pseudo-fs .fs-boost{display:flex}
 .player:fullscreen{aspect-ratio:auto;width:100%;height:100%;border:0;border-radius:0}
 .player:-webkit-full-screen{aspect-ratio:auto;width:100%;height:100%;border:0;border-radius:0}
 .player.pseudo-fs{position:fixed;inset:0;z-index:100;width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;border:0;border-radius:0}
@@ -877,6 +1072,7 @@ code{background:var(--panel-2);padding:2px 6px;border-radius:6px;font-size:.9em;
   .now-text{flex-basis:100%}
   .now-actions{width:100%}
   .now-actions .btn{flex:1;justify-content:center}
+  .boost-row{margin:0 14px 12px}
   .playlist{position:static;max-height:none;border-radius:0;border-left:0;border-right:0}
 }
 
