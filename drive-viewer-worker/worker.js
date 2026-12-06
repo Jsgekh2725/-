@@ -14,7 +14,7 @@
  */
 
 // ← ضع رابط ملف Google Drive هنا
-const DRIVE_LINK = "https://drive.google.com/file/d/PUT_FILE_ID_HERE/view?usp=sharing";
+const DRIVE_LINK = "https://drive.google.com/drive/mobile/folders/1_0JcQYu3Dn92ZZv085zUBFhXqy4OE-fU?usp=sharing";
 
 // اسم الموقع الذي يظهر أعلى الصفحة
 const SITE_NAME = "عارض الملفات";
