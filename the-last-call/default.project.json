@@ -1,0 +1,30 @@
+{
+  "name": "TheLastCall",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$ignoreUnknownInstances": true,
+      "Configuration": {
+        "$path": "src/ReplicatedStorage/Configuration"
+      },
+      "SharedModules": {
+        "$path": "src/ReplicatedStorage/SharedModules"
+      }
+    },
+    "ServerStorage": {
+      "$ignoreUnknownInstances": true,
+      "MapTools": {
+        "$path": "src/ServerStorage/MapTools"
+      }
+    },
+    "ServerScriptService": {
+      "$ignoreUnknownInstances": true,
+      "MapBootstrap": {
+        "$path": "src/ServerScriptService/MapBootstrap.server.lua"
+      },
+      "DevCommands": {
+        "$path": "src/ServerScriptService/DevCommands.server.lua"
+      }
+    }
+  }
+}
