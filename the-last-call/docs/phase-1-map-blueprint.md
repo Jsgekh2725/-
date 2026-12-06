@@ -270,7 +270,11 @@
 
 ## 11. التثبيت في Roblox Studio
 
-### الطريقة (أ): Rojo (موصى بها)
+### الطريقة الأسهل: ملف المكان الجاهز
+افتح `build/TheLastCall_Phase1.rbxlx` مباشرة في Roblox Studio (File › Open from File)، وستجد السكربتات السبعة في أماكنها. اضغط Play فتُبنى الخريطة. ولحفظ الخريطة داخل المكان: شغّل أمر `Build()` في Command Bar ثم احفظ.
+بعد أي تعديل على الكود أعد توليد الملف: `python3 tools/build_place.py`.
+
+### الطريقة (أ): Rojo
 ```bash
 cd the-last-call
 rojo serve          # ثم Connect من إضافة Rojo داخل Studio
