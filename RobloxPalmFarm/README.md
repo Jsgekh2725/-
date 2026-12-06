@@ -324,3 +324,15 @@ RemoteEvents جديدة (تُنشأ تلقائياً): `BuySeed`, `SellDates`, `
 - **الانتقال** (`PromptTeleportService` + `PromptTeleportConfig`): TlePro1 مدفوع 15,000 مرة واحدة (محفوظ في قسم `promptTeleports`)، TlePro2 مجاني.
 - **لوحة الأونر** (`OwnerConfig` + `OwnerPanelService` + `ServerStorage > OwnerPanelClient`): للـ UserId الخاص بـ poxacot فقط، RemoteFunction `OwnerRequest` مع تحقق في كل طلب، Rate Limit، تأكيد للأوامر الحساسة، سجل في DataStore `PalmFarmAdminLog_v1`.
 - **LiveSettings**: سرعة النمو ومضاعف الأموال ×2 (مزامنة عبر `ReplicatedStorage > PalmGameState`).
+
+## 12) التحديث السابع: احتمالات التطويرات + أسعار -5% + أماكن تمر العود + مهمة MhmtMj8
+
+- **التطويرات:** قولد 1% (×1.5)، رينبو 0.5% (×5)، عادي 98.5%. تُحدَّد عند إنشاء الحبة فقط وتُحفظ معها ومع الأداة.
+- **الأسعار (-5%):** الاصيل 11–16، النفود 32–53، الشماخة 158–210، الوادية 733–1310، التبر 3666–7856، العود 8978–14963 (ثم مضاعف التطوير، في السيرفر فقط).
+- **تمر العود:** فقط على البارتات 729، 798، 658، 727، 656، 654، 795، 722، 653، 650، 721، 718، 649، 716، 787، 647 (`PalmTypes.Oud.dateAttachParts`).
+- **مهمة MhmtMj8:**
+  - `FanMissionConfig` الإعدادات، و`FanNpc` الشخصيات (المظهر، المشهد، الملاحقة)، و`FanMissionService` منطق المهمة والحفظ (قسم `fanMission`).
+  - `FanMissionClient` داخل ScreenGui `MhmtMj8`، و`FanSceneClient` في StarterPlayerScripts (خوف MhmtMj8 والاختفاء التدريجي).
+  - المظهر: `ServerStorage > Mj8Fans > <اسم اللاعب>` إن وُجد، وإلا المظهر الحقيقي من Roblox.
+  - الإكمال: 7 ثوانٍ مشي فعلي يقيسها السيرفر، أو هزيمة الخمسة. المكافأة: بذرة "نخلة النفود" مرة واحدة بعد نص MhmtMjNs2.
+  - لوحة الأونر: حالة / إعادة تعيين / إكمال مهمة MhmtMj8.

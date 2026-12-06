@@ -34,6 +34,7 @@ local InventoryService = require(script.Parent.InventoryService)
 local ShopService = require(script.Parent.ShopService)
 local ShovelService = require(script.Parent.ShovelService)
 local SecretMissionService = require(script.Parent.SecretMissionService)
+local FanMissionService = require(script.Parent.FanMissionService)
 local SharedModules = ReplicatedStorage:WaitForChild("SharedModules")
 local RemoteNames = require(SharedModules:WaitForChild("RemoteNames"))
 local NumberFormat = require(SharedModules:WaitForChild("NumberFormat"))
@@ -265,7 +266,7 @@ end
 local Handlers = {}
 local ReadOnly = {
 	listPlayers = true, shopState = true, boostStatus = true, mutationStatus = true,
-	listPalms = true, missionStatus = true, viewLogs = true,
+	listPalms = true, missionStatus = true, viewLogs = true, fanMissionStatus = true,
 }
 
 -- إدارة اللاعبين ---------------------------------------------------
@@ -521,6 +522,42 @@ Handlers.missionGiveReward = function(_, p)
 	local ok = SecretMissionService.adminGiveReward(p.target, p.amount)
 	return ok, ok and ("تم إعطاء %d بذرة مكافأة"):format(p.amount) or "بذرة المكافأة غير موجودة في ServerStorage", nil,
 		playerLabel(p.target), ("مكافأة × %d"):format(p.amount)
+end
+
+-- مهمة MhmtMj8 ------------------------------------------------------
+local fanStatusNames = { none = "لم يقبلها", active = "نشطة", completed = "مكتملة (لم يستلم)", rewarded = "استلم المكافأة" }
+
+local function fanMissionText(player)
+	local status = FanMissionService.getStatus(player)
+	if not status then
+		return "بيانات المهمة غير محمّلة"
+	end
+	local function yes(v) return v and "نعم" or "لا" end
+	return table.concat({
+		("الحالة: %s"):format(fanStatusNames[status.status] or status.status),
+		("شاهد الواجهة: %s"):format(yes(status.seenGui)),
+		("قبل: %s  |  رفض: %s (%d مرة)"):format(yes(status.accepted), yes(status.declined), status.declineCount or 0),
+		("ثواني المشي: %.1f"):format(status.walkSeconds or 0),
+		("الشخصيات المهزومة: %d  |  الملاحقة الآن: %d"):format(status.defeatedCount or 0, status.activeFans or 0),
+		("مكتملة: %s  |  اختفت الشخصيات: %s"):format(yes(status.completed), yes(status.fansVanished)),
+		("ضغط للاستلام: %s  |  استلم البذرة: %s"):format(yes(status.rewardClaimed), yes(status.rewardGiven)),
+	}, "\n")
+end
+
+Handlers.fanMissionStatus = function(_, p)
+	return true, "مهمة MhmtMj8: " .. p.target.Name, fanMissionText(p.target)
+end
+
+Handlers.fanMissionReset = function(_, p)
+	local ok = FanMissionService.adminReset(p.target)
+	return ok, ok and "تمت إعادة تعيين مهمة MhmtMj8" or "تعذّرت إعادة التعيين", ok and fanMissionText(p.target) or nil,
+		playerLabel(p.target), "إعادة تعيين مهمة MhmtMj8"
+end
+
+Handlers.fanMissionComplete = function(_, p)
+	local ok = FanMissionService.adminComplete(p.target)
+	return ok, ok and "تم إكمال مهمة MhmtMj8 (يستلم البذرة من Mj8Pro)" or "بيانات اللاعب غير محمّلة",
+		ok and fanMissionText(p.target) or nil, playerLabel(p.target), "إكمال مهمة MhmtMj8"
 end
 
 -- الإدارة العامة ----------------------------------------------------

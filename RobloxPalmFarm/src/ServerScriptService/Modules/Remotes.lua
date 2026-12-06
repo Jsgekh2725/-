@@ -67,6 +67,7 @@ function Remotes.init()
 	ensureEvent(RemoteNames.Notify)
 	ensureEvent(RemoteNames.OpenGui)
 	ensureEvent(RemoteNames.BuyTeleport)
+	ensureEvent(RemoteNames.FanMissionRespond)
 	ensureFunction(RemoteNames.OwnerRequest)
 
 	return folder

@@ -20,6 +20,7 @@ RemoteNames.BuySeed         = "BuySeed"         -- طلب شراء بذرة (ي�
 RemoteNames.SellDates       = "SellDates"       -- طلب بيع التمر (يرسل "all" أو "held" فقط)
 RemoteNames.StartMission    = "StartMission"    -- طلب بدء المهمة السرية (بدون أي بيانات)
 RemoteNames.BuyTeleport     = "BuyTeleport"     -- طلب شراء ميزة انتقال (يرسل معرّف الانتقال فقط، والسيرفر يتحقق)
+RemoteNames.FanMissionRespond = "FanMissionRespond" -- قبول/رفض مهمة MhmtMj8 (يرسل "accept" أو "decline" فقط)
 RemoteNames.OwnerRequest    = "OwnerRequest"    -- RemoteFunction: أوامر لوحة الأونر (السيرفر يتحقق من UserId في كل طلب)
 
 -- أحداث يرسلها السيرفر إلى العميل
@@ -35,6 +36,15 @@ RemoteNames.GuiKinds = {
 	MissionStarted = "MissionStarted", -- بدأت المهمة بنجاح: إغلاق الواجهة وإظهار SecrNsQw
 	TeleportBuy    = "TeleportBuy",    -- فتح واجهة شراء الانتقال (JzrGui) مع معرّف الانتقال
 	TeleportBought = "TeleportBought", -- تم الشراء: إغلاق الواجهة تدريجياً
+	FanOffer       = "FanOffer",       -- فتح واجهة مهمة MhmtMj8 (MhmtMjFrame)
+	FanClose       = "FanClose",       -- إغلاق واجهة المهمة تدريجياً
+	FanReward      = "FanReward",      -- عرض نص المكافأة MhmtMjNs2 (البذرة تُعطى من السيرفر بعده)
+}
+
+-- الردود المسموحة في FanMissionRespond
+RemoteNames.FanResponses = {
+	Accept  = "accept",
+	Decline = "decline",
 }
 
 -- أنواع البيع المسموح بها في SellDates

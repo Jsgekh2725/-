@@ -122,8 +122,8 @@ OwnerConfig.Sections = {
 			} },
 			{ id = "mutationStatus", title = "حالة تطويرات التمر", params = {} },
 			{ id = "setMutationChances", title = "احتمالات قولد ورينبو (%)", params = {
-				{ name = "gold", type = "number", label = "قولد %", min = 0, max = 100, default = 15 },
-				{ name = "rainbow", type = "number", label = "رينبو %", min = 0, max = 100, default = 5 },
+				{ name = "gold", type = "number", label = "قولد %", min = 0, max = 100, default = 1 },
+				{ name = "rainbow", type = "number", label = "رينبو %", min = 0, max = 100, default = 0.5 },
 			} },
 			{ id = "setMutationsEnabled", title = "تشغيل / إيقاف التطويرات", params = {
 				{ name = "enabled", type = "bool", label = "مفعّلة", default = true },
@@ -146,6 +146,15 @@ OwnerConfig.Sections = {
 			{ id = "missionGiveReward", title = "إعطاء مكافأة المهمة", params = {
 				{ name = "target", type = "player", label = "اللاعب" },
 				{ name = "amount", type = "number", label = "عدد البذور", min = 1, max = 100, integer = true, default = 1 },
+			} },
+			{ id = "fanMissionStatus", title = "حالة مهمة MhmtMj8", params = {
+				{ name = "target", type = "player", label = "اللاعب" },
+			} },
+			{ id = "fanMissionReset", title = "إعادة تعيين مهمة MhmtMj8", sensitive = true, params = {
+				{ name = "target", type = "player", label = "اللاعب" },
+			} },
+			{ id = "fanMissionComplete", title = "إكمال مهمة MhmtMj8 (يستلم البذرة من الزر)", sensitive = true, params = {
+				{ name = "target", type = "player", label = "اللاعب" },
 			} },
 		},
 	},

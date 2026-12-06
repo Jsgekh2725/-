@@ -210,4 +210,37 @@ SharedConfig.TeleportGui = {
 	ClientCooldown = 1,
 }
 
+------------------------------------------------------------------
+-- التحديث السابع: مهمة MhmtMj8 (التصوير والملاحقة)
+------------------------------------------------------------------
+SharedConfig.FanMissionGui = {
+	ScreenGui   = "MhmtMj8",
+	Frame       = "MhmtMjFrame",
+	Accept      = "MhmtMjZr1",  -- قبول المهمة
+	Decline     = "MhmtMjZr2",  -- رفض المهمة
+	Text        = "MhmtMjNs1",  -- نص المهمة (حرفاً حرفاً)
+	RewardText  = "MhmtMjNs2",  -- نص المكافأة (داخل ScreenGui مباشرة)
+	PromptPart  = "Mj8Part",    -- للإغلاق التلقائي عند الابتعاد فقط
+	CharDelay     = 0.035,
+	ButtonDelay   = 0.12,
+	ButtonTime    = 0.3,
+	ButtonOffsetY = 12,
+	CloseTime     = 0.3,
+	ClientCooldown = 1,
+	-- نص المكافأة: السيرفر يعطي البذرة بعد (RewardTypeTime + RewardHold + RewardFade)
+	RewardTypeTime = 3,
+	RewardHold     = 7,
+	RewardFade     = 0.6,
+}
+
+-- المشهد (MhmtMj8 والشخصيات الخمس)
+SharedConfig.FanScene = {
+	MainModel      = "MhmtMj8",          -- الشخصية الخائفة في Workspace
+	RuntimeFolder  = "FanSceneRuntime",  -- ينشئه السيرفر في Workspace
+	SceneFolder    = "Scene",            -- الحلقة الثابتة حول MhmtMj8
+	OwnerAttribute = "OwnerUserId",      -- على شخصيات الملاحقة (صاحب المهمة)
+	StatusAttribute = "FanMission",      -- على اللاعب: none / active / completed / claimed
+	FearMaxDistance = 140,               -- أنميشن الخوف يعمل فقط إذا كانت الكاميرا قريبة
+}
+
 return SharedConfig
