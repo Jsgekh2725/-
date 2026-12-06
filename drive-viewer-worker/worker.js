@@ -412,6 +412,8 @@ const ICONS = {
   download: `<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/>`,
   external: `<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14L21 3"/>`,
   expand: `<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>`,
+  shrink: `<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>`,
+  close: `<path d="M18 6L6 18M6 6l12 12"/>`,
   play: `<polygon points="6 4 20 12 6 20 6 4"/>`,
   arrowR: `<path d="M5 12h14M13 6l6 6-6 6"/>`,
   arrowL: `<path d="M19 12H5M11 6l-6 6 6 6"/>`,
@@ -514,6 +516,7 @@ function videoPage(info, data) {
       <div class="player" id="player">
         <div class="loader" id="loader"><div class="spinner"></div><p>جاري تحميل الفيديو…</p></div>
         <iframe id="vframe" title="مشغل الفيديو" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+        <button class="fs-close" id="fsClose" type="button" title="تصغير الشاشة">${icon("close", 22)}</button>
       </div>
       <div class="now">
         <div class="now-text">
@@ -523,6 +526,7 @@ function videoPage(info, data) {
         <div class="now-actions">
           <button class="btn" id="prevBtn" type="button">${icon("arrowR")}<span>السابق</span></button>
           <button class="btn primary" id="nextBtn" type="button"><span>التالي</span>${icon("arrowL")}</button>
+          <button class="btn" id="fsBtn" type="button" title="تكبير الشاشة (F)">${icon("expand")}<span>تكبير</span></button>
           <a class="btn ghost" id="dlBtn" target="_blank" rel="noopener" title="تحميل">${icon("download")}<span>تحميل</span></a>
         </div>
       </div>
@@ -674,8 +678,56 @@ function videoPage(info, data) {
       }
     });
 
+    // ===== تكبير الشاشة =====
+    var player = document.getElementById("player");
+    var fsBtn = document.getElementById("fsBtn");
+    var ICON_EXPAND = ${JSON.stringify(icon("expand"))};
+    var ICON_SHRINK = ${JSON.stringify(icon("shrink"))};
+    var nativeFs = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+
+    function isFs() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement) || player.classList.contains("pseudo-fs");
+    }
+    function updateFsBtn() {
+      var on = isFs();
+      fsBtn.innerHTML = (on ? ICON_SHRINK : ICON_EXPAND) + "<span>" + (on ? "تصغير" : "تكبير") + "</span>";
+      fsBtn.title = on ? "تصغير الشاشة (Esc)" : "تكبير الشاشة (F)";
+    }
+    function enterFs() {
+      if (nativeFs) {
+        var req = player.requestFullscreen || player.webkitRequestFullscreen;
+        Promise.resolve(req.call(player)).then(function () {
+          // على الجوال: تدوير الشاشة بالعرض إن أمكن
+          if (screen.orientation && screen.orientation.lock && window.innerWidth < 900) {
+            screen.orientation.lock("landscape").catch(function () {});
+          }
+        }).catch(function () { pseudoFs(true); });
+      } else {
+        pseudoFs(true); // آيفون: تكبير داخل الصفحة
+      }
+    }
+    function exitFs() {
+      if (player.classList.contains("pseudo-fs")) return pseudoFs(false);
+      if (screen.orientation && screen.orientation.unlock) { try { screen.orientation.unlock(); } catch (e) {} }
+      var ex = document.exitFullscreen || document.webkitExitFullscreen;
+      if (ex) ex.call(document);
+    }
+    function pseudoFs(on) {
+      player.classList.toggle("pseudo-fs", on);
+      document.body.classList.toggle("no-scroll", on);
+      updateFsBtn();
+    }
+    function toggleFs() { isFs() ? exitFs() : enterFs(); }
+
+    fsBtn.addEventListener("click", toggleFs);
+    document.getElementById("fsClose").addEventListener("click", exitFs);
+    document.addEventListener("fullscreenchange", updateFsBtn);
+    document.addEventListener("webkitfullscreenchange", updateFsBtn);
+
     document.addEventListener("keydown", function (e) {
       if (e.target === search) return;
+      if (e.key === "f" || e.key === "F" || e.key === "ب") { e.preventDefault(); toggleFs(); return; }
+      if (e.key === "Escape" && player.classList.contains("pseudo-fs")) { pseudoFs(false); return; }
       if (e.key === "ArrowLeft") play(current + 1, false);   // الاتجاه عربي: اليسار = التالي
       if (e.key === "ArrowRight") play(current - 1, false);
     });
@@ -782,6 +834,14 @@ code{background:var(--panel-2);padding:2px 6px;border-radius:6px;font-size:.9em;
   border:1px solid var(--border);box-shadow:0 20px 50px rgba(0,0,0,.35);scroll-margin-top:80px}
 .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .player .loader{background:#000}
+.player:fullscreen{aspect-ratio:auto;width:100%;height:100%;border:0;border-radius:0}
+.player:-webkit-full-screen{aspect-ratio:auto;width:100%;height:100%;border:0;border-radius:0}
+.player.pseudo-fs{position:fixed;inset:0;z-index:100;width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;border:0;border-radius:0}
+.no-scroll{overflow:hidden}
+.fs-close{display:none;position:absolute;top:12px;left:12px;z-index:3;width:42px;height:42px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.6);color:#fff;cursor:pointer;place-items:center}
+.fs-close:hover{background:rgba(0,0,0,.85)}
+.player:fullscreen .fs-close,.player:-webkit-full-screen .fs-close,.player.pseudo-fs .fs-close{display:grid}
 .now{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px}
 .now-text{min-width:0;flex:1}
 .now h2{font-size:1.15rem;font-weight:700;word-break:break-word}
