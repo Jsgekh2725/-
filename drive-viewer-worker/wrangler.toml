@@ -1,0 +1,11 @@
+name = "drive-viewer"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# (اختياري) لتفعيل لوحة التحكم /admin:
+# 1) أنشئ KV:   npx wrangler kv namespace create DRIVE_KV
+# 2) ضع الـ id الناتج هنا وأزل علامة # من السطرين:
+# [[kv_namespaces]]
+# binding = "DRIVE_KV"
+# id = "ضع_المعرف_هنا"
+# 3) أضف كلمة المرور:   npx wrangler secret put ADMIN_PASSWORD
