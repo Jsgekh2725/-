@@ -11,8 +11,11 @@
  *
  * إذا كان الرابط لمجلد: يعرض الموقع كل الفيديوهات داخله كقائمة تشغيل
  * (مع المجلدات الفرعية) وتقدر تشغّل أي فيديو مباشرة.
- * المشغل المحسّن يدعم تعزيز الصوت حتى 400% (الفيديو يمر عبر الـ Worker)،
- * وإن لم يعمل فيديو معيّن يتحول تلقائياً لمشغل Google Drive.
+ * المشغل يدعم تعزيز الصوت حتى 400% (الفيديو يمر عبر الـ Worker)،
+ * والموقع لا يعرض أبداً صفحة تسجيل دخول Google للزوار.
+ *
+ * (اختياري) بدل Drive: ارفع الفيديوهات في GitHub Release وضع عنوانه في
+ * GITHUB_RELEASE — عندها يشغّلها الموقع بدون أي علاقة بـ Google.
  * (اختياري) لقراءة أدق للمجلد أضف متغيراً سرياً GOOGLE_API_KEY بمفتاح Drive API.
  *
  * مهم: يجب أن يكون الملف في Drive مشاركاً بخيار
@@ -24,6 +27,11 @@ const DRIVE_LINK = "https://drive.google.com/drive/mobile/folders/1_0JcQYu3Dn92Z
 
 // اسم الموقع الذي يظهر أعلى الصفحة
 const SITE_NAME = "عارض الملفات";
+
+// (اختياري) فيديوهات من GitHub Release بدل Drive، مثال:
+// "jsgekh2725/-/videos"  أو  "https://github.com/jsgekh2725/-/releases/tag/videos"
+// اتركه فارغاً لاستخدام رابط Drive بالأعلى.
+const GITHUB_RELEASE = "";
 
 // ============================================================
 
@@ -42,6 +50,8 @@ export default {
       if (path === "/favicon.ico") return new Response(null, { status: 204 });
       const vm = path.match(/^\/v\/([\w-]{10,})$/);
       if (vm) return handleVideoProxy(request, env, ctx, vm[1]);
+      const rm = path.match(/^\/r\/(.+)$/);
+      if (rm) return handleReleaseProxy(request, env, ctx, safeDecode(rm[1]));
       if (path === "/") return handleHome(env, ctx);
       return htmlResponse(page("غير موجود", messageBox("الصفحة غير موجودة", `<a class="btn" href="/">العودة للرئيسية</a>`)), 404);
     } catch (err) {
@@ -53,6 +63,18 @@ export default {
 /* ---------------- الصفحة الرئيسية ---------------- */
 
 async function handleHome(env, ctx) {
+  // فيديوهات من GitHub Release (بدون Google نهائياً)
+  const release = getReleaseConfig(env);
+  if (release) {
+    let data = null;
+    try { data = await getReleaseVideos(release, env, ctx); } catch { data = null; }
+    if (data && data.count) return htmlResponse(videoPage(data));
+    return htmlResponse(page(SITE_NAME, messageBox(
+      "لا توجد فيديوهات بعد",
+      `لم أجد فيديوهات في الإصدار <code>${escapeHtml(release.tag)}</code> على GitHub.<br>تأكد أن الإصدار منشور (Published) وأن الفيديوهات مرفوعة فيه.`
+    )));
+  }
+
   const link = await getCurrentLink(env);
   const info = parseDriveLink(link);
 
@@ -63,20 +85,39 @@ async function handleHome(env, ctx) {
     )));
   }
 
-  // مجلد: نجلب الفيديوهات ونعرضها كقائمة تشغيل
+  // مجلد: نجلب الفيديوهات ونعرضها كقائمة تشغيل — بدون أي إطار من Google
   if (info.kind === "folder") {
-    let data = null;
+    let data = null, reason = "";
     try {
       data = await getFolderVideos(info.id, env, ctx);
-    } catch {
-      data = null;
+    } catch (e) {
+      reason = String((e && e.message) || "");
     }
-    if (data && data.count) return htmlResponse(videoPage(info, data));
-    // إذا لم نستطع قراءة المجلد نعرضه بالطريقة العادية
+    if (data && data.count) return htmlResponse(videoPage(data));
+    return htmlResponse(page(SITE_NAME, folderProblemBox(info, data ? "empty" : reason)), 200);
   }
 
   const title = (await fetchTitle(info, ctx)) || info.label;
   return htmlResponse(viewerPage(info, title));
+}
+
+/** صفحة توضّح المشكلة بدل عرض صفحة تسجيل الدخول من Google */
+function folderProblemBox(info, reason) {
+  if (reason === "empty") {
+    return messageBox("لا توجد فيديوهات في المجلد", "المجلد مقروء لكن ما فيه فيديوهات. ارفع الفيديوهات داخله ثم حدّث الصفحة بعد 5 دقائق.");
+  }
+  const steps = `
+    <ol class="steps">
+      <li>افتح المجلد في Google Drive من حسابك.</li>
+      <li>اضغط <b>مشاركة</b> ← تحت "الوصول العام" اختر <b>أي شخص لديه الرابط</b>.</li>
+      <li>تأكد أن الصلاحية <b>عارض</b> واضغط <b>تم</b>.</li>
+      <li>انتظر دقيقة ثم حدّث هذه الصفحة.</li>
+    </ol>
+    <a class="btn ghost" href="${escapeHtml(info.open)}" target="_blank" rel="noopener">فتح المجلد في Google Drive</a>`;
+  if (reason === "not_public") {
+    return messageBox("المجلد غير مشارك للعامة", `Google يطلب تسجيل الدخول لأن المجلد خاص. لازم صاحب المجلد يفتح المشاركة:${steps}`);
+  }
+  return messageBox("تعذّر قراءة المجلد", `ما قدر الموقع يقرأ المجلد من Google Drive. غالباً السبب أن المجلد غير مشارك للعامة:${steps}`);
 }
 
 /* ---------------- قراءة محتويات المجلد ---------------- */
@@ -89,7 +130,7 @@ const MAX_DEPTH = 2;       // عمق المجلدات الفرعية
 /** يجلب كل الفيديوهات داخل المجلد (ومجلداته الفرعية) مع تخزين مؤقت 5 دقائق */
 async function getFolderVideos(folderId, env, ctx) {
   const cache = typeof caches !== "undefined" ? caches.default : null;
-  const cacheKey = new Request(`https://folder-cache.internal/v2/${folderId}`);
+  const cacheKey = new Request(`https://folder-cache.internal/v3/${folderId}`);
   if (cache) {
     const hit = await cache.match(cacheKey);
     if (hit) return hit.json();
@@ -121,12 +162,22 @@ async function getFolderVideos(folderId, env, ctx) {
       name: s.name,
       files: (anyVideo ? s.files.filter((f) => f.isVideo) : s.files)
         .sort((a, b) => collator.compare(a.name, b.name))
-        .map((f) => ({ id: f.id, name: f.name })),
+        .map((f) => ({
+          id: f.id,
+          name: f.name,
+          src: `/v/${f.id}`,
+          thumb: `https://drive.google.com/thumbnail?id=${f.id}&sz=w320`,
+          download: `/v/${f.id}?dl=1`,
+          open: `https://drive.google.com/file/d/${f.id}/view`,
+        })),
     }))
     .filter((s) => s.files.length);
 
   const data = {
+    key: folderId,
     title: root.title || "",
+    open: `https://drive.google.com/drive/folders/${folderId}`,
+    openLabel: "المجلد",
     sections: clean,
     count: clean.reduce((n, s) => n + s.files.length, 0),
   };
@@ -147,8 +198,13 @@ async function listFolder(folderId, env) {
     headers: { "User-Agent": UA, "Accept-Language": "ar,en;q=0.8" },
     redirect: "follow",
   });
+  const html = res.ok ? await res.text() : "";
+  // المجلد الخاص يحوّل إلى صفحة تسجيل الدخول
+  if (/accounts\.google\.com|ServiceLogin/i.test(res.url || "") ||
+      (!/flip-entries|flip-entry/.test(html) && /accounts\.google\.com|ServiceLogin/i.test(html))) {
+    throw new Error("not_public");
+  }
   if (!res.ok) throw new Error("folder fetch failed: " + res.status);
-  const html = await res.text();
 
   const t = html.match(/<title>([^<]*)<\/title>/i);
   const title = t ? decodeEntities(t[1]).replace(/\s*[-–]\s*Google\s+Drive.*$/i, "").trim() : "";
@@ -227,19 +283,45 @@ async function handleVideoProxy(request, env, ctx, id) {
   let file = null;
   try { file = await findAllowedFile(id, env, ctx); } catch { file = null; }
   if (!file) return new Response("Not found", { status: 404 });
+  return streamUpstream(
+    request,
+    `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t`,
+    file.name
+  );
+}
 
+async function handleReleaseProxy(request, env, ctx, name) {
+  if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405 });
+  const release = getReleaseConfig(env);
+  if (!release) return new Response("Not found", { status: 404 });
+  let file = null;
+  try {
+    const data = await getReleaseVideos(release, env, ctx);
+    for (const s of data.sections) for (const f of s.files) if (f.id === name) file = f;
+  } catch { file = null; }
+  if (!file) return new Response("Not found", { status: 404 });
+  return streamUpstream(request, file.url, file.id);
+}
+
+/** يمرّر الفيديو مع دعم التقديم (Range) ويحدد سبب الفشل بدون صفحات Google */
+async function streamUpstream(request, upstreamUrl, fileName) {
   const headers = new Headers({ "User-Agent": UA });
   const range = request.headers.get("Range");
   if (range) headers.set("Range", range);
 
-  const upstream = await fetch(
-    `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t`,
-    { method: request.method, headers, redirect: "follow" }
-  );
+  const upstream = await fetch(upstreamUrl, { method: request.method, headers, redirect: "follow" });
   const ct = upstream.headers.get("Content-Type") || "";
-  // صفحة HTML = تجاوز حد التحميل أو الملف غير مشارك
+
   if (!upstream.ok || ct.includes("text/html")) {
-    return new Response("Video unavailable", { status: 502 });
+    let reason = "unavailable";
+    const text = ct.includes("text/html") && request.method === "GET" ? await upstream.text() : "";
+    if (/accounts\.google\.com|ServiceLogin/i.test(upstream.url + text) || upstream.status === 401 || upstream.status === 403) reason = "not_public";
+    if (/quota|too many users|exceeded/i.test(text) || upstream.status === 429) reason = "quota";
+    if (upstream.status === 404) reason = "not_found";
+    return new Response("Video unavailable: " + reason, {
+      status: 502,
+      headers: { "X-Reason": reason, "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" },
+    });
   }
 
   const out = new Headers();
@@ -247,13 +329,132 @@ async function handleVideoProxy(request, env, ctx, id) {
     const v = upstream.headers.get(h);
     if (v) out.set(h, v);
   }
-  const ext = ((file.name || "").match(/\.([a-z0-9]+)$/i) || [])[1];
+  const ext = ((fileName || "").match(/\.([a-z0-9]+)$/i) || [])[1];
   out.set("Content-Type", (ext && VIDEO_MIME[ext.toLowerCase()]) || (ct.startsWith("video/") ? ct : "video/mp4"));
   out.set("Accept-Ranges", "bytes");
-  out.set("Content-Disposition", "inline");
+  const wantsDownload = new URL(request.url).searchParams.has("dl");
+  out.set("Content-Disposition", wantsDownload
+    ? `attachment; filename*=UTF-8''${encodeURIComponent(fileName || "video.mp4")}`
+    : "inline");
   out.set("Cache-Control", "private, max-age=3600");
   out.set("X-Content-Type-Options", "nosniff");
   return new Response(upstream.body, { status: upstream.status, headers: out });
+}
+
+/* ---------------- فيديوهات GitHub Release ---------------- */
+
+function getReleaseConfig(env) {
+  const raw = String((env && env.GITHUB_RELEASE) || GITHUB_RELEASE || "").trim();
+  if (!raw) return null;
+  const m = raw.match(/^(?:https?:\/\/github\.com\/)?([\w.-]+)\/([\w.-]+)\/(?:releases\/tag\/)?([^/\s?#]+)\/?$/);
+  return m ? { owner: m[1], repo: m[2], tag: safeDecode(m[3]) } : null;
+}
+
+/** قائمة فيديوهات الإصدار (مع تخزين مؤقت 10 دقائق ونسخة احتياطية أسبوع) */
+async function getReleaseVideos(rel, env, ctx) {
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const base = `https://release-cache.internal/v1/${rel.owner}/${rel.repo}/${encodeURIComponent(rel.tag)}`;
+  const freshKey = new Request(base), staleKey = new Request(base + "/stale");
+  if (cache) {
+    const hit = await cache.match(freshKey);
+    if (hit) return hit.json();
+  }
+
+  let rel_;
+  try {
+    rel_ = await fetchReleaseAssets(rel, env);
+  } catch (e) {
+    if (cache) {
+      const stale = await cache.match(staleKey);
+      if (stale) return stale.json();
+    }
+    throw e;
+  }
+
+  // أسماء الفيديوهات بالعربي من videos.json إن وُجد
+  let manifest = [];
+  const man = rel_.assets.find((a) => a.name.toLowerCase() === "videos.json");
+  if (man) {
+    try {
+      const r = await fetch(man.url, { headers: { "User-Agent": UA }, redirect: "follow" });
+      if (r.ok) manifest = await r.json();
+    } catch { manifest = []; }
+  }
+  const meta = {};
+  (Array.isArray(manifest) ? manifest : []).forEach((m, i) => { if (m && m.file) meta[m.file] = { ...m, order: i }; });
+
+  const collator = new Intl.Collator("ar", { numeric: true, sensitivity: "base" });
+  const videos = rel_.assets
+    .filter((a) => VIDEO_EXT.test(a.name))
+    .map((a) => {
+      const m = meta[a.name] || {};
+      return {
+        id: a.name,
+        name: m.title || a.label || a.name,
+        section: m.section || "",
+        order: m.order ?? Infinity,
+        url: a.url,
+      };
+    })
+    .sort((a, b) => (a.order - b.order) || collator.compare(a.id, b.id));
+
+  const sections = [];
+  for (const v of videos) {
+    let s = sections.find((x) => x.name === v.section);
+    if (!s) sections.push((s = { name: v.section, files: [] }));
+    const src = "/r/" + encodeURIComponent(v.id);
+    s.files.push({ id: v.id, name: v.name, url: v.url, src, thumb: "", download: src + "?dl=1", open: "" });
+  }
+
+  const data = {
+    key: `${rel.owner}/${rel.repo}/${rel.tag}`,
+    title: rel_.title || SITE_NAME,
+    open: "",
+    openLabel: "",
+    sections,
+    count: videos.length,
+  };
+
+  if (cache && ctx && data.count) {
+    const body = JSON.stringify(data);
+    ctx.waitUntil(Promise.all([
+      cache.put(freshKey, new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" } })),
+      cache.put(staleKey, new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=604800" } })),
+    ]));
+  }
+  return data;
+}
+
+async function fetchReleaseAssets(rel, env) {
+  const h = { "User-Agent": "drive-viewer-worker", Accept: "application/vnd.github+json" };
+  if (env && env.GITHUB_TOKEN) h.Authorization = "Bearer " + env.GITHUB_TOKEN;
+  const api = await fetch(`https://api.github.com/repos/${rel.owner}/${rel.repo}/releases/tags/${encodeURIComponent(rel.tag)}`, { headers: h });
+  if (api.ok) {
+    const j = await api.json();
+    return {
+      title: j.name || "",
+      assets: (j.assets || []).map((a) => ({ name: a.name, label: a.label || "", url: a.browser_download_url })),
+    };
+  }
+  // احتياط إذا تجاوزنا حد GitHub API: نقرأ صفحة الملفات العامة
+  const page_ = await fetch(`https://github.com/${rel.owner}/${rel.repo}/releases/expanded_assets/${encodeURIComponent(rel.tag)}`, {
+    headers: { "User-Agent": UA },
+  });
+  if (!page_.ok) throw new Error(`release not found (${api.status}/${page_.status})`);
+  const html = await page_.text();
+  const assets = [];
+  const re = /href="(\/[^"]+\/releases\/download\/[^"]+)"/g;
+  let m;
+  while ((m = re.exec(html))) {
+    const href = decodeEntities(m[1]);
+    const name = safeDecode(href.split("/").pop());
+    if (!assets.some((a) => a.name === name)) assets.push({ name, label: "", url: "https://github.com" + href });
+  }
+  return { title: "", assets };
+}
+
+function safeDecode(s) {
+  try { return decodeURIComponent(s); } catch { return s; }
 }
 
 /* ---------------- تحليل رابط Drive ---------------- */
@@ -471,6 +672,7 @@ const ICONS = {
   shrink: `<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>`,
   close: `<path d="M18 6L6 18M6 6l12 12"/>`,
   volume: `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>`,
+  alert: `<circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/>`,
   play: `<polygon points="6 4 20 12 6 20 6 4"/>`,
   arrowR: `<path d="M5 12h14M13 6l6 6-6 6"/>`,
   arrowL: `<path d="M19 12H5M11 6l-6 6 6 6"/>`,
@@ -547,10 +749,14 @@ function viewerPage(info, title) {
 
 /* ---------------- صفحة الفيديوهات ---------------- */
 
-function videoPage(info, data) {
+function videoPage(data) {
   const title = data.title || SITE_NAME;
   const safeTitle = escapeHtml(title);
-  const json = JSON.stringify({ folder: info.id, sections: data.sections })
+  const clientSections = data.sections.map((s) => ({
+    name: s.name,
+    files: s.files.map((f) => ({ id: f.id, name: f.name, src: f.src, thumb: f.thumb || "", download: f.download || "", open: f.open || "" })),
+  }));
+  const json = JSON.stringify({ key: data.key || "", sections: clientSections })
     .replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
   const body = `
@@ -564,16 +770,23 @@ function videoPage(info, data) {
     </div>
     <nav class="actions">
       <button class="btn ghost" id="shareBtn" type="button" title="نسخ رابط الفيديو الحالي">${icon("share")}<span>مشاركة</span></button>
-      <a class="btn ghost" href="${escapeHtml(info.open)}" target="_blank" rel="noopener" title="فتح المجلد في Google Drive">${icon("external")}<span>المجلد</span></a>
+      ${data.open ? `<a class="btn ghost" href="${escapeHtml(data.open)}" target="_blank" rel="noopener" title="فتح المصدر">${icon("external")}<span>${escapeHtml(data.openLabel || "المصدر")}</span></a>` : ""}
     </nav>
   </header>
 
   <div class="vlayout">
     <section class="player-col">
-      <div class="player mode-native" id="player">
+      <div class="player" id="player">
         <div class="loader" id="loader"><div class="spinner"></div><p>جاري تحميل الفيديو…</p></div>
         <video id="vplayer" controls playsinline preload="metadata" controlsList="nodownload nofullscreen"></video>
-        <iframe id="vframe" title="مشغل الفيديو" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+        <div class="perr" id="perr">
+          ${icon("alert", 36)}
+          <p id="perrMsg"></p>
+          <div class="perr-actions">
+            <button class="btn primary" id="perrRetry" type="button">إعادة المحاولة</button>
+            <a class="btn ghost" id="perrOpen" target="_blank" rel="noopener">فتح في Google Drive</a>
+          </div>
+        </div>
         <div class="fs-boost">${icon("volume")}<input type="range" class="boost-range" min="100" max="400" step="10" value="100" aria-label="تعزيز الصوت"><span class="boost-val">100%</span></div>
         <button class="fs-close" id="fsClose" type="button" title="تصغير الشاشة">${icon("close", 22)}</button>
       </div>
@@ -586,14 +799,13 @@ function videoPage(info, data) {
           <button class="btn" id="prevBtn" type="button">${icon("arrowR")}<span>السابق</span></button>
           <button class="btn primary" id="nextBtn" type="button"><span>التالي</span>${icon("arrowL")}</button>
           <button class="btn" id="fsBtn" type="button" title="تكبير الشاشة (F)">${icon("expand")}<span>تكبير</span></button>
-          <a class="btn ghost" id="dlBtn" target="_blank" rel="noopener" title="تحميل">${icon("download")}<span>تحميل</span></a>
+          <a class="btn ghost" id="dlBtn" title="تحميل">${icon("download")}<span>تحميل</span></a>
         </div>
       </div>
       <div class="boost-row" id="boostRow">
         <span class="boost-label">${icon("volume")}<span>تعزيز الصوت</span></span>
         <input type="range" class="boost-range" min="100" max="400" step="10" value="100" aria-label="تعزيز الصوت">
         <span class="boost-val">100%</span>
-        <button class="btn ghost mode-btn" id="modeBtn" type="button"></button>
       </div>
     </section>
 
@@ -612,10 +824,11 @@ function videoPage(info, data) {
     var DATA = ${json};
     var items = [];
     DATA.sections.forEach(function (s) {
-      s.files.forEach(function (f) { items.push({ id: f.id, name: f.name, section: s.name }); });
+      s.files.forEach(function (f) {
+        items.push({ id: f.id, name: f.name, section: s.name, src: f.src, thumb: f.thumb, download: f.download, open: f.open });
+      });
     });
 
-    var frame = document.getElementById("vframe");
     var loader = document.getElementById("loader");
     var list = document.getElementById("list");
     var vtitle = document.getElementById("vtitle");
@@ -623,11 +836,17 @@ function videoPage(info, data) {
     var dlBtn = document.getElementById("dlBtn");
     var search = document.getElementById("search");
     var toast = document.getElementById("toast");
-    var watchedKey = "watched_" + DATA.folder;
+    var video = document.getElementById("vplayer");
+    var player = document.getElementById("player");
+    var perr = document.getElementById("perr");
+    var perrMsg = document.getElementById("perrMsg");
+    var perrOpen = document.getElementById("perrOpen");
+    var watchedKey = "watched_" + DATA.key;
     var watched = {};
     try { watched = JSON.parse(localStorage.getItem(watchedKey) || "{}"); } catch (e) {}
     var current = -1;
     var buttons = [];
+    var loadTimer = null;
 
     function prettyName(n) { return n.replace(/\\.[a-z0-9]{2,5}$/i, ""); }
 
@@ -650,17 +869,18 @@ function videoPage(info, data) {
       var b = document.createElement("button");
       b.type = "button";
       b.className = "pl-item";
-      b.dataset.index = i;
 
       var th = document.createElement("div");
       th.className = "pl-thumb";
-      var img = document.createElement("img");
-      img.loading = "lazy";
-      img.alt = "";
-      img.referrerPolicy = "no-referrer";
-      img.src = "https://drive.google.com/thumbnail?id=" + encodeURIComponent(it.id) + "&sz=w320";
-      img.onerror = function () { img.remove(); };
-      th.appendChild(img);
+      if (it.thumb) {
+        var img = document.createElement("img");
+        img.loading = "lazy";
+        img.alt = "";
+        img.referrerPolicy = "no-referrer";
+        img.src = it.thumb;
+        img.onerror = function () { img.remove(); };
+        th.appendChild(img);
+      }
       var num = document.createElement("span");
       num.className = "pl-num";
       num.textContent = i + 1;
@@ -692,72 +912,61 @@ function videoPage(info, data) {
       it.status.textContent = i === current ? "▶ يعرض الآن" : (w ? "✓ تمت المشاهدة" : "");
     }
 
-    // ===== المشغّل: المحسّن (مع تعزيز الصوت) أو مشغل Drive =====
-    var video = document.getElementById("vplayer");
-    var player = document.getElementById("player");
-    var boostRow = document.getElementById("boostRow");
-    var modeBtn = document.getElementById("modeBtn");
-    var ranges = Array.prototype.slice.call(document.querySelectorAll(".boost-range"));
-    var vals = Array.prototype.slice.call(document.querySelectorAll(".boost-val"));
-    var forcedDrive = {};
-    var prefDrive = false;
-    try { prefDrive = localStorage.getItem("player_mode") === "drive"; } catch (e) {}
-    var loadTimer = null;
-    var mode = "native";
+    // ===== رسائل الخطأ (بدل صفحة تسجيل الدخول) =====
+    var MSG = {
+      not_public: "هذا الفيديو غير مشارك للعامة في Google Drive. صاحب المجلد لازم يختار «أي شخص لديه الرابط ← عارض».",
+      quota: "Google Drive أوقف تحميل هذا الفيديو مؤقتاً بسبب كثرة المشاهدات. جرّب بعد عدة ساعات.",
+      not_found: "الفيديو غير موجود — ربما حُذف أو تغيّر مكانه.",
+      unsupported: "صيغة هذا الفيديو لا يشغّلها المتصفح. الأفضل تحويله إلى MP4.",
+      network: "تعذّر تحميل الفيديو. تأكد من الاتصال واضغط «إعادة المحاولة».",
+    };
 
-    function setMode(m) {
-      mode = m;
-      player.classList.toggle("mode-native", m === "native");
-      boostRow.classList.toggle("disabled", m !== "native");
-      ranges.forEach(function (r) { r.disabled = m !== "native"; });
-      modeBtn.textContent = m === "native" ? "استخدم مشغل Drive" : "استخدم المشغل المحسّن";
-      modeBtn.title = m === "native" ? "إذا لم يعمل الفيديو جرّب مشغل Google Drive" : "المشغل المحسّن يدعم تعزيز الصوت";
+    function hideError() { perr.classList.remove("show"); }
+    function showError(key, it) {
+      clearTimeout(loadTimer);
+      loader.classList.add("hidden");
+      perrMsg.textContent = MSG[key] || MSG.network;
+      if (it && it.open) { perrOpen.href = it.open; perrOpen.style.display = ""; }
+      else perrOpen.style.display = "none";
+      perr.classList.add("show");
+    }
+    function diagnose(it, code) {
+      if (items[current] !== it) return;
+      fetch(it.src, { headers: { Range: "bytes=0-0" } }).then(function (r) {
+        if (items[current] !== it) return;
+        var reason = r.headers.get("X-Reason");
+        if (r.ok) reason = code === 2 ? "network" : "unsupported";
+        showError(reason || "network", it);
+      }).catch(function () { showError("network", it); });
     }
 
     function loadVideo(it, autoplay) {
       clearTimeout(loadTimer);
+      hideError();
       loader.classList.remove("hidden");
-      if (!prefDrive && !forcedDrive[it.id]) {
-        setMode("native");
-        frame.src = "about:blank";
-        video.src = "/v/" + encodeURIComponent(it.id);
-        video.load();
-        if (autoplay) { ensureAudio(); var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); }
-        loadTimer = setTimeout(function () { if (video.readyState < 1) fallback(it); }, 20000);
-      } else {
-        setMode("drive");
-        video.pause();
-        video.removeAttribute("src");
-        video.load();
-        frame.src = "https://drive.google.com/file/d/" + encodeURIComponent(it.id) + "/preview";
-      }
+      video.src = it.src;
+      video.load();
+      if (autoplay) { ensureAudio(); var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); }
+      loadTimer = setTimeout(function () { if (video.readyState < 1) diagnose(it, 0); }, 30000);
     }
 
-    function fallback(it) {
-      if (!it || items[current] !== it || forcedDrive[it.id] || mode !== "native") return;
-      forcedDrive[it.id] = 1;
-      showToast("تم التحويل لمشغل Drive — تعزيز الصوت غير متاح لهذا الفيديو");
-      loadVideo(it, false);
-    }
-
-    video.addEventListener("error", function () { if (video.getAttribute("src")) fallback(items[current]); });
+    video.addEventListener("error", function () {
+      if (!video.getAttribute("src")) return;
+      clearTimeout(loadTimer);
+      diagnose(items[current], video.error ? video.error.code : 0);
+    });
     video.addEventListener("loadedmetadata", function () {
       clearTimeout(loadTimer);
-      if (video.videoWidth === 0 && video.videoHeight === 0) return fallback(items[current]); // صيغة غير مدعومة
+      if (video.videoWidth === 0 && video.videoHeight === 0) return showError("unsupported", items[current]);
       loader.classList.add("hidden");
     });
     video.addEventListener("loadeddata", function () { loader.classList.add("hidden"); });
     video.addEventListener("ended", function () { if (current < items.length - 1) play(current + 1, false, true); });
-
-    modeBtn.addEventListener("click", function () {
-      var it = items[current];
-      prefDrive = mode === "native";
-      if (!prefDrive) delete forcedDrive[it.id];
-      try { localStorage.setItem("player_mode", prefDrive ? "drive" : "native"); } catch (e) {}
-      loadVideo(it, !prefDrive);
-    });
+    document.getElementById("perrRetry").addEventListener("click", function () { loadVideo(items[current], true); });
 
     // ===== تعزيز الصوت (Web Audio) =====
+    var ranges = Array.prototype.slice.call(document.querySelectorAll(".boost-range"));
+    var vals = Array.prototype.slice.call(document.querySelectorAll(".boost-val"));
     var boost = 1;
     try { boost = Math.min(4, Math.max(1, parseFloat(localStorage.getItem("boost") || "1") || 1)); } catch (e) {}
     var actx = null, gainNode = null;
@@ -812,7 +1021,7 @@ function videoPage(info, data) {
       loadVideo(it, !!autoplay);
       vtitle.textContent = prettyName(it.name);
       vindex.textContent = "فيديو " + (i + 1) + " من " + items.length + (it.section ? " — " + it.section : "");
-      dlBtn.href = "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(it.id);
+      if (it.download) { dlBtn.href = it.download; dlBtn.style.display = ""; } else dlBtn.style.display = "none";
       document.title = prettyName(it.name) + " | " + ${JSON.stringify(title).replace(/</g, "\\u003c")};
       buttons.forEach(function (b) { b.classList.remove("active"); });
       it.el.classList.add("active");
@@ -822,15 +1031,14 @@ function videoPage(info, data) {
       refreshStatus(i);
       document.getElementById("prevBtn").disabled = i === 0;
       document.getElementById("nextBtn").disabled = i === items.length - 1;
-      if (location.hash !== "#v=" + it.id) history.replaceState(null, "", "#v=" + it.id);
+      var h = "#v=" + encodeURIComponent(it.id);
+      if (location.hash !== h) history.replaceState(null, "", h);
       if (scroll) {
-        if (window.innerWidth <= 900) document.getElementById("player").scrollIntoView({ behavior: "smooth", block: "start" });
+        if (window.innerWidth <= 900) player.scrollIntoView({ behavior: "smooth", block: "start" });
       } else {
         it.el.scrollIntoView({ block: "nearest" });
       }
     }
-
-    frame.addEventListener("load", function () { if (mode === "drive") loader.classList.add("hidden"); });
 
     document.getElementById("prevBtn").addEventListener("click", function () { play(current - 1, true, true); });
     document.getElementById("nextBtn").addEventListener("click", function () { play(current + 1, true, true); });
@@ -913,9 +1121,10 @@ function videoPage(info, data) {
 
     // البداية: الفيديو الموجود في الرابط أو أول فيديو
     var start = 0;
-    var mh = location.hash.match(/v=([\\w-]+)/);
+    var mh = location.hash.match(/v=([^&]+)/);
     if (mh) {
-      for (var k = 0; k < items.length; k++) if (items[k].id === mh[1]) { start = k; break; }
+      var want = decodeURIComponent(mh[1]);
+      for (var k = 0; k < items.length; k++) if (items[k].id === want) { start = k; break; }
     }
     play(start, false);
   })();
@@ -924,7 +1133,7 @@ function videoPage(info, data) {
 }
 
 function messageBox(heading, text) {
-  return `<div class="card center"><h1>${heading}</h1><p class="muted">${text}</p></div>`;
+  return `<div class="card center"><h1>${heading}</h1><div class="muted">${text}</div></div>`;
 }
 
 function page(title, body, bodyClass = "plain-page") {
@@ -1013,22 +1222,25 @@ code{background:var(--panel-2);padding:2px 6px;border-radius:6px;font-size:.9em;
   border:1px solid var(--border);box-shadow:0 20px 50px rgba(0,0,0,.35);scroll-margin-top:80px}
 .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .player .loader{background:#000}
-.player video{position:absolute;inset:0;width:100%;height:100%;background:#000;display:none}
-.player.mode-native video{display:block}
-.player.mode-native iframe{display:none}
+.player video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+.perr{position:absolute;inset:0;z-index:2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  padding:24px;text-align:center;background:rgba(10,13,22,.94);color:var(--text)}
+.perr.show{display:flex}
+.perr svg{color:#ffb547}
+.perr p{max-width:520px;line-height:1.8}
+.perr-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.steps{text-align:right;margin:14px 0 18px;padding-right:22px;line-height:2}
 .boost-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px 14px;
   background:var(--panel);border:1px solid var(--border);border-radius:12px}
 .boost-label{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.92rem}
 .boost-row input[type=range]{flex:1;min-width:140px;accent-color:var(--accent);cursor:pointer}
 .boost-val{min-width:52px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .boost-val.hot{color:#ffb547}
-.boost-row.disabled .boost-label,.boost-row.disabled input,.boost-row.disabled .boost-val{opacity:.35}
-.mode-btn{font-size:.8rem;padding:6px 10px}
 .fs-boost{display:none;position:absolute;top:12px;right:12px;z-index:3;align-items:center;gap:8px;padding:6px 12px;
   border-radius:999px;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.25);opacity:.45;transition:opacity .2s}
 .fs-boost:hover,.fs-boost:focus-within{opacity:1}
 .fs-boost input{width:130px;accent-color:var(--accent)}
-.player.mode-native:fullscreen .fs-boost,.player.mode-native:-webkit-full-screen .fs-boost,.player.mode-native.pseudo-fs .fs-boost{display:flex}
+.player:fullscreen .fs-boost,.player:-webkit-full-screen .fs-boost,.player.pseudo-fs .fs-boost{display:flex}
 .player:fullscreen{aspect-ratio:auto;width:100%;height:100%;border:0;border-radius:0}
 .player:-webkit-full-screen{aspect-ratio:auto;width:100%;height:100%;border:0;border-radius:0}
 .player.pseudo-fs{position:fixed;inset:0;z-index:100;width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;border:0;border-radius:0}
