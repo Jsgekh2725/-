@@ -1,5 +1,5 @@
 --[[
-	FanMissionService  (ModuleScript)  ← جديد
+	FanMissionService  (ModuleScript)  ← معدّل (التحديث الثامن)
 	المكان: ServerScriptService > Modules > FanMissionService
 
 	مهمة MhmtMj8 (كل القرارات في السيرفر):
@@ -23,6 +23,10 @@
 		   بعد الإكمال تختفي الشخصيات المتبقية واحدة تلو الأخرى ولا تعود أبداً.
 		4) الموت: التقدّم محفوظ، الشخصيات تتوقف حتى يعود، ثم تكمل الملاحقة.
 		5) الخروج: الشخصيات تُحذف، وعند العودة تظهر الشخصيات المتبقية حوله وتكمل المهمة.
+		6) التحديث الثامن - جلسة لكل لاعب (closeSession): عند الاكتمال بالمشي أو القضاء على الخمسة
+		   أو إعادة التعيين أو الخروج تتوقف الملاحقة و Pathfinding، تُلغى كل الاتصالات والمهام،
+		   تختفي الشخصيات واحدة تلو الأخرى، وتُحذف كل مؤثراتها (Particles/Trails/Beams/Highlights/أضواء/أصوات).
+		   الفحص الدوري يضمن ظهور كل شخصية غير مهزومة، ويعيد أي شخصية حُذفت بالخطأ (بدون احتسابها).
 
 	البيانات المحفوظة (قسم "fanMission" داخل ملف بيانات اللاعب - نفس DataService):
 		{ seenGui, accepted, declined, declineCount, started, startedAt,
@@ -60,10 +64,9 @@ local respondLimiter = RateLimiter.new(FanMissionConfig.Cooldown)
 
 local states = {}      -- [userId] = الحالة المحفوظة
 local offers = {}      -- [userId] = os.clock() وقت فتح الواجهة (في الذاكرة فقط)
-local chasers = {}     -- [userId] = { [index] = { model, stop } }
+local sessions = {}    -- [userId] = جلسة الملاحقة (الشخصيات والاتصالات والمهام)
 local walkSamples = {} -- [userId] = { position, time }
 local rewarding = {}   -- [userId] = true أثناء عرض نص المكافأة
-local mainModel
 
 ------------------------------------------------------------------
 -- الحالة والحفظ
@@ -203,38 +206,125 @@ local function getRewardDef()
 	return PalmTypes.get(FanMissionConfig.RewardPalmType)
 end
 
-local function getMainModel()
-	if mainModel and mainModel.Parent and mainModel:IsDescendantOf(Workspace) then
-		return mainModel
-	end
-	mainModel = findInstance(FanMissionConfig.MainModelName, "Model")
-	return mainModel
-end
-
 ------------------------------------------------------------------
--- شخصيات الملاحقة (لكل لاعب نسخته الخاصة)
+-- جلسة الملاحقة لكل لاعب: كل اتصال وخيط وشخصية تنشئها المهمة تُسجَّل هنا،
+-- وتُنظَّف كلها مرة واحدة (اكتمال بالمشي / القضاء على الخمسة / إعادة تعيين / خروج).
 ------------------------------------------------------------------
 local onFanDefeated
+local spawnChaser
 
-local function getChaseFolder(userId)
-	return FanNpc.getSubFolder("Player_" .. userId)
+local function getChaseFolderName(userId)
+	return "Player_" .. userId
 end
 
-local function despawnChasers(userId)
-	local list = chasers[userId]
-	chasers[userId] = nil
-	if list then
-		for _, entry in pairs(list) do
-			entry.removing = true
-			if entry.stop then entry.stop() end
-			if entry.model and entry.model.Parent then
-				entry.model:Destroy()
-			end
+local function openSession(player)
+	local session = sessions[player.UserId]
+	if session and not session.closed then
+		return session
+	end
+	session = {
+		player = player,
+		closed = false,
+		fans = {},         -- [index] = { model, humanoid, stop, removing, lastPosition, lastMovedAt }
+		connections = {},
+		threads = {},
+		waiting = {},      -- [index] = true: ينتظر جاهزية قالب الشخصية
+		cooldown = {},     -- [index] = os.clock(): لا تعود قبل هذا الوقت
+		nextCheck = 0,
+	}
+	sessions[player.UserId] = session
+	return session
+end
+
+local function track(session, connection)
+	table.insert(session.connections, connection)
+	return connection
+end
+
+local function getFanPositions(session, exceptIndex)
+	local positions = {}
+	for index, entry in pairs(session.fans) do
+		local root = index ~= exceptIndex and entry.model and entry.model:FindFirstChild("HumanoidRootPart")
+		if root then
+			table.insert(positions, root.Position)
 		end
 	end
-	local folder = FanNpc.getRuntimeFolder():FindFirstChild("Player_" .. userId)
-	if folder then
-		folder:Destroy()
+	return positions
+end
+
+-- mode: "destroy" (خروج / إعادة تعيين) أو "vanish" (اكتمال: اختفاء تدريجي واحدة تلو الأخرى)
+local function closeSession(userId, mode, onFinished)
+	local session = sessions[userId]
+	if session then
+		sessions[userId] = nil
+	end
+	if not session or session.closed then
+		if not sessions[userId] then
+			FanNpc.purgeOwnedEffects(userId)
+		end
+		if onFinished then onFinished() end
+		return
+	end
+	session.closed = true
+
+	-- إلغاء كل الاتصالات والمهام المؤقتة
+	for _, connection in ipairs(session.connections) do
+		if connection.Connected then
+			connection:Disconnect()
+		end
+	end
+	table.clear(session.connections)
+	for _, thread in ipairs(session.threads) do
+		if coroutine.status(thread) == "suspended" then
+			pcall(task.cancel, thread)
+		end
+	end
+	table.clear(session.threads)
+
+	-- إيقاف الملاحقة و Pathfinding لكل شخصية
+	local order = {}
+	for index, entry in pairs(session.fans) do
+		entry.removing = true
+		if entry.stop then entry.stop() end
+		if entry.model then
+			table.insert(order, { index = index, model = entry.model })
+		end
+	end
+	table.clear(session.fans)
+	table.sort(order, function(a, b) return a.index < b.index end)
+
+	-- حذف كل ما يخص هذه الجلسة (الشخصيات + الجثث + مؤثرات المهمة)
+	local function finalCleanup()
+		for _, item in ipairs(order) do
+			FanNpc.destroyModel(item.model)
+		end
+		if not sessions[userId] then
+			local folder = FanNpc.getRuntimeFolder():FindFirstChild(getChaseFolderName(userId))
+			if folder then
+				for _, model in ipairs(folder:GetChildren()) do
+					FanNpc.destroyModel(model)
+				end
+				folder:Destroy()
+			end
+			FanNpc.purgeOwnedEffects(userId)
+		end
+	end
+
+	if mode == "vanish" then
+		task.spawn(function()
+			for i, item in ipairs(order) do
+				if i > 1 then
+					task.wait(FanMissionConfig.VanishGap)
+				end
+				FanNpc.vanish(item.model, FanMissionConfig.VanishTime)
+			end
+			task.wait(FanMissionConfig.VanishTime + 0.2)
+			finalCleanup()
+			if onFinished then onFinished() end
+		end)
+	else
+		finalCleanup()
+		if onFinished then onFinished() end
 	end
 end
 
@@ -248,8 +338,6 @@ local function getForeignAttacker(humanoid, ownerUserId)
 	return nil
 end
 
-local spawnChaser
-
 local function getTargetRoot(player)
 	return function()
 		if not player.Parent then return nil end
@@ -258,135 +346,143 @@ local function getTargetRoot(player)
 	end
 end
 
-spawnChaser = function(player, index, position, lookAt)
+local function canHaveFans(session, index)
+	local state = states[session.player.UserId]
+	return not session.closed and state ~= nil and state.accepted and not state.completed
+		and (index == nil or not isDefeated(state, index))
+end
+
+spawnChaser = function(session, index, spot)
+	local player = session.player
 	local userId = player.UserId
-	local list = chasers[userId]
-	if not list or list[index] then return end
+	if session.fans[index] or not canHaveFans(session, index) then return end
 
-	local entry = { removing = false }
-	list[index] = entry -- حجز المكان قبل الانتظار (منع نسختين لنفس الشخصية)
-
-	local model, humanoid = FanNpc.spawnChaser(index, position, lookAt, userId, getChaseFolder(userId))
-	if chasers[userId] ~= list or entry.removing then
-		if model then model:Destroy() end
+	-- القالب غير جاهز بعد: تظهر الشخصية لحظة جاهزيته (بدون توقيت ثابت)
+	if not FanNpc.getTemplate(index) then
+		if not session.waiting[index] then
+			session.waiting[index] = true
+			FanNpc.whenTemplateReady(index, function()
+				session.waiting[index] = nil
+				if not canHaveFans(session, index) or session.fans[index] then return end
+				local _, _, root = Util.getCharacterParts(player)
+				if root then
+					spawnChaser(session, index, FanNpc.getSpotAroundPlayer(index, root,
+						FanMissionConfig.ResumeSpawnRadius, getFanPositions(session)))
+				end
+			end)
+		end
 		return
 	end
-	if not model then
-		list[index] = nil
+	if not spot then return end
+
+	local entry = { removing = false, lastPosition = spot.Position, lastMovedAt = os.clock() }
+	session.fans[index] = entry
+	local ok, model, humanoid, tracks = pcall(FanNpc.spawnChaser, index, spot, userId,
+		FanNpc.getSubFolder(getChaseFolderName(userId)))
+	if not ok or not model then
+		session.fans[index] = nil
+		session.cooldown[index] = os.clock() + 2
+		if not ok then
+			warn(("[FanMissionService] تعذّر إظهار %s: %s"):format(FanMissionConfig.FanUsernames[index], tostring(model)))
+		end
 		return
 	end
 	entry.model = model
+	entry.humanoid = humanoid
 
 	-- حماية من ضرر لاعب آخر
 	local lastHealth = humanoid.Health
-	humanoid.HealthChanged:Connect(function(health)
+	track(session, humanoid.HealthChanged:Connect(function(health)
 		if health < lastHealth and health > 0 and getForeignAttacker(humanoid, userId) then
 			humanoid.Health = lastHealth
 			return
 		end
 		lastHealth = health
-	end)
+	end))
 
 	local handled = false
-	local function finish(byOwner)
-		if handled then return end
+	local function release()
 		handled = true
 		if entry.stop then entry.stop() end
-		if entry.removing or chasers[userId] ~= list then return end
-		list[index] = nil
-		if byOwner then
-			onFanDefeated(player, index, model)
+		if session.fans[index] == entry then
+			session.fans[index] = nil
+		end
+	end
+
+	track(session, humanoid.Died:Connect(function()
+		if handled or entry.removing or session.closed then return end
+		release()
+		if getForeignAttacker(humanoid, userId) then
+			-- لاعب آخر قتلها: لا تُحتسب، وتعود الشخصية بعد لحظة
+			FanNpc.destroyModel(model)
+			session.cooldown[index] = os.clock() + 1.5
 		else
-			-- لاعب آخر قتلها: لا تُحتسب، وتعود الشخصية
-			if model.Parent then model:Destroy() end
-			task.delay(1, function()
-				local _, _, root = Util.getCharacterParts(player)
-				local state = states[userId]
-				if root and chasers[userId] == list and state and state.accepted and not state.completed then
-					spawnChaser(player, index, root.Position + Vector3.new(math.random(-8, 8), 0, math.random(-8, 8)), root.Position)
-				end
-			end)
+			onFanDefeated(player, index, model)
 		end
-	end
+	end))
 
-	humanoid.Died:Connect(function()
-		finish(getForeignAttacker(humanoid, userId) == nil)
-	end)
-	-- سقوط خارج الخريطة أو حذف بأي طريقة أخرى = هزيمة
-	model.Destroying:Connect(function()
-		if not handled and not entry.removing and not entry.vanishing then
-			finish(true)
-		end
-	end)
+	-- حذف غير مقصود (ليس موتاً): لا يُحتسب، والفحص الدوري يعيد الشخصية
+	track(session, model.Destroying:Connect(function()
+		if handled or entry.removing or session.closed then return end
+		release()
+		session.cooldown[index] = os.clock() + 1
+	end))
 
-	entry.stop = FanNpc.startChase(model, index, getTargetRoot(player))
+	entry.stop = FanNpc.startChase(model, index, getTargetRoot(player), tracks)
 end
 
-local function spawnRemaining(player, aroundPlayer)
+-- يضمن وجود كل شخصية غير مهزومة (useRing: الظهور من أماكنها حول MhmtMj8 عند القبول)
+local function ensureFans(session, useRing)
+	if not canHaveFans(session) then return end
+	local player = session.player
 	local state = states[player.UserId]
-	if not state or not state.accepted or state.completed then return end
-	if not chasers[player.UserId] then
-		chasers[player.UserId] = {}
-	end
-
-	local ringPositions = FanNpc.getRingPositions(getMainModel())
 	local _, _, root = Util.getCharacterParts(player)
+	local now = os.clock()
 	for index = 1, FAN_COUNT do
-		if not isDefeated(state, index) and not chasers[player.UserId][index] then
-			local position, lookAt
-			if aroundPlayer and root then
-				local angle = math.rad((index - 1) * (360 / FAN_COUNT))
-				position = root.Position + Vector3.new(math.sin(angle), 0, math.cos(angle)) * FanMissionConfig.ResumeSpawnRadius
-				lookAt = root.Position
-			elseif ringPositions[index] then
-				position = ringPositions[index]
-				lookAt = root and root.Position or position + Vector3.new(0, 0, -1)
-			elseif root then
-				position = root.Position + Vector3.new(0, 0, FanMissionConfig.ResumeSpawnRadius)
-				lookAt = root.Position
+		if not isDefeated(state, index) and not session.fans[index] and not session.waiting[index]
+			and now >= (session.cooldown[index] or 0) then
+			local spot = useRing and FanNpc.getSceneSpot(index) or nil
+			if not spot and root then
+				spot = FanNpc.getSpotAroundPlayer(index, root, FanMissionConfig.ResumeSpawnRadius, getFanPositions(session))
 			end
-			if position then
-				task.spawn(spawnChaser, player, index, position, lookAt)
+			if spot or not FanNpc.getTemplate(index) then
+				spawnChaser(session, index, spot)
 			end
 		end
 	end
 end
 
--- اختفاء الشخصيات المتبقية واحدة تلو الأخرى
-local function vanishChasers(player, state)
-	local userId = player.UserId
-	local list = chasers[userId]
-	chasers[userId] = nil
-	local order = {}
-	if list then
-		for index, entry in pairs(list) do
-			entry.vanishing = true
-			if entry.stop then entry.stop() end
-			if entry.model then
-				table.insert(order, { index = index, model = entry.model })
+-- فحص الشخصيات: السقوط خارج الخريطة = هزيمة، والبعيدة جداً أو العالقة تنتقل قرب اللاعب
+local function watchFans(session, playerRoot)
+	local now = os.clock()
+	local voidY = Workspace.FallenPartsDestroyHeight + FanMissionConfig.VoidMargin
+	for index, entry in pairs(session.fans) do
+		local model, humanoid = entry.model, entry.humanoid
+		if model and model.Parent and humanoid and humanoid.Health > 0 then
+			local fanRoot = model:FindFirstChild("HumanoidRootPart")
+			if not fanRoot or fanRoot.Position.Y < voidY then
+				humanoid.Health = 0
+			elseif playerRoot then
+				if (fanRoot.Position - entry.lastPosition).Magnitude > 1 then
+					entry.lastPosition = fanRoot.Position
+					entry.lastMovedAt = now
+				end
+				local distance = (fanRoot.Position - playerRoot.Position).Magnitude
+				local stuck = now - entry.lastMovedAt > FanMissionConfig.StuckTime
+					and distance > FanMissionConfig.KeepDistance + 8
+				if distance > FanMissionConfig.RelocateDistance or stuck then
+					local spot = FanNpc.getSpotAroundPlayer(index, playerRoot, FanMissionConfig.ResumeSpawnRadius,
+						getFanPositions(session, index))
+					if spot then
+						model:PivotTo(spot)
+						fanRoot.AssemblyLinearVelocity = Vector3.zero
+						entry.lastPosition = spot.Position
+						entry.lastMovedAt = now
+					end
+				end
 			end
 		end
 	end
-	table.sort(order, function(a, b) return a.index < b.index end)
-
-	task.spawn(function()
-		for i, item in ipairs(order) do
-			if i > 1 then
-				task.wait(FanMissionConfig.VanishGap)
-			end
-			if item.model.Parent then
-				item.model:SetAttribute("VanishTime", FanMissionConfig.VanishTime)
-				FanNpc.vanish(item.model, FanMissionConfig.VanishTime)
-			end
-		end
-		task.wait(FanMissionConfig.VanishTime)
-		local folder = FanNpc.getRuntimeFolder():FindFirstChild("Player_" .. userId)
-		if folder then folder:Destroy() end
-		if states[userId] == state then
-			state.fansVanished = true
-			DataService.requestSave(player)
-		end
-	end)
 end
 
 ------------------------------------------------------------------
@@ -398,19 +494,22 @@ local function completeMission(player, state, reason)
 	state.completedAt = os.time()
 	walkSamples[player.UserId] = nil
 	publish(player)
-	vanishChasers(player, state)
 	DataService.requestSave(player)
+	-- إيقاف الملاحقة واختفاء الشخصيات واحدة تلو الأخرى مع تنظيف كل مؤثراتها
+	closeSession(player.UserId, "vanish", function()
+		if states[player.UserId] == state then
+			state.fansVanished = true
+			DataService.requestSave(player)
+		end
+	end)
 	local how = reason == "kills" and "هزمت الشخصيات الخمس" or "هربت من المعجبين"
 	Remotes.notify(player, ("%s! ارجع إلى %s واضغط الزر لاستلام مكافأتك"):format(how, FanMissionConfig.MainModelName))
 end
 
 onFanDefeated = function(player, index, model)
 	local state = states[player.UserId]
-	if model and model.Parent then
-		-- اختفاء خفيف للجثة
-		model:SetAttribute("VanishTime", FanMissionConfig.VanishTime)
-		FanNpc.vanish(model, FanMissionConfig.VanishTime + 1)
-	end
+	-- اختفاء خفيف للجثة مع إيقاف مؤثراتها
+	FanNpc.vanish(model, FanMissionConfig.VanishTime + 1)
 	if not state or state.completed or not state.accepted or isDefeated(state, index) then
 		return
 	end
@@ -425,13 +524,12 @@ onFanDefeated = function(player, index, model)
 end
 
 ------------------------------------------------------------------
--- قياس المشي الفعلي (السيرفر فقط)
+-- قياس المشي الفعلي (السيرفر فقط) + فحص الشخصيات
 ------------------------------------------------------------------
 local function sampleWalking(dt)
 	for userId, state in pairs(states) do
 		local player = Players:GetPlayerByUserId(userId)
-		local list = chasers[userId]
-		if player and state and state.accepted and not state.completed and DataService.isReady(player) then
+		if player and state.accepted and not state.completed and DataService.isReady(player) then
 			local _, humanoid, root = Util.getCharacterParts(player)
 			if not root then
 				walkSamples[userId] = nil -- ميت أو بدون شخصية: لا يُحسب شيء
@@ -460,18 +558,17 @@ local function sampleWalking(dt)
 					end
 				end
 				walkSamples[userId] = { root = root, position = root.Position, time = now }
+			end
 
-				-- إعادة ظهور بعيدة: تنتقل الشخصيات البعيدة جداً قرب اللاعب
-				if list and not state.completed and chasers[userId] == list then
-					for index, entry in pairs(list) do
-						local model = entry.model
-						local fanRoot = model and model.Parent and model:FindFirstChild("HumanoidRootPart")
-						if fanRoot and (fanRoot.Position - root.Position).Magnitude > FanMissionConfig.RelocateDistance then
-							local angle = math.rad((index - 1) * (360 / FAN_COUNT))
-							local position = root.Position + Vector3.new(math.sin(angle), 0, math.cos(angle)) * FanMissionConfig.ResumeSpawnRadius
-							model:PivotTo(CFrame.lookAt(position + Vector3.new(0, 1, 0), Vector3.new(root.Position.X, position.Y + 1, root.Position.Z)))
-						end
+			-- مرة كل ثانية: ضمان ظهور الشخصيات وفحصها (حتى بعد الموت أو العودة للعبة)
+			if not state.completed then
+				local session = openSession(player)
+				if os.clock() >= session.nextCheck then
+					session.nextCheck = os.clock() + 1
+					if root then
+						ensureFans(session, false)
 					end
+					watchFans(session, root)
 				end
 			end
 		end
@@ -555,9 +652,7 @@ local function onPrompt(player)
 	end
 
 	if state.accepted then
-		if not chasers[player.UserId] then
-			spawnRemaining(player, true)
-		end
+		ensureFans(openSession(player), false)
 		Remotes.notify(player, ("المهمة نشطة: امشِ %d ثوانٍ (%d/%d) أو اهزم الشخصيات (%d/%d)"):format(
 			FanMissionConfig.RequiredWalkSeconds, math.floor(state.walkSeconds), FanMissionConfig.RequiredWalkSeconds,
 			#state.defeated, FAN_COUNT))
@@ -621,7 +716,8 @@ local function onRespond(player, response)
 	DataService.requestSave(player)
 
 	Remotes.get(RemoteNames.OpenGui):FireClient(player, RemoteNames.GuiKinds.FanClose)
-	spawnRemaining(player, false)
+	-- الشخصيات تخرج من أماكنها حول MhmtMj8 وتبدأ الملاحقة
+	ensureFans(openSession(player), true)
 	Remotes.notify(player, ("المعجبون يلاحقونك! امشِ %d ثوانٍ أو اهزمهم"):format(FanMissionConfig.RequiredWalkSeconds))
 end
 
@@ -635,7 +731,8 @@ function FanMissionService.getStatus(player)
 	data.status = getStatus(state)
 	data.defeatedCount = #state.defeated
 	data.activeFans = 0
-	for _ in pairs(chasers[player.UserId] or {}) do
+	local session = sessions[player.UserId]
+	for _ in pairs(session and session.fans or {}) do
 		data.activeFans += 1
 	end
 	return data
@@ -646,7 +743,7 @@ function FanMissionService.adminReset(player)
 	rewarding[player.UserId] = nil
 	offers[player.UserId] = nil
 	walkSamples[player.UserId] = nil
-	despawnChasers(player.UserId)
+	closeSession(player.UserId, "destroy")
 	states[player.UserId] = defaultState()
 	publish(player)
 	DataService.requestSave(player)
@@ -691,26 +788,6 @@ local function findPrompt()
 	return false
 end
 
-local function buildSceneWhenReady()
-	task.spawn(function()
-		local model = getMainModel()
-		local waited = 0
-		while not model and waited < 60 do
-			task.wait(2)
-			waited += 2
-			model = getMainModel()
-		end
-		if not model then
-			warn(("[FanMissionService] الموديل %s غير موجود في Workspace (المشهد لن يظهر)"):format(FanMissionConfig.MainModelName))
-			return
-		end
-		local ok, err = pcall(FanNpc.buildScene, model)
-		if not ok then
-			warn("[FanMissionService] تعذّر بناء المشهد: " .. tostring(err))
-		end
-	end)
-end
-
 ------------------------------------------------------------------
 -- التهيئة
 ------------------------------------------------------------------
@@ -730,7 +807,7 @@ function FanMissionService.init()
 			rewarding[player.UserId] = nil
 			offers[player.UserId] = nil
 			walkSamples[player.UserId] = nil
-			despawnChasers(player.UserId)
+			closeSession(player.UserId, "destroy")
 			states[player.UserId] = nil
 		end,
 	})
@@ -748,15 +825,8 @@ function FanMissionService.init()
 			return
 		end
 		if state.accepted then
-			local waited = 0
-			while player.Parent and not Util.getCharacterParts(player) and waited < 20 do
-				task.wait(0.5)
-				waited += 0.5
-			end
-			if player.Parent and states[player.UserId] == state and not state.completed then
-				spawnRemaining(player, true)
-				Remotes.notify(player, "المعجبون ما زالوا يلاحقونك! أكمل المهمة")
-			end
+			-- الشخصيات المتبقية تظهر حوله تلقائياً من الفحص الدوري (sampleWalking) عند جاهزية شخصيته
+			Remotes.notify(player, "المعجبون ما زالوا يلاحقونك! أكمل المهمة")
 		end
 	end)
 
@@ -795,14 +865,15 @@ function FanMissionService.init()
 		end
 	end)
 
-	buildSceneWhenReady()
+	-- المشهد حول MhmtMj8 (ظهور مضمون + فحص دوري، كل شخصية مستقلة)
+	FanNpc.startScene()
 
 	Players.PlayerRemoving:Connect(function(player)
 		promptLimiter:clear(player)
 		respondLimiter:clear(player)
 		offers[player.UserId] = nil
 		walkSamples[player.UserId] = nil
-		despawnChasers(player.UserId)
+		closeSession(player.UserId, "destroy")
 	end)
 end
 
