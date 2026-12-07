@@ -816,6 +816,17 @@ svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:
 .switch input::after{content:"";position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s var(--ease);box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .switch input:checked{background:var(--accent)}
 .switch input:checked::after{transform:translateX(-14px)}
+.sugg-mode{display:inline-flex;align-items:center;gap:6px;margin-inline-start:auto}
+.mini-select{border:1px solid var(--border);background:var(--surface-2);border-radius:8px;padding:3px 8px;font-size:12px;outline:none;cursor:pointer}
+.mini-select:focus{border-color:var(--accent)}
+.src-tag{font-size:10px;padding:1px 6px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-family:var(--ui)}
+.fix-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--border);font-family:var(--ui);font-size:14px;white-space:normal}
+.fix-item:last-child{border-bottom:0}
+.fix-item .wrong{font-family:var(--pen);font-size:17px;color:var(--danger);text-decoration:line-through;text-decoration-thickness:1px}
+.fix-item .right{font-family:var(--pen);font-size:17px;color:var(--ok);font-weight:600}
+.fix-item .cnt{font-size:12px;color:var(--muted)}
+.fix-item .btn{margin-inline-start:auto}
+.fix-item.done{opacity:.5}
 
 /* ---------- الكيبورد ---------- */
 .keyboard{padding:10px;user-select:none;-webkit-user-select:none;touch-action:manipulation;animation:fadeUp .3s var(--ease)}
@@ -974,14 +985,18 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
 
         <div class="panel-view" data-panel="word">
           <h3>اقتراح الكلمات</h3>
-          <p class="hint">اكتب بعض الحروف لتحصل على كلمات محتملة، أو اكتب كلمة لتصحيحها. اضغط على أي كلمة لإضافتها إلى المحرر.</p>
+          <p class="hint">اكتب بعض الحروف فتظهر فوراً كلمات من القاموس المدمج (مجاناً وبدون ذكاء اصطناعي). ولمزيد من الاقتراحات أو لتصحيح كلمة نادرة استخدم الذكاء الاصطناعي. اضغط على أي كلمة لإضافتها إلى المحرر.</p>
           <div class="field">
             <input class="input big" id="wordInput" type="text" autocomplete="off" placeholder="مثال: استم" maxlength="40" dir="rtl">
           </div>
+          <div class="suggest-block" id="wordLocalBlock" hidden style="margin:0 0 14px">
+            <div class="label"><span>من القاموس <span class="src-tag">بدون AI</span></span></div>
+            <div class="chips" id="wordLocal"></div>
+          </div>
           <label class="switch" style="margin:0 0 12px"><input type="checkbox" id="wordContext" checked> استخدم سياق المحرر لاقتراحات أدق</label>
-          <button class="btn primary block" id="btnWord">اقترح كلمات</button>
+          <button class="btn primary block" id="btnWord">اقترح بالذكاء الاصطناعي</button>
           <div class="suggest-block" id="wordResults" hidden>
-            <div class="label"><span>الاقتراحات</span><button class="btn sm ghost" id="btnWordMore">اقتراحات أخرى</button></div>
+            <div class="label"><span>من الذكاء الاصطناعي</span><button class="btn sm ghost" id="btnWordMore">اقتراحات أخرى</button></div>
             <div class="chips" id="wordChips"></div>
           </div>
         </div>
@@ -1100,6 +1115,7 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
     <section class="main">
       <div class="card editor-card">
         <div class="tools" role="toolbar" aria-label="أدوات المساعد الذكي">
+          <button class="tool" id="btnQuickFix" title="يصحح الأخطاء الإملائية الشائعة فوراً من القاموس المدمج"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg>تصحيح سريع (بدون AI)</button>
           <button class="tool" data-tool="correct"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>تصحيح</button>
           <button class="tool" data-tool="rephrase"><svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>إعادة صياغة</button>
           <button class="tool" data-tool="reorder"><svg viewBox="0 0 24 24"><path d="M3 6h13M3 12h9M3 18h5M17 8V20M14 17l3 3 3-3"/></svg>تحسين الترتيب</button>
@@ -1153,7 +1169,13 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
           <span class="stat">الحروف: <b id="cChars">0</b></span>
           <span class="stat">بدون مسافات: <b id="cNoSpace">0</b></span>
           <span class="stat">الأسطر: <b id="cLines">0</b></span>
-          <label class="switch"><input type="checkbox" id="autoSuggest"> اقتراح الكلمة التالية تلقائياً</label>
+          <label class="sugg-mode">الاقتراح أثناء الكتابة:
+            <select class="mini-select" id="suggestMode">
+              <option value="local">القاموس (بدون AI)</option>
+              <option value="ai">القاموس + الذكاء الاصطناعي</option>
+              <option value="off">إيقاف</option>
+            </select>
+          </label>
         </div>
       </div>
 
@@ -1663,7 +1685,22 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
   $('#btnWord').addEventListener('click', function () { suggestWords(false); });
   $('#btnWordMore').addEventListener('click', function () { suggestWords(true); });
   $('#wordInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); suggestWords(false); } });
-  $('#wordInput').addEventListener('input', debounce(function () { if ($('#wordInput').value.trim().length >= 2) suggestWords(false); }, 700));
+  /* اقتراحات فورية من القاموس المحلي أثناء الكتابة (بدون طلبات للخادم) */
+  function renderLocalWords() {
+    var v = $('#wordInput').value.trim(), box = $('#wordLocal');
+    box.innerHTML = '';
+    if (!v) { $('#wordLocalBlock').hidden = true; return; }
+    var fix = localFixWord(v), words = localComplete(v, 10), i = 0;
+    if (fix) box.appendChild(el('button', { class: 'chip correction', title: 'تصحيح مقترح', onclick: function () { pickWord(fix); } }, [el('small', { text: 'هل تقصد:' }), fix]));
+    words.forEach(function (w) {
+      var c = el('button', { class: 'chip', onclick: function () { pickWord(w); } }, [w]);
+      c.style.animationDelay = (i++ * 25) + 'ms';
+      box.appendChild(c);
+    });
+    if (!fix && !words.length) box.appendChild(el('p', { class: 'empty-note', style: 'margin:0', text: 'لا توجد كلمات في القاموس تبدأ بهذه الحروف. جرّب الذكاء الاصطناعي.' }));
+    $('#wordLocalBlock').hidden = false;
+  }
+  $('#wordInput').addEventListener('input', renderLocalWords);
 
   /* ---- جملة ---- */
   var sentState = { shown: [], ctrl: null };
@@ -1894,7 +1931,7 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
   }
   function setToolsDisabled(on) { $$('.tool').forEach(function (b) { b.disabled = on; }); }
 
-  $$('.tool').forEach(function (btn) {
+  $$('.tool[data-tool]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var tool = btn.getAttribute('data-tool');
       var t = getTarget();
@@ -1962,45 +1999,232 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
     toast('استُبدلت «' + word + '» بـ «' + alt + '»' + (count > 1 ? ' (' + count + ' مرات)' : ''));
   }
 
+
+  /* ================= القاموس المحلي (بدون ذكاء اصطناعي) ================= */
+  /* أسماء وصفات تقبل «ال» — مرتبة تقريبياً حسب الشيوع */
+  var DICT_NOUNS = 'وقت يوم سنة شهر أسبوع ساعة دقيقة لحظة صباح مساء ليل ليلة نهار فجر ظهر عصر مغرب عشاء غروب شروق غد حياة عالم دنيا آخرة إنسان ناس رجل امرأة نساء طفل أطفال ولد أولاد بنت بنات شاب شباب فتاة أب أم أخ أخت ابن ابنة جد جدة عائلة أسرة أهل أقارب صديق أصدقاء صديقة جار جيران زميل زملاء معلم معلمة معلمون مدرس مدرسة أستاذ أستاذة طالب طالبة طلاب تلميذ تلاميذ مدير مديرة موظف موظفون عامل عمال طبيب طبيبة ممرض مهندس فلاح تاجر شرطي جندي كاتب شاعر قارئ مؤلف رئيس ملك أمير قائد شعب أمة مجتمع وطن بلد بلاد دولة مدينة قرية عاصمة شارع حي بيت منزل غرفة باب نافذة سقف جدار مطبخ حديقة جامعة فصل صف مكتبة مسجد كنيسة مستشفى سوق متجر مطعم مكتب مصنع ملعب نادي مطار محطة طريق جسر بحر بحار نهر جبل جبال وادي صحراء غابة شاطئ جزيرة سماء أرض شمس قمر نجم نجوم كوكب فضاء هواء ماء مياه نار تراب مطر أمطار ثلج ريح رياح سحاب سحابة طقس مناخ شتاء صيف ربيع خريف فصول شجرة أشجار زهرة زهور وردة ورود نبات نباتات ثمرة ثمار فاكهة فواكه خضار خضروات طعام غذاء شراب خبز حليب لحم سمك أرز تمر عسل قهوة شاي عصير حيوان حيوانات قطة كلب حصان جمل بقرة خروف طائر طيور عصفور حمامة أسد نمر فيل غزال سمكة نحلة نملة فراشة '
+    + 'علم علوم معرفة ثقافة تعليم تعلم دراسة درس دروس امتحان امتحانات اختبار واجب واجبات سؤال أسئلة جواب إجابة كتاب كتب كتابة قراءة قصة قصص رواية شعر قصيدة مقال مقالة رسالة رسائل كلمة كلمات جملة جمل لغة لغات حرف حروف صفحة فقرة موضوع موضوعات عنوان فكرة أفكار رأي آراء معنى قيمة قيم أخلاق خلق صدق أمانة إخلاص وفاء كذب عدل عدالة ظلم حرية سلام حرب أمن أمان خير شر حق حقوق مسؤولية احترام تعاون تسامح صبر شجاعة كرم تواضع حب محبة صداقة سعادة فرح حزن خوف أمل ألم غضب رحمة نعمة نعم بركة نجاح فشل هدف أهداف حلم أحلام طموح مستقبل ماضي حاضر تاريخ تراث حضارة فن فنون رياضة صحة مرض أمراض دواء علاج جسم جسد قلب عقل روح نفس يد عين رأس وجه لسان صوت كلام حديث قول عمل أعمال مهنة وظيفة شركة مال أموال اقتصاد تجارة صناعة زراعة تقنية تكنولوجيا حاسوب هاتف إنترنت شبكة برنامج برامج تطبيق موقع جهاز أجهزة آلة سيارة قطار طائرة سفينة حافلة رحلة سفر سياحة زيارة طبيعة بيئة تلوث نظافة مشكلة مشكلات حل حلول سبب أسباب نتيجة نتائج فائدة فوائد أهمية دور أثر تأثير تطور تقدم تغيير خطوة خطوات طريقة طرق وسيلة وسائل أداة أدوات نظام قانون قرار اختيار فرصة فرص تجربة تجارب خبرة مهارة مهارات قدرة جهد جهود طاقة قوة ضعف حجم شكل لون ألوان صورة صور رسم موسيقى لعبة ألعاب هدية هدايا حفلة عيد أعياد مناسبة احتفال شكر تهنئة اعتذار طلب شكوى إجازة موعد اجتماع مشروع مشاريع خطة تقرير بحث بحوث نشاط أنشطة مسابقة جائزة فوز فريق مباراة كرة لاعب لاعبون إسلام دين صلاة صوم صيام زكاة حج قرآن رمضان إيمان عبادة دعاء جنة رسول نبي '
+    + 'جميل جميلة كبير كبيرة صغير صغيرة جديد جديدة قديم قديمة طويل طويلة قصير قصيرة سريع سريعة بطيء قوي قوية ضعيف سهل سهلة صعب صعبة مهم مهمة مفيد مفيدة واضح واضحة كثير كثيرة قليل قليلة أول أولى آخر أخير أخيرة ثاني ثانية ثالث عظيم عظيمة رائع رائعة ممتاز ممتازة جيد جيدة سيء حسن حسنة أفضل أكبر أصغر أكثر أقل أحسن أجمل أهم عزيز عزيزة كريم كريمة سعيد سعيدة حزين صادق أمين ذكي ذكية مجتهد مجتهدة نشيط كسول هادئ هادئة نظيف نظيفة واسع ضيق عالي مرتفع منخفض قريب بعيد حار بارد دافئ غني فقير حديث حديثة عربي عربية إسلامي إسلامية عالمي وطني وطنية اجتماعي علمي علمية تعليمي يومي يومية حقيقي طبيعي ضروري ضرورية خاص خاصة عام عامة كامل كاملة مختلف مختلفة مشترك محترم محترمة فاضل فاضلة ماضي مقبل قادم حالي رئيسي أساسي إيجابي سلبي';
+
+  /* أفعال وحروف وضمائر وظروف وكلمات لا تقبل «ال» */
+  var DICT_OTHERS = 'في من إلى على عن مع أو ثم بل لكن حتى إذا إن أن لأن كي لكي لم لن لا ما ماذا لماذا كيف متى أين هل كم أي قد لقد سوف كان كانت كانوا يكون تكون ليس ليست هذا هذه هذان هاتان ذلك تلك هؤلاء أولئك هنا هناك هنالك هو هي هم هن هما أنا نحن أنت أنتم أنتن أنتما الذي التي الذين اللذان اللتان اللواتي اللاتي الله اللهم الآن كل بعض جميع غير بين عند عندما حين حينما بعد قبل فوق تحت أمام خلف وراء حول دون منذ خلال ضد نحو لدى لدي لديه لديها لديهم لدينا عليه عليها عليهم علينا عليك منه منها منهم منا إليه إليها إليهم إلينا إليك له لها لهم لنا لي لك به بها بهم بنا فيه فيها فيهم معه معها معهم معنا معك عنه عنها عنهم عنا كذلك أيضاً جداً دائماً أحياناً غالباً فقط ربما أبداً مثل كما بينما أما إما إلا سوى نعم كلا بلى عسى لعل ليت إنما كأن أيها أيتها يا أهلاً مرحباً شكراً عفواً وداعاً معاً تماماً حقاً فعلاً أخيراً أولاً ثانياً ثالثاً رابعاً ختاماً وأخيراً بالإضافة بالتالي لذلك لذا إذن هكذا مثلاً خاصة خصوصاً عادة سريعاً قليلاً كثيراً مباشرة فوراً يجب ينبغي يمكن يمكننا يمكنك '
+    + 'قال يقول أقول نقول قالت أصبح يصبح صار يصير ظل يظل جاء يجيء أتى يأتي ذهب يذهب أذهب نذهب ذهبت رجع يرجع عاد يعود خرج يخرج دخل يدخل كتب يكتب أكتب نكتب كتبت قرأ يقرأ أقرأ نقرأ قرأت درس يدرس أدرس ندرس تعلم يتعلم أتعلم نتعلم عرف يعرف أعرف نعرف فهم يفهم أفهم نفهم رأى يرى أرى نرى رأيت شاهد يشاهد سمع يسمع أسمع سمعت نظر ينظر فكر يفكر أفكر شعر يشعر أشعر أحب يحب نحب تحب أحببت أراد يريد أريد نريد استطاع يستطيع أستطيع نستطيع حاول يحاول أحاول نحاول عمل يعمل أعمل نعمل فعل يفعل أفعل نفعل صنع يصنع جعل يجعل أخذ يأخذ أعطى يعطي وجد يجد أجد نجد وضع يضع بدأ يبدأ أبدأ نبدأ انتهى ينتهي أكمل يكمل استمر يستمر توقف يتوقف لعب يلعب ألعب أكل يأكل شرب يشرب نام ينام استيقظ يستيقظ جلس يجلس قام يقوم وقف يقف مشى يمشي ركض يركض سافر يسافر زار يزور سكن يسكن عاش يعيش نعيش مات يموت ولد يولد كبر يكبر ساعد يساعد نساعد شارك يشارك تحدث يتحدث تكلم يتكلم سأل يسأل أجاب يجيب طلب يطلب قدم يقدم شكر يشكر أشكر نشكر اعتذر يعتذر أعتذر فرح يفرح حزن يحزن ضحك يضحك بكى يبكي خاف يخاف نجح ينجح فاز يفوز خسر يخسر اجتهد يجتهد حافظ يحافظ نحافظ احترم يحترم اهتم يهتم اختار يختار قرر يقرر انتظر ينتظر وصل يصل ترك يترك فتح يفتح أغلق يغلق حمل يحمل رسم يرسم اشترى يشتري باع يبيع دفع يدفع حصل يحصل احتاج يحتاج سعى يسعى نسعى ساهم يساهم أسهم يسهم أدى يؤدي أثر يؤثر تطور يتطور تغير يتغير ظهر يظهر بدا يبدو أعتقد يعتقد أظن يظن تمنى يتمنى أتمنى أرجو يرجو أود يود أهنئ أطلب أتقدم يتقدم استخدم يستخدم أصبحت أصبحنا كنت كنا';
+
+  /* كلمات تأتي غالباً بعد كلمة معيّنة (مفتاح من كلمة أو كلمتين) */
+  var DICT_NEXT = {
+    'بسم': ['الله'], 'بسم الله': ['الرحمن'], 'الرحمن': ['الرحيم'], 'الحمد': ['لله'], 'الحمد لله': ['رب', 'على', 'الذي'], 'رب': ['العالمين'],
+    'الله': ['تعالى', 'عز', 'سبحانه', 'أكبر', 'عليه', 'الرحمن'], 'عز': ['وجل'], 'صلى': ['الله'], 'صلى الله': ['عليه'], 'عليه': ['وسلم', 'السلام', 'أن'],
+    'إن': ['شاء', 'الله', 'العلم', 'القراءة', 'الوقت'], 'إن شاء': ['الله'], 'ما': ['شاء', 'زال', 'أجمل', 'هو', 'هي'], 'ما شاء': ['الله'],
+    'السلام': ['عليكم'], 'عليكم': ['ورحمة'], 'ورحمة': ['الله'], 'ورحمة الله': ['وبركاته'], 'وعليكم': ['السلام'],
+    'تحية': ['طيبة', 'وبعد'], 'طيبة': ['وبعد'], 'أما': ['بعد'], 'أما بعد': ['فإن'], 'جزاكم': ['الله'], 'جزاكم الله': ['خيراً'],
+    'صباح': ['الخير'], 'مساء': ['الخير'], 'كل': ['عام', 'يوم', 'شيء', 'من'], 'كل عام': ['وأنتم', 'وأنت'], 'وأنتم': ['بخير'], 'وأنت': ['بخير'],
+    'في': ['هذا', 'الوقت', 'الحقيقة', 'النهاية', 'البداية', 'المدرسة', 'حياتنا'], 'من': ['أجل', 'خلال', 'الضروري', 'المهم', 'المعروف', 'ناحية'],
+    'على': ['الرغم', 'سبيل', 'الإطلاق', 'الأقل', 'الإنسان'], 'على سبيل': ['المثال'], 'الرغم': ['من'], 'على الرغم': ['من'],
+    'بالإضافة': ['إلى'], 'إضافة': ['إلى'], 'نظراً': ['لأن'], 'بناء': ['على'], 'بالنسبة': ['إلى', 'لي'],
+    'لا': ['شك', 'بد', 'يمكن', 'سيما', 'يخفى'], 'لا شك': ['أن', 'فيه'], 'لا بد': ['من', 'أن'], 'لا يخفى': ['على'], 'لا سيما': ['في'],
+    'مما': ['لا', 'يدل', 'يؤدي'], 'مما لا': ['شك'], 'يجب': ['علينا', 'أن', 'على'], 'يجب علينا': ['أن'], 'ينبغي': ['علينا', 'أن'], 'يمكن': ['أن', 'القول'],
+    'وفي': ['الختام', 'النهاية', 'الحقيقة'], 'وفي الختام': ['أقول', 'نسأل'], 'في الختام': ['أقول', 'نسأل'], 'نسأل': ['الله'], 'أسأل': ['الله'],
+    'هذا': ['الموضوع', 'اليوم', 'العام', 'الأمر'], 'هذه': ['الأيام', 'المرة', 'القصة'], 'منذ': ['زمن', 'الصغر', 'القدم'],
+    'كان': ['يا', 'هناك'], 'كان يا': ['ما'], 'كان يا ما': ['كان'], 'في قديم': ['الزمان'], 'قديم': ['الزمان'],
+    'شكراً': ['لك', 'لكم', 'جزيلاً'], 'مع': ['خالص', 'تحياتي', 'أطيب'], 'مع خالص': ['التحية', 'الشكر'], 'وتفضلوا': ['بقبول'], 'بقبول': ['فائق'], 'فائق': ['الاحترام'],
+    'أتقدم': ['بخالص', 'إليكم'], 'بخالص': ['الشكر', 'التهاني'], 'أرجو': ['من', 'أن', 'التكرم'], 'التكرم': ['بالموافقة'], 'أود': ['أن'],
+    'الوطن': ['العربي'], 'العالم': ['العربي'], 'الوطن العربي': ['الكبير'], 'اللغة': ['العربية'], 'المملكة': ['العربية'],
+    'يوم': ['من', 'الجمعة', 'الأحد'], 'ذات': ['يوم', 'مرة'], 'شيئاً': ['فشيئاً'], 'يوماً': ['بعد'], 'يوماً بعد': ['يوم'], 'أكثر': ['من'], 'أقل': ['من'],
+    'وسائل': ['التواصل'], 'التواصل': ['الاجتماعي'], 'حب': ['الوطن'], 'طلب': ['العلم'], 'أهمية': ['القراءة', 'الوقت'], 'الوقت': ['كالسيف'],
+    'العقل': ['السليم'], 'السليم': ['في'], 'في الجسم': ['السليم'], 'الجسم': ['السليم'], 'الأم': ['مدرسة'], 'ومن': ['ثم', 'هنا', 'أهم'], 'ومن ثم': ['فإن'],
+    'سبحان': ['الله'], 'لا إله': ['إلا'], 'إلا': ['الله', 'أن'], 'الصلاة': ['والسلام'], 'والسلام': ['على'], 'بإذن': ['الله']
+  };
+
+  /* أخطاء إملائية شائعة: خطأ → صواب */
+  var DICT_FIX = {
+    'لاكن': 'لكن', 'لاكنه': 'لكنه', 'هاذا': 'هذا', 'هاذه': 'هذه', 'هاذي': 'هذه', 'ذالك': 'ذلك', 'هاكذا': 'هكذا', 'هاؤلاء': 'هؤلاء', 'هئولاء': 'هؤلاء',
+    'مسؤل': 'مسؤول', 'مسئول': 'مسؤول', 'مسؤلية': 'مسؤولية', 'مسئولية': 'مسؤولية', 'شيئ': 'شيء', 'شئ': 'شيء', 'سئال': 'سؤال', 'رؤيه': 'رؤية',
+    'تفائل': 'تفاؤل', 'قرائة': 'قراءة', 'قراءه': 'قراءة', 'إقرأ': 'اقرأ', 'اللة': 'الله',
+    'إنتهى': 'انتهى', 'إنتهاء': 'انتهاء', 'إنتظر': 'انتظر', 'إنتباه': 'انتباه', 'إستطاع': 'استطاع', 'إستخدام': 'استخدام', 'إستخدم': 'استخدم', 'إستمر': 'استمر',
+    'إستقبال': 'استقبال', 'إجتماع': 'اجتماع', 'إجتهاد': 'اجتهاد', 'إختبار': 'اختبار', 'إختيار': 'اختيار', 'إمتحان': 'امتحان', 'إبتدائي': 'ابتدائي',
+    'إحترام': 'احترام', 'إهتمام': 'اهتمام', 'إقتصاد': 'اقتصاد', 'إبن': 'ابن', 'إسم': 'اسم', 'إثنين': 'اثنين', 'إثنان': 'اثنان', 'إمرأة': 'امرأة',
+    'انا': 'أنا', 'انت': 'أنت', 'انتم': 'أنتم', 'اين': 'أين', 'اكثر': 'أكثر', 'افضل': 'أفضل', 'احسن': 'أحسن', 'اجمل': 'أجمل', 'اهم': 'أهم', 'اول': 'أول',
+    'الان': 'الآن', 'اذا': 'إذا', 'الى': 'إلى', 'او': 'أو', 'ايضا': 'أيضاً', 'ايضاً': 'أيضاً', 'اصدقاء': 'أصدقاء', 'امي': 'أمي', 'ابي': 'أبي', 'اخي': 'أخي',
+    'اختي': 'أختي', 'اسرة': 'أسرة', 'اهل': 'أهل', 'اسبوع': 'أسبوع', 'امس': 'أمس', 'استاذ': 'أستاذ', 'اخلاق': 'أخلاق', 'انسان': 'إنسان', 'اسلام': 'إسلام',
+    'انترنت': 'إنترنت', 'الانسان': 'الإنسان', 'الاسلام': 'الإسلام', 'الانترنت': 'الإنترنت', 'الاخلاق': 'الأخلاق', 'الاسرة': 'الأسرة', 'الارض': 'الأرض',
+    'الاطفال': 'الأطفال', 'الاهم': 'الأهم', 'الافضل': 'الأفضل', 'الاكثر': 'الأكثر', 'الاول': 'الأول', 'الاولى': 'الأولى', 'الاخير': 'الأخير', 'الاستاذ': 'الأستاذ',
+    'الاصدقاء': 'الأصدقاء', 'الامة': 'الأمة', 'الاسلامية': 'الإسلامية', 'الاجابة': 'الإجابة', 'اجابة': 'إجابة', 'الانجليزية': 'الإنجليزية',
+    'حتي': 'حتى', 'متي': 'متى', 'مستشفي': 'مستشفى', 'معني': 'معنى', 'فى': 'في', 'التى': 'التي', 'الذى': 'الذي', 'هى': 'هي', 'يعنى': 'يعني', 'رئيسى': 'رئيسي',
+    'ضروف': 'ظروف', 'نضيف': 'نظيف', 'نضيفة': 'نظيفة', 'نضافة': 'نظافة', 'نضام': 'نظام', 'ضلام': 'ظلام', 'إنشالله': 'إن شاء الله', 'انشالله': 'إن شاء الله',
+    'جميله': 'جميلة', 'كبيره': 'كبيرة', 'صغيره': 'صغيرة', 'رساله': 'رسالة', 'لغه': 'لغة', 'ساعه': 'ساعة', 'مدينه': 'مدينة',
+    'حياه': 'حياة', 'صلاه': 'صلاة', 'زكاه': 'زكاة', 'سياره': 'سيارة', 'عائله': 'عائلة', 'الجامعه': 'الجامعة', 'المدرسه': 'المدرسة',
+    'الحياه': 'الحياة', 'السعاده': 'السعادة', 'سعاده': 'سعادة', 'القراءه': 'القراءة', 'الكتابه': 'الكتابة'
+  };
+  var DICT_FIX_PHRASES = [['انشاء الله', 'إن شاء الله'], ['إنشاء الله', 'إن شاء الله'], ['ان شاء الله', 'إن شاء الله'], ['ماشاء الله', 'ما شاء الله'], ['بأذن الله', 'بإذن الله'], ['باذن الله', 'بإذن الله']];
+
+  function dnorm(s) {
+    return s.replace(/[ً-ْـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+  }
+  function dlist(str) {
+    var seen = {}, out = [];
+    str.split(/\s+/).forEach(function (w) { if (w && !seen[w]) { seen[w] = 1; out.push({ w: w, n: dnorm(w) }); } });
+    return out;
+  }
+  var D_NOUNS = dlist(DICT_NOUNS), D_OTHERS = dlist(DICT_OTHERS);
+  var D_NEXT = {};
+  Object.keys(DICT_NEXT).forEach(function (k) { D_NEXT[dnorm(k)] = DICT_NEXT[k]; });
+  var AR_WORD = /[ء-غف-ْٱ]+$/;
+
+  /* إكمال الكلمة من القاموس، مع دعم البوادئ: ال، و، ف، ب، ل، ك، وال، بال، لل... */
+  function localComplete(prefix, limit) {
+    limit = limit || 8;
+    var raw = prefix.replace(/[ً-ْـ]/g, '').trim();
+    var p = dnorm(raw);
+    if (!p) return [];
+    var out = [], seen = {};
+    seen[raw] = 1;
+    function scan(list, np, pre, max) {
+      var got = [];
+      for (var i = 0; i < list.length && got.length < max; i++) {
+        var it = list[i];
+        /* بعد حروف الجر (ب، ل، ك) يأتي جمع المذكر بالياء: بالمعلمين لا بالمعلمون */
+        var form = /^[بلك]/.test(pre) ? it.w.replace(/ون$/, 'ين') : it.w;
+        if (it.n.length > np.length && it.n.indexOf(np) === 0 && !seen[pre + form]) { got.push(pre + form); }
+      }
+      return got;
+    }
+    function add(arr) { arr.forEach(function (w) { if (out.length < limit && !seen[w]) { seen[w] = 1; out.push(w); } }); }
+    /* مباشرة: نخلط الحروف/الأفعال مع الأسماء بالتناوب */
+    var a = scan(D_OTHERS, p, '', limit), b = scan(D_NOUNS, p, '', limit), mixed = [];
+    for (var i = 0; i < limit; i++) { if (a[i]) mixed.push(a[i]); if (b[i]) mixed.push(b[i]); }
+    add(mixed);
+    var CL = [['وال', 1], ['فال', 1], ['بال', 1], ['كال', 1], ['لل', 1], ['ال', 1], ['و', 0], ['ف', 0], ['ب', 2], ['ل', 2], ['ك', 2]];
+    for (var c = 0; c < CL.length && out.length < limit; c++) {
+      var cl = CL[c][0];
+      if (p.length <= cl.length || p.indexOf(cl) !== 0) continue;
+      var rest = p.slice(cl.length), pre = raw.slice(0, cl.length);
+      if (CL[c][1] === 0) add(scan(D_OTHERS, rest, pre, limit).concat(scan(D_NOUNS, rest, pre, limit)));
+      else add(scan(D_NOUNS, rest, pre, limit));
+    }
+    return out;
+  }
+  /* الكلمة التالية المحتملة بعد آخر كلمة أو كلمتين */
+  function localNext(before) {
+    var words = before.trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    var two = words.length > 1 ? dnorm(words[words.length - 2] + ' ' + words[words.length - 1]) : null;
+    var one = dnorm(words[words.length - 1]);
+    var res = (two && D_NEXT[two]) || D_NEXT[one] || [];
+    return res.slice(0, 8);
+  }
+  function localFixWord(w) { return DICT_FIX[w.replace(/[ً-ْ]/g, '')] || ''; }
+
+  /* ================= تصحيح سريع من القاموس ================= */
+  function quickFixFind(text) {
+    var found = [];
+    DICT_FIX_PHRASES.forEach(function (f) { var c = text.split(f[0]).length - 1; if (c) found.push({ wrong: f[0], right: f[1], count: c }); });
+    var counts = {}, order = [];
+    (text.match(/[ء-غف-ْٱ]+/g) || []).forEach(function (w) {
+      if (DICT_FIX[w]) { if (!counts[w]) order.push(w); counts[w] = (counts[w] || 0) + 1; }
+    });
+    order.forEach(function (w) { found.push({ wrong: w, right: DICT_FIX[w], count: counts[w] }); });
+    return found;
+  }
+  function quickFixApply(items) {
+    var v = ed.value;
+    items.forEach(function (f) {
+      if (f.wrong.indexOf(' ') >= 0) v = v.split(f.wrong).join(f.right);
+    });
+    var map = {};
+    items.forEach(function (f) { if (f.wrong.indexOf(' ') < 0) map[f.wrong] = f.right; });
+    v = v.replace(/[ء-غف-ْٱ]+/g, function (w) { return map[w] || w; });
+    if (v === ed.value) return false;
+    if (hist.timer) pushHistory();
+    ed.value = v;
+    afterChange('commit');
+    return true;
+  }
+  $('#btnQuickFix').addEventListener('click', function () {
+    if (!ed.value.trim()) { toast('اكتب نصاً في المحرر أولاً', 'error'); ed.focus(); return; }
+    if (gen.ctrl) { var c0 = gen.ctrl; gen.ctrl = null; c0.abort(); }
+    var found = quickFixFind(ed.value);
+    showResultCard();
+    $('#resultTitle').textContent = 'تصحيح سريع (بدون ذكاء اصطناعي)';
+    setStatus(null); $('#btnStop').hidden = true;
+    var body = $('#resultBody'), box = $('#resultActions');
+    body.classList.remove('streaming'); body.innerHTML = ''; box.innerHTML = '';
+    if (!found.length) {
+      body.appendChild(el('p', { class: 'empty-note', text: 'لم يجد القاموس أخطاء شائعة في النص. للتدقيق الكامل (النحو والإملاء) استخدم زر «تصحيح» بالذكاء الاصطناعي.' }));
+      return;
+    }
+    found.forEach(function (f) {
+      var row = el('div', { class: 'fix-item' }, [
+        el('span', { class: 'wrong', text: f.wrong }), '←', el('span', { class: 'right', text: f.right }),
+        f.count > 1 ? el('span', { class: 'cnt', text: '(' + f.count + ' مرات)' }) : null
+      ]);
+      row.appendChild(el('button', { class: 'btn sm', text: 'تصحيح', onclick: function (e) {
+        quickFixApply([f]); row.classList.add('done'); e.currentTarget.disabled = true;
+      } }));
+      body.appendChild(row);
+    });
+    box.appendChild(el('button', { class: 'btn sm primary', text: 'تصحيح الكل (' + found.length + ')', onclick: function (e) {
+      quickFixApply(found);
+      $$('.fix-item', body).forEach(function (r) { r.classList.add('done'); var b = r.querySelector('.btn'); if (b) b.disabled = true; });
+      e.currentTarget.disabled = true;
+      toast('تم تصحيح ' + found.length + ' خطأ — يمكنك التراجع');
+    } }));
+    box.appendChild(el('span', { class: 'empty-note', style: 'margin:0;align-self:center', text: 'للتدقيق الأعمق استخدم «تصحيح» بالذكاء الاصطناعي.' }));
+  });
+
   /* ================= اقتراح الكلمة التالية أثناء الكتابة ================= */
   var nextState = { ctrl: null, items: [], partial: '', pos: 0 };
-  var autoBox = $('#autoSuggest');
-  autoBox.checked = LS.get('awa_auto', true);
-  autoBox.addEventListener('change', function () { LS.set('awa_auto', autoBox.checked); if (!autoBox.checked) hideNext(); });
+  var suggestSel = $('#suggestMode');
+  suggestSel.value = LS.get('awa_suggest', 'local');
+  if (!suggestSel.value) suggestSel.value = 'local';
+  suggestSel.addEventListener('change', function () { LS.set('awa_suggest', suggestSel.value); if (suggestSel.value === 'off') hideNext(); else maybeSuggestNext(); });
 
   function hideNext() {
     if (nextState.ctrl) { nextState.ctrl.abort(); nextState.ctrl = null; }
     nextState.items = [];
     $('#nextBar').hidden = true;
   }
-  var requestNext = debounce(async function () {
-    if (!autoBox.checked || document.activeElement !== ed) return;
+  /* سياق المؤشر: الجزء المكتوب من الكلمة الحالية أو ما قبلها */
+  function caretContext() {
     var pos = ed.selectionStart;
-    if (pos !== ed.selectionEnd) return;
-    var before = ed.value.slice(0, pos);
+    if (pos !== ed.selectionEnd) return null;
+    var before = ed.value.slice(0, pos), after = ed.value.slice(pos);
+    if (after && !/^\s/.test(after)) return null;
+    var pm = before.match(AR_WORD);
+    return { pos: pos, before: before, partial: pm ? pm[0] : '' };
+  }
+  function renderNext(items, partial, pos) {
+    nextState.items = items; nextState.partial = partial; nextState.pos = pos;
+    if (!items.length) { $('#nextBar').hidden = true; return; }
+    var box = $('#nextChips'); box.innerHTML = '';
+    $('#nextLabel').textContent = partial ? 'إكمال الكلمة:' : 'الكلمة التالية:';
+    items.forEach(function (w, i) {
+      var c = el('button', { class: 'chip', type: 'button' }, [w]);
+      c.addEventListener('pointerdown', function (e) { e.preventDefault(); acceptNext(w); });
+      c.style.animationDelay = (i * 30) + 'ms';
+      box.appendChild(c);
+    });
+    $('#nextBar').hidden = false;
+  }
+  function localItemsFor(ctx) {
+    if (!ctx) return [];
+    if (ctx.partial) return ctx.partial.length >= 2 ? localComplete(ctx.partial, 6) : [];
+    if (/\s$/.test(ctx.before) && !/[.!?؟]\s*$/.test(ctx.before)) return localNext(ctx.before);
+    return [];
+  }
+  var requestNext = debounce(async function () {
+    if (suggestSel.value !== 'ai' || document.activeElement !== ed) return;
+    var ctx = caretContext(); if (!ctx) return;
+    var pos = ctx.pos, before = ctx.before, partial = ctx.partial;
     if (before.trim().length < 3) return;
-    var after = ed.value.slice(pos);
-    if (after && !/^\s/.test(after)) return;
-    var pm = before.match(/[؀-ۿa-zA-Z]+$/);
-    var partial = pm ? pm[0] : '';
     if (/[.!?؟\n]\s*$/.test(before) && !partial) return;
     if (nextState.ctrl) nextState.ctrl.abort();
     var ctrl = nextState.ctrl = new AbortController();
     try {
       var data = await postJSON('/api/suggest', { kind: 'next', text: before.slice(-1200), options: { partial: partial } }, ctrl.signal);
       if (ctrl.signal.aborted || ed.selectionStart !== pos || ed.value.slice(0, pos) !== before) return;
-      var items = (data.suggestions || []).filter(Boolean).slice(0, 6);
-      if (!items.length) return;
-      nextState.items = items; nextState.partial = partial; nextState.pos = pos;
-      var box = $('#nextChips'); box.innerHTML = '';
-      $('#nextLabel').textContent = partial ? 'إكمال الكلمة:' : 'الكلمة التالية:';
-      items.forEach(function (w, i) {
-        var c = el('button', { class: 'chip', type: 'button' }, [w]);
-        c.addEventListener('pointerdown', function (e) { e.preventDefault(); acceptNext(w); });
-        c.style.animationDelay = (i * 30) + 'ms';
-        box.appendChild(c);
-      });
-      $('#nextBar').hidden = false;
+      var merged = [], seen = {};
+      localItemsFor(ctx).concat(data.suggestions || []).forEach(function (w) { if (w && !seen[w]) { seen[w] = 1; merged.push(w); } });
+      renderNext(merged.slice(0, 8), partial, pos);
     } catch (e) {
       /* الاقتراحات التلقائية صامتة؛ نُظهر فقط أخطاء الإعداد */
       if (e.name !== 'AbortError' && /مفتاح|ANTHROPIC/.test(e.message)) toast(e.message, 'error');
@@ -2009,9 +2233,12 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
 
   function maybeSuggestNext() {
     if (nextState.ctrl) { nextState.ctrl.abort(); nextState.ctrl = null; }
-    $('#nextBar').hidden = true;
     nextState.items = [];
-    if (autoBox.checked) requestNext();
+    $('#nextBar').hidden = true;
+    if (suggestSel.value === 'off') return;
+    var ctx = caretContext();
+    if (ctx) renderNext(localItemsFor(ctx), ctx.partial, ctx.pos);
+    if (suggestSel.value === 'ai') requestNext();
   }
 
   function acceptNext(word) {
@@ -2026,7 +2253,7 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
     hideNext();
     updateCounters(); saveDraft(); pushHistory();
     ed.focus();
-    requestNext();
+    maybeSuggestNext();
   }
 
   /* ================= المكتبة: المحفوظات والسجل ================= */
