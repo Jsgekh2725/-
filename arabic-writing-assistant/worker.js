@@ -893,6 +893,52 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
 @keyframes toastOut{to{opacity:0;transform:translateY(12px)}}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}}
 
+/* ---------- التبديل بين التدريب والمساعد ---------- */
+.views{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:var(--surface);border:1px solid var(--border);margin-bottom:18px;box-shadow:var(--shadow)}
+.view-tab{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:10px;border:0;background:transparent;font-weight:600;font-size:15px;color:var(--muted);transition:background .2s,color .2s,transform .15s}
+.view-tab:hover{color:var(--text)}
+.view-tab:active{transform:scale(.97)}
+.view-tab[aria-selected="true"]{background:var(--text);color:var(--bg)}
+.view-tab svg{width:18px;height:18px}
+
+/* ---------- تدريب الكتابة ---------- */
+.practice{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.pr-card{padding:18px 20px 22px}
+.pr-settings{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.pr-settings .select{width:auto;min-width:150px;padding-top:7px;padding-bottom:7px;font-size:14px}
+.pr-settings .switch{margin:0;font-size:13px;color:var(--muted)}
+.pr-stage{position:relative;text-align:center;padding:30px 10px 12px;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.pr-label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.pr-word{font-family:var(--pen);font-size:clamp(40px,7vw,76px);line-height:1.6;font-weight:600;color:color-mix(in srgb,var(--text) 38%,transparent);word-break:break-word;max-width:100%;transition:transform .2s var(--ease)}
+.pr-word.sentence{font-size:clamp(26px,4.2vw,44px);line-height:1.9}
+.pr-word .ok{color:var(--ok)}
+.pr-word .bad{color:var(--danger);text-decoration:underline wavy var(--danger);text-decoration-thickness:1px}
+.pr-word .cur{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:3px;text-underline-offset:12px}
+.pr-word .bad.sp{background:color-mix(in srgb,var(--danger) 25%,transparent);border-radius:4px}
+.pr-word.win{animation:winPop .45s var(--ease)}
+.pr-word.enter{animation:fadeUp .3s var(--ease)}
+.pr-input{width:min(560px,100%);text-align:center;font-family:var(--pen);font-size:28px;padding:12px 16px;border-radius:14px;border:2px solid var(--border);background:var(--surface-2);outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
+.pr-input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);background:var(--surface)}
+.pr-input.wrong{border-color:var(--danger);box-shadow:0 0 0 4px color-mix(in srgb,var(--danger) 18%,transparent)}
+.pr-input.right{border-color:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 18%,transparent)}
+.shake{animation:shake .35s}
+.pr-reveal{font-size:14px;color:var(--danger);min-height:22px}
+.pr-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.pr-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:16px}
+.pr-stat{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:8px 6px;text-align:center}
+.pr-stat b{display:block;font-size:22px;line-height:1.3;font-variant-numeric:tabular-nums}
+.pr-stat span{font-size:12px;color:var(--muted)}
+.pr-stat.timer b{color:var(--accent)}
+.pr-stat.timer.low b{color:var(--danger)}
+.pr-result{position:absolute;inset:0;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(4px);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;animation:fadeUp .3s var(--ease);z-index:2}
+.pr-result h3{margin:0;font-size:22px}
+.pr-result .big{font-size:52px;font-weight:700;color:var(--accent);line-height:1.2}
+.pr-result p{margin:0;color:var(--muted)}
+.key.hint{background:var(--accent) !important;color:var(--accent-text) !important;border-color:var(--accent) !important;animation:hintPulse 1.2s ease-in-out infinite}
+@keyframes hintPulse{0%,100%{box-shadow:0 0 0 0 var(--accent-soft)}50%{box-shadow:0 0 0 6px var(--accent-soft)}}
+@keyframes winPop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+
 /* ---------- التجاوب ---------- */
 @media (max-width:1100px){.modes{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){
@@ -901,6 +947,10 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
 }
 @media (max-width:640px){
   body{font-size:14px}
+  .views{display:flex}.view-tab{flex:1;justify-content:center;padding:9px 8px;font-size:14px}
+  .pr-card{padding:14px}.pr-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.pr-stage{padding-top:16px;min-height:170px}
+  .pr-settings .select{flex:1 1 40%;min-width:0}
+  .pr-settings .switch{flex:1 1 100%}
   .container{padding-top:12px}
   .hero{display:none}
   .modes{display:flex;overflow-x:auto;gap:8px;margin:0 -12px 14px;padding:2px 12px 6px;scroll-snap-type:x mandatory;scrollbar-width:none}
@@ -941,16 +991,66 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
   </div>
 </header>
 
-<div class="banner" id="configWarn" hidden>تنبيه: لم يُضبط مفتاح الذكاء الاصطناعي على الخادم بعد. أضف السر <b>ANTHROPIC_API_KEY</b> إلى الـ Worker لتفعيل التوليد.</div>
+<div class="banner" id="configWarn" hidden>تنبيه: لم يُضبط مفتاح الذكاء الاصطناعي بعد. القاموس والتصحيح السريع يعملان، أما أدوات الذكاء الاصطناعي فتحتاج السر <b>ANTHROPIC_API_KEY</b> في الـ Worker.</div>
 
 <main class="container">
   <section class="hero">
     <div>
-      <h2>اكتب بالعربية <span>بثقة وإبداع</span></h2>
-      <p>من كلمة بسيطة إلى قصة طويلة: اختر نوع الكتابة، واكتب في المحرر، ودع المساعد يقترح ويصحّح ويحسّن.</p>
+      <h2>تظهر كلمة… <span>واكتبها أنت!</span></h2>
+      <p>درّب نفسك على الكتابة بالعربية بالكيبورد أو الكيبورد الافتراضي أو يد التحكم، ثم استخدم مساعد الكتابة لكتابة أي شيء.</p>
     </div>
   </section>
 
+  <div class="views" role="tablist" aria-label="القسم">
+    <button class="view-tab" role="tab" data-view="practice" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>تدريب الكتابة</button>
+    <button class="view-tab" role="tab" data-view="assistant" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>مساعد الكتابة</button>
+  </div>
+
+  <section class="practice" id="viewPractice">
+    <div class="card pr-card">
+      <div class="pr-settings">
+        <select class="select" id="prLevel" aria-label="المستوى">
+          <option value="letters">حروف</option>
+          <option value="easy" selected>كلمات سهلة</option>
+          <option value="medium">كلمات متوسطة</option>
+          <option value="hard">كلمات صعبة</option>
+          <option value="sentences">جمل وأمثال</option>
+        </select>
+        <select class="select" id="prMode" aria-label="النمط">
+          <option value="free">تدريب حر</option>
+          <option value="timed">تحدي دقيقة</option>
+        </select>
+        <label class="switch"><input type="checkbox" id="prHint" checked> إظهار الحرف التالي على الكيبورد</label>
+        <label class="switch"><input type="checkbox" id="prLenient"> تساهل في الهمزة والتاء والألف</label>
+        <label class="switch"><input type="checkbox" id="prSound" checked> الأصوات</label>
+      </div>
+
+      <div class="pr-stage" id="prStage">
+        <div class="pr-label"><span id="prLabel">اكتب هذه الكلمة</span><button class="btn sm ghost" id="prSpeak" title="استمع إلى الكلمة">🔊 استمع</button></div>
+        <div class="pr-word" id="prWord" aria-live="polite"></div>
+        <input class="pr-input" id="prInput" type="text" dir="rtl" lang="ar" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="اكتب هنا…" aria-label="اكتب الكلمة الظاهرة">
+        <div class="pr-reveal" id="prReveal"></div>
+        <div class="pr-actions">
+          <button class="btn sm" id="prSkip">تخطي الكلمة</button>
+          <button class="btn sm ghost" id="prRestart">ابدأ من جديد</button>
+        </div>
+        <div class="pr-result" id="prResult" hidden></div>
+      </div>
+
+      <div class="pr-stats">
+        <div class="pr-stat timer" id="prTimerBox" hidden><b id="prTimer">60</b><span>ثانية</span></div>
+        <div class="pr-stat"><b id="prCorrect">0</b><span>صحيحة</span></div>
+        <div class="pr-stat"><b id="prErrors">0</b><span>أخطاء</span></div>
+        <div class="pr-stat"><b id="prAcc">100%</b><span>الدقة</span></div>
+        <div class="pr-stat"><b id="prStreak">0</b><span>سلسلة</span></div>
+        <div class="pr-stat"><b id="prWpm">0</b><span>كلمة/دقيقة</span></div>
+        <div class="pr-stat"><b id="prBest">0</b><span>أفضل نتيجة</span></div>
+      </div>
+    </div>
+    <div id="practiceKbSlot"></div>
+  </section>
+
+  <div id="viewAssistant" hidden>
   <nav class="modes" role="tablist" aria-label="نوع الكتابة">
     <button class="mode" role="tab" data-mode="word" aria-selected="true">
       <span class="m-ico"><svg viewBox="0 0 24 24"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg></span>
@@ -1179,6 +1279,7 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
         </div>
       </div>
 
+      <div id="assistantKbSlot"></div>
       <div class="card keyboard" id="keyboard">
         <div class="kb-head">
           <span>الكيبورد العربي · الكتابة في: <span class="kb-target" id="kbTarget">المحرر</span></span>
@@ -1196,7 +1297,7 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
           <span><b class="tr">△</b>حروف / رموز وحركات</span>
           <span><b>L1</b><b>R1</b>تحريك المؤشر</span>
           <span><b>L2</b>أرقام عربية / إنجليزية</span>
-          <span><b>R2</b>قبول الكلمة المقترحة</span>
+          <span><b>R2</b>تخطي الكلمة (في التدريب) / قبول الاقتراح</span>
           <span><b>Options</b>سطر جديد</span>
           <span><b>Create</b>التبديل بين الكيبورد والصفحة</span>
           <span><b>L3</b><b>R3</b>تراجع / إعادة</span>
@@ -1205,6 +1306,7 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
         <div class="kb-rows" id="kbRows"></div>
       </div>
     </section>
+  </div>
   </div>
 </main>
 
@@ -1318,7 +1420,8 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
     return full;
   }
 
-  fetch('/api/health').then(function (r) { return r.json(); }).then(function (d) { if (d && !d.configured) $('#configWarn').hidden = false; }).catch(function () {});
+  var aiConfigured = true;
+  fetch('/api/health').then(function (r) { return r.json(); }).then(function (d) { if (d && !d.configured) { aiConfigured = false; $('#configWarn').hidden = view !== 'assistant'; } }).catch(function () {});
 
   /* ================= المحرر + التراجع/الإعادة ================= */
   var ed = $('#editor');
@@ -1516,6 +1619,7 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
     last.lastChild.setAttribute('aria-label', 'حذف'); last.children[last.children.length - 2].setAttribute('aria-label', 'سطر جديد');
     wrap.appendChild(last);
     if (keep) gpRestoreKey(keep);
+    prHint();
   }
 
   /* الحقل الذي يكتب فيه الكيبورد الافتراضي: المحرر أو أي حقل نصي آخر (فكرة القصة، الحروف...) */
@@ -2446,6 +2550,7 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
       case BTN.R1: moveCaret(-1); break;
       case BTN.L2: toggleDigits(); break;
       case BTN.R2:
+        if (view === 'practice') { prSkip(); break; }
         if (!$('#nextBar').hidden && nextState.items.length) acceptNext(nextState.items[0]);
         else toast('لا توجد كلمة مقترحة الآن', 'error');
         break;
@@ -2523,15 +2628,285 @@ body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
     var gpWatch = setInterval(function () { if (gp.raf) { clearInterval(gpWatch); return; } if (gpPad()) gpPoll(); }, 1000);
   }
 
+  /* ================= تدريب الكتابة: تظهر كلمة فيكتبها المستخدم ================= */
+  var PR_SENTENCES = [
+    'العلم نور', 'القراءة غذاء العقل', 'الصبر مفتاح الفرج', 'النظافة من الإيمان', 'لكل مجتهد نصيب', 'الصديق وقت الضيق',
+    'من جد وجد ومن زرع حصد', 'الوقت كالسيف إن لم تقطعه قطعك', 'خير جليس في الزمان كتاب', 'العقل السليم في الجسم السليم',
+    'في التأني السلامة وفي العجلة الندامة', 'من سار على الدرب وصل', 'الجار قبل الدار', 'يد واحدة لا تصفق',
+    'درهم وقاية خير من قنطار علاج', 'إذا كان الكلام من فضة فالسكوت من ذهب', 'رب أخ لك لم تلده أمك', 'اطلب العلم من المهد إلى اللحد',
+    'الأم مدرسة إذا أعددتها أعددت شعبا طيب الأعراق', 'ليس كل ما يلمع ذهبا', 'قليل دائم خير من كثير منقطع', 'التعاون سر النجاح',
+    'أحب وطني وأحافظ عليه', 'أذهب إلى المدرسة كل صباح', 'أقرأ كتابا جديدا كل أسبوع', 'الشمس تشرق من الشرق',
+    'أساعد أمي في البيت', 'اللغة العربية لغة جميلة', 'أحترم معلمي وأصدقائي', 'الرياضة مفيدة للجسم', 'أغسل يدي قبل الطعام',
+    'السلام عليكم ورحمة الله وبركاته', 'شكرا لك على مساعدتك', 'كل عام وأنتم بخير', 'العمل عبادة', 'الكلمة الطيبة صدقة'
+  ];
+  var PR_LETTERS = 'ا ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي ء ة ى'.split(' ');
+  var PR_LABELS = { letters: 'اكتب هذا الحرف', easy: 'اكتب هذه الكلمة', medium: 'اكتب هذه الكلمة', hard: 'اكتب هذه الكلمة', sentences: 'اكتب هذه الجملة' };
+  var PR = { word: '', queue: [], level: 'easy', mode: 'free', correct: 0, errors: 0, streak: 0, keys: 0, badKeys: 0,
+    started: 0, timer: null, timeLeft: 60, over: false, mistakeThis: false, lastLen: 0, locked: false };
+
+  function prPool(level) {
+    if (level === 'letters') return PR_LETTERS.slice();
+    if (level === 'sentences') return PR_SENTENCES.slice();
+    var plain = D_OTHERS.concat(D_NOUNS).map(function (x) { return x.w; }).filter(function (w) { return !/[ً-ْ]/.test(w); });
+    if (level === 'easy') return plain.filter(function (w) { return w.length >= 2 && w.length <= 3 && !/[أإآؤئء]/.test(w); });
+    if (level === 'medium') return plain.filter(function (w) { return w.length >= 4 && w.length <= 5; });
+    /* الصعبة: كلمات طويلة أو فيها همزات أو تنوين */
+    return D_OTHERS.concat(D_NOUNS).map(function (x) { return x.w; }).filter(function (w) { return w.length >= 6 || /[أإآؤئءً-ْ]/.test(w) && w.length >= 4; });
+  }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function prChars(str) { return Array.from(str); }
+  function prEq(a, b) { return $('#prLenient').checked ? dnorm(a) === dnorm(b) : a === b; }
+
+  /* أصوات بسيطة */
+  var audioCtx = null;
+  function beep(freq, dur, type, vol) {
+    if (!$('#prSound').checked) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol || 0.06, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+  function soundOk() { beep(660, 0.12); setTimeout(function () { beep(990, 0.16); }, 90); }
+  function soundBad() { beep(180, 0.18, 'square', 0.04); }
+  function soundKey() { beep(1200, 0.03, 'sine', 0.02); }
+
+  function prNextWord() {
+    if (!PR.queue.length) PR.queue = shuffle(prPool(PR.level));
+    var w = PR.queue.pop();
+    if (w === PR.word && PR.queue.length) w = PR.queue.pop();
+    PR.word = w; PR.mistakeThis = false; PR.lastLen = 0; PR.locked = false;
+    var inp = $('#prInput'); inp.value = ''; inp.classList.remove('wrong', 'right');
+    $('#prReveal').textContent = '';
+    var box = $('#prWord');
+    box.classList.toggle('sentence', PR.level === 'sentences');
+    box.classList.remove('enter'); void box.offsetWidth; box.classList.add('enter');
+    prRender();
+  }
+
+  function prRender() {
+    var box = $('#prWord'), target = prChars(PR.word), typed = prChars($('#prInput').value);
+    box.innerHTML = '';
+    var firstBad = -1;
+    for (var i = 0; i < target.length; i++) {
+      var cls = '';
+      if (i < typed.length) { if (prEq(typed[i], target[i])) cls = 'ok'; else { cls = 'bad'; if (firstBad < 0) firstBad = i; } }
+      else if (i === typed.length) cls = 'cur';
+      if (target[i] === ' ') cls += ' sp';
+      box.appendChild(el('span', { class: cls.trim() }, [target[i] === ' ' ? ' ' : target[i]]));
+    }
+    var extra = typed.length > target.length;
+    $('#prInput').classList.toggle('wrong', firstBad >= 0 || extra);
+    prHint();
+  }
+
+  /* إظهار الحرف المطلوب التالي على الكيبورد الافتراضي */
+  function prHint() {
+    $$('#kbRows .key.hint').forEach(function (k) { k.classList.remove('hint'); });
+    if (typeof PR === 'undefined' || !PR || !PR.word || view !== 'practice' || PR.over || !$('#prHint').checked || $('#keyboard').hidden) return;
+    var target = prChars(PR.word), typed = prChars($('#prInput').value);
+    var ok = typed.length <= target.length && typed.every(function (c, i) { return prEq(c, target[i]); });
+    var key;
+    if (!ok) key = $('.key[data-action="back"]');
+    else if (typed.length >= target.length) return;
+    else {
+      var ch = target[typed.length];
+      if (ch === ' ') key = $('.key[data-action="space"]');
+      else {
+        key = $$('#kbRows .key[data-action="char"]').filter(function (k) { return k.getAttribute('data-value') === ch; })[0];
+        if (!key) key = $('.key[data-action="layer"]'); /* الحرف في الطبقة الأخرى (أ، إ، آ، الحركات...) */
+      }
+    }
+    if (key) key.classList.add('hint');
+  }
+
+  function prStats() {
+    $('#prCorrect').textContent = PR.correct;
+    $('#prErrors').textContent = PR.errors;
+    $('#prAcc').textContent = (PR.keys ? Math.round(100 * (PR.keys - PR.badKeys) / PR.keys) : 100) + '%';
+    $('#prStreak').textContent = PR.streak;
+    var mins = PR.started ? (Date.now() - PR.started) / 60000 : 0;
+    $('#prWpm').textContent = mins > 0.08 ? Math.round(PR.correct / mins) : 0;
+    var best = LS.get('awa_best', {});
+    $('#prBest').textContent = best[PR.level + '_' + PR.mode] || 0;
+  }
+
+  function prStartClock() {
+    if (PR.started) return;
+    PR.started = Date.now();
+    if (PR.mode === 'timed') {
+      PR.timeLeft = 60;
+      PR.timer = setInterval(function () {
+        PR.timeLeft--;
+        $('#prTimer').textContent = PR.timeLeft;
+        $('#prTimerBox').classList.toggle('low', PR.timeLeft <= 10);
+        if (PR.timeLeft <= 0) prFinish();
+        else prStats();
+      }, 1000);
+    }
+  }
+
+  function prOnInput() {
+    if (PR.over || PR.locked) return;
+    var inp = $('#prInput');
+    /* المسافة من الكيبورد الافتراضي أو يد التحكم في الكلمات = تحقق */
+    if (PR.level !== 'sentences' && /\s$/.test(inp.value)) {
+      inp.value = inp.value.replace(/\s+$/, ''); PR.lastLen = prChars(inp.value).length; prRender(); prCheck(); return;
+    }
+    var typed = prChars(inp.value), target = prChars(PR.word);
+    /* عدّ الضغطات الصحيحة والخاطئة لحساب الدقة */
+    if (typed.length > PR.lastLen) {
+      prStartClock();
+      for (var i = PR.lastLen; i < typed.length; i++) {
+        PR.keys++;
+        if (i >= target.length || !prEq(typed[i], target[i])) {
+          PR.badKeys++; PR.mistakeThis = true; soundBad();
+          inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
+        } else soundKey();
+      }
+    }
+    PR.lastLen = typed.length;
+    prRender();
+    if (typed.length === target.length && typed.every(function (c, i) { return prEq(c, target[i]); })) prSuccess();
+    prStats();
+  }
+
+  function prSuccess() {
+    PR.locked = true;
+    PR.correct++;
+    if (PR.mistakeThis) { PR.errors++; PR.streak = 0; } else PR.streak++;
+    soundOk(); rumble(0.5);
+    $('#prInput').classList.add('right');
+    var box = $('#prWord'); box.classList.remove('win'); void box.offsetWidth; box.classList.add('win');
+    if (PR.mode === 'free' && PR.streak > 0 && PR.streak % 10 === 0) toast('رائع! ' + PR.streak + ' كلمات متتالية بدون أخطاء');
+    prSaveBest(PR.mode === 'free' ? PR.streak : null);
+    setTimeout(function () { if (!PR.over) prNextWord(); }, 420);
+  }
+
+  function prCheck() {
+    /* Enter أو مسافة في غير الجمل: تحقق، وإن كانت خاطئة نُظهر التنبيه */
+    if (PR.over || PR.locked) return;
+    var typed = $('#prInput').value.trim();
+    if (!typed) return;
+    if (prEq(typed, PR.word)) { $('#prInput').value = PR.word; prOnInput(); return; }
+    PR.mistakeThis = true; soundBad();
+    var inp = $('#prInput'); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
+    $('#prReveal').textContent = 'ليست صحيحة بعد. صحّح الأحرف الحمراء ثم أكمل.';
+  }
+
+  function prSkip() {
+    if (PR.over || !PR.word) return;
+    PR.errors++; PR.streak = 0;
+    $('#prReveal').textContent = 'الكلمة كانت: ' + PR.word;
+    soundBad(); prStats();
+    PR.locked = true;
+    setTimeout(function () { if (!PR.over) { prNextWord(); $('#prReveal').textContent = 'الكلمة السابقة كانت: ' + (PR.prev || ''); } }, 900);
+    PR.prev = PR.word;
+  }
+
+  function prSaveBest(value) {
+    var key = PR.level + '_' + PR.mode, best = LS.get('awa_best', {});
+    if (value != null && value > (best[key] || 0)) { best[key] = value; LS.set('awa_best', best); return true; }
+    return false;
+  }
+
+  function prFinish() {
+    clearInterval(PR.timer); PR.timer = null; PR.over = true;
+    var acc = PR.keys ? Math.round(100 * (PR.keys - PR.badKeys) / PR.keys) : 100;
+    var record = prSaveBest(PR.correct);
+    $('#prInput').disabled = true;
+    prHint();
+    var r = $('#prResult'); r.innerHTML = '';
+    r.appendChild(el('h3', { text: record ? 'رقم قياسي جديد!' : 'انتهى الوقت' }));
+    r.appendChild(el('div', { class: 'big', text: PR.correct + ' كلمة' }));
+    r.appendChild(el('p', { text: 'في دقيقة واحدة · الدقة ' + acc + '% · أخطاء ' + PR.errors }));
+    r.appendChild(el('button', { class: 'btn primary', text: 'العب مرة أخرى', onclick: function () { prReset(); } }));
+    r.hidden = false;
+    soundOk();
+    prStats();
+    if (gp.connected) gpSet(r.querySelector('button'));
+  }
+
+  function prReset() {
+    clearInterval(PR.timer); PR.timer = null;
+    PR.level = $('#prLevel').value; PR.mode = $('#prMode').value;
+    PR.queue = []; PR.correct = 0; PR.errors = 0; PR.streak = 0; PR.keys = 0; PR.badKeys = 0; PR.started = 0; PR.over = false; PR.prev = '';
+    PR.timeLeft = 60;
+    $('#prTimer').textContent = '60'; $('#prTimerBox').classList.remove('low');
+    $('#prTimerBox').hidden = PR.mode !== 'timed';
+    $('#prResult').hidden = true;
+    $('#prInput').disabled = false;
+    $('#prLabel').textContent = PR_LABELS[PR.level] + (PR.mode === 'timed' ? ' · يبدأ العد مع أول حرف' : '');
+    LS.set('awa_pr', { level: PR.level, mode: PR.mode, hint: $('#prHint').checked, lenient: $('#prLenient').checked, sound: $('#prSound').checked });
+    prNextWord(); prStats();
+    if (view === 'practice') { setTarget($('#prInput')); if (!coarse) $('#prInput').focus({ preventScroll: true }); if (gp.connected) gpSet(gpDefaultKey()); }
+  }
+
+  $('#prInput').addEventListener('input', prOnInput);
+  $('#prInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); prCheck(); }
+    else if (e.key === ' ' && PR.level !== 'sentences') { e.preventDefault(); prCheck(); }
+    else if (e.key === 'Escape') { e.preventDefault(); prSkip(); }
+  });
+  $('#prSkip').addEventListener('click', prSkip);
+  $('#prRestart').addEventListener('click', prReset);
+  $('#prLevel').addEventListener('change', prReset);
+  $('#prMode').addEventListener('change', prReset);
+  ['prHint', 'prLenient', 'prSound'].forEach(function (id) { $('#' + id).addEventListener('change', function () { prRender(); LS.set('awa_pr', { level: PR.level, mode: PR.mode, hint: $('#prHint').checked, lenient: $('#prLenient').checked, sound: $('#prSound').checked }); }); });
+  $('#prSpeak').addEventListener('click', function () {
+    if (!('speechSynthesis' in window)) { toast('المتصفح لا يدعم النطق', 'error'); return; }
+    var u = new SpeechSynthesisUtterance(PR.word); u.lang = 'ar-SA'; u.rate = 0.85;
+    var v = speechSynthesis.getVoices().filter(function (x) { return /^ar/i.test(x.lang); })[0];
+    if (v) u.voice = v; else if (speechSynthesis.getVoices().length) toast('لا يوجد صوت عربي مثبت في جهازك؛ قد يكون النطق غير دقيق', 'error');
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    if (view === 'practice' && !coarse) $('#prInput').focus({ preventScroll: true });
+  });
+  (function () {
+    var saved = LS.get('awa_pr', null);
+    if (saved) {
+      if (saved.level) $('#prLevel').value = saved.level;
+      if (saved.mode) $('#prMode').value = saved.mode;
+      $('#prHint').checked = saved.hint !== false; $('#prLenient').checked = !!saved.lenient; $('#prSound').checked = saved.sound !== false;
+    }
+  })();
+
+  /* ================= التبديل بين «تدريب الكتابة» و«مساعد الكتابة» ================= */
+  var view = 'practice';
+  function setView(v) {
+    view = v;
+    $$('.view-tab').forEach(function (t) { t.setAttribute('aria-selected', t.getAttribute('data-view') === v ? 'true' : 'false'); });
+    $('#viewPractice').hidden = v !== 'practice';
+    $('#viewAssistant').hidden = v !== 'assistant';
+    var kb = $('#keyboard');
+    (v === 'practice' ? $('#practiceKbSlot') : $('#assistantKbSlot')).after(kb);
+    LS.set('awa_view', v);
+    $('#configWarn').hidden = aiConfigured || v !== 'assistant'; /* التدريب لا يحتاج مفتاحاً */
+    hideNext();
+    if (v === 'practice') {
+      setTarget($('#prInput'));
+      if (!coarse && !PR.over) $('#prInput').focus({ preventScroll: true });
+    } else {
+      setTarget(ed);
+    }
+    prHint();
+    if (gp.connected) gpSet(gpDefaultKey());
+  }
+  $$('.view-tab').forEach(function (t) { t.addEventListener('click', function () { setView(t.getAttribute('data-view')); }); });
+
   /* ================= التهيئة ================= */
   ed.value = LS.get('awa_draft', '');
   applyFont();
   renderKeyboard();
   setKeyboard(LS.get('awa_kb', !coarse));
   setMode(LS.get('awa_mode', 'word'));
+  prReset();
+  setView(LS.get('awa_view', 'practice'));
   updateCounters();
   pushHistory();
-  if (!coarse) ed.focus();
+  if (!coarse && view === 'assistant') ed.focus();
 })();
 </script>
 </body>
