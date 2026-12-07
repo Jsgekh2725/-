@@ -830,6 +830,18 @@ svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:
 .key.wide{flex-grow:5}
 .key.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
 .key.mark{font-size:24px}
+.kb-head .kb-target{color:var(--text);font-weight:600}
+.kb-head .kb-head-actions{display:flex;gap:6px;align-items:center}
+.gp-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent-strong);font-size:12px;font-weight:600}
+[data-theme="dark"] .gp-badge{color:var(--accent)}
+.gp-badge svg{width:16px;height:16px}
+.gp-help{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px;padding:10px 12px;margin:0 2px 10px;border-radius:12px;background:var(--surface-2);border:1px dashed var(--border);font-size:12.5px;color:var(--muted);animation:fadeUp .3s var(--ease)}
+.gp-help span{display:flex;align-items:center;gap:8px}
+.gp-help b{display:inline-grid;place-items:center;min-width:26px;height:22px;padding:0 5px;border-radius:7px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:var(--ui);font-size:12px}
+.gp-help b.x{color:#3b82f6}.gp-help b.o{color:#ef4444}.gp-help b.sq{color:#ec4899}.gp-help b.tr{color:#10b981}
+body.gp-on .gp-focus{outline:3px solid var(--accent) !important;outline-offset:2px;box-shadow:0 0 0 7px var(--accent-soft) !important;position:relative;z-index:3}
+body.gp-on .key.gp-focus{transform:scale(1.06);background:var(--accent-soft)}
+.typing-target{border-color:var(--accent) !important;box-shadow:0 0 0 3px var(--accent-soft) !important}
 
 /* ---------- الدرج الجانبي ---------- */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
@@ -1146,7 +1158,28 @@ svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:
       </div>
 
       <div class="card keyboard" id="keyboard">
-        <div class="kb-head"><span>الكيبورد العربي</span><button class="btn sm ghost" id="btnKbHide">إخفاء</button></div>
+        <div class="kb-head">
+          <span>الكيبورد العربي · الكتابة في: <span class="kb-target" id="kbTarget">المحرر</span></span>
+          <span class="kb-head-actions">
+            <span class="gp-badge" id="gpBadge" hidden><svg viewBox="0 0 24 24"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-3.9 3.2L1.6 14a3 3 0 0 0 5.2 2.6L8.5 15h7l1.7 1.6a3 3 0 0 0 5.2-2.6l-1.2-5.8A4 4 0 0 0 17.3 5z"/></svg>يد التحكم متصلة</span>
+            <button class="btn sm ghost" id="btnGpHelp" hidden>التعليمات</button>
+            <button class="btn sm ghost" id="btnKbHide">إخفاء</button>
+          </span>
+        </div>
+        <div class="gp-help" id="gpHelp" hidden>
+          <span><b>D-pad</b>أو العصا اليسرى: التنقل</span>
+          <span><b class="x">✕</b>ضغط الحرف أو الزر</span>
+          <span><b class="o">○</b>حذف</span>
+          <span><b class="sq">□</b>مسافة</span>
+          <span><b class="tr">△</b>حروف / رموز وحركات</span>
+          <span><b>L1</b><b>R1</b>تحريك المؤشر</span>
+          <span><b>L2</b>أرقام عربية / إنجليزية</span>
+          <span><b>R2</b>قبول الكلمة المقترحة</span>
+          <span><b>Options</b>سطر جديد</span>
+          <span><b>Create</b>التبديل بين الكيبورد والصفحة</span>
+          <span><b>L3</b><b>R3</b>تراجع / إعادة</span>
+          <span><b>العصا اليمنى</b>تمرير الصفحة</span>
+        </div>
         <div class="kb-rows" id="kbRows"></div>
       </div>
     </section>
@@ -1434,7 +1467,9 @@ svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:
   function isMark(ch) { return /[ً-ْ]/.test(ch); }
 
   function renderKeyboard() {
-    var wrap = $('#kbRows'); wrap.innerHTML = '';
+    var wrap = $('#kbRows');
+    var keep = gpKeyPos();
+    wrap.innerHTML = '';
     var digits = KB[kbState.digits];
     var r0 = el('div', { class: 'kb-row' });
     digits.forEach(function (d) { r0.appendChild(keyBtn(d, '', 'char', d)); });
@@ -1458,35 +1493,80 @@ svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:
     last.appendChild(keyBtn(SVG_BACK, 'fn', 'back'));
     last.lastChild.setAttribute('aria-label', 'حذف'); last.children[last.children.length - 2].setAttribute('aria-label', 'سطر جديد');
     wrap.appendChild(last);
+    if (keep) gpRestoreKey(keep);
   }
 
+  /* الحقل الذي يكتب فيه الكيبورد الافتراضي: المحرر أو أي حقل نصي آخر (فكرة القصة، الحروف...) */
+  var typingTarget = ed;
+  function isTextField(n) { return !!n && (n.tagName === 'TEXTAREA' || (n.tagName === 'INPUT' && /^(text|search)$/i.test(n.type || 'text'))); }
+  function fieldName(n) {
+    if (n === ed) return 'المحرر';
+    var lab = n.id && document.querySelector('label[for="' + n.id + '"]');
+    return (lab && lab.textContent.trim()) || n.getAttribute('aria-label') || (n.placeholder || '').replace(/^مثال:\s*/, '').slice(0, 24) || 'الحقل';
+  }
+  function setTarget(n) {
+    typingTarget = n;
+    $$('.typing-target').forEach(function (x) { x.classList.remove('typing-target'); });
+    if (n !== ed) n.classList.add('typing-target');
+    $('#kbTarget').textContent = fieldName(n);
+    syncInputMode();
+  }
+  function curTarget() {
+    if (typingTarget !== ed && (!document.contains(typingTarget) || typingTarget.closest('[hidden]'))) setTarget(ed);
+    return typingTarget;
+  }
+  document.addEventListener('focusin', function (e) { if (isTextField(e.target)) setTarget(e.target); });
+
+  function vkInsert(text) {
+    var t = curTarget();
+    if (t === ed) { insertText(text); return; }
+    var s = t.selectionStart, e = t.selectionEnd;
+    if (t.maxLength > 0 && t.value.length - (e - s) + text.length > t.maxLength) return;
+    t.setRangeText(text, s, e, 'end');
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+  }
   function backspace() {
-    var s = ed.selectionStart, e = ed.selectionEnd;
-    if (s !== e) { ed.setRangeText('', s, e, 'end'); }
+    var t = curTarget();
+    var s = t.selectionStart, e = t.selectionEnd;
+    if (s !== e) { t.setRangeText('', s, e, 'end'); }
     else if (s > 0) {
-      var n = 1, c = ed.value.charCodeAt(s - 1);
+      var n = 1, c = t.value.charCodeAt(s - 1);
       if (c >= 0xDC00 && c <= 0xDFFF && s > 1) n = 2;
-      ed.setRangeText('', s - n, s, 'end');
+      t.setRangeText('', s - n, s, 'end');
     } else return;
-    afterChange('typing');
+    if (t === ed) afterChange('typing'); else t.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function vkEnter() {
+    var t = curTarget();
+    if (t.tagName === 'INPUT' || t.id === 'sentenceInput') t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    else vkInsert('\n');
+  }
+  function moveCaret(d) {
+    var t = curTarget();
+    var p = Math.max(0, Math.min(t.value.length, (d < 0 ? t.selectionStart : t.selectionEnd) + d));
+    t.setSelectionRange(p, p);
+    if (t === ed) hideNext();
   }
 
   function kbAction(btn) {
     var a = btn.getAttribute('data-action');
-    if (a === 'char') insertText(btn.getAttribute('data-value'));
-    else if (a === 'space') insertText(' ');
-    else if (a === 'enter') insertText('\n');
+    if (a === 'char') vkInsert(btn.getAttribute('data-value'));
+    else if (a === 'space') vkInsert(' ');
+    else if (a === 'enter') vkEnter();
     else if (a === 'back') backspace();
-    else if (a === 'layer') { kbState.layer = kbState.layer === 'letters' ? 'marks' : 'letters'; renderKeyboard(); }
-    else if (a === 'digits') { kbState.digits = kbState.digits === 'ar' ? 'en' : 'ar'; LS.set('awa_digits', kbState.digits); renderKeyboard(); }
+    else if (a === 'layer') toggleLayer();
+    else if (a === 'digits') toggleDigits();
   }
+  function toggleLayer() { kbState.layer = kbState.layer === 'letters' ? 'marks' : 'letters'; renderKeyboard(); }
+  function toggleDigits() { kbState.digits = kbState.digits === 'ar' ? 'en' : 'ar'; LS.set('awa_digits', kbState.digits); renderKeyboard(); }
 
   var repeatTimer = null, repeatInterval = null;
   function stopRepeat() { clearTimeout(repeatTimer); clearInterval(repeatInterval); repeatTimer = repeatInterval = null; }
   $('#kbRows').addEventListener('pointerdown', function (e) {
     var btn = e.target.closest('.key'); if (!btn) return;
-    e.preventDefault(); // يحافظ على تركيز المحرر وموضع المؤشر
-    if (document.activeElement !== ed) ed.focus({ preventScroll: true });
+    e.preventDefault(); // يحافظ على تركيز الحقل وموضع المؤشر
+    var t = curTarget();
+    if (document.activeElement !== t) t.focus({ preventScroll: true });
     btn.classList.add('pressed');
     kbAction(btn);
     if (btn.getAttribute('data-action') === 'back') {
@@ -1505,8 +1585,12 @@ svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:
     $('#keyboard').hidden = !show;
     $('#btnKeyboard').classList.toggle('on', show);
     // على الجوال: نخفي كيبورد الجهاز عندما يكون الكيبورد الافتراضي ظاهراً
-    if (coarse) ed.setAttribute('inputmode', show ? 'none' : 'text');
+    syncInputMode();
     LS.set('awa_kb', show);
+  }
+  function syncInputMode() {
+    var none = !$('#keyboard').hidden && (coarse || gp.connected);
+    $$('textarea, input[type="text"]').forEach(function (n) { n.setAttribute('inputmode', none ? 'none' : 'text'); });
   }
   $('#btnKeyboard').addEventListener('click', function () { setKeyboard($('#keyboard').hidden); });
   $('#btnKbHide').addEventListener('click', function () { setKeyboard(false); });
@@ -2007,6 +2091,209 @@ svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:
         actions
       ]));
     });
+  }
+
+  /* ================= يد التحكم (PlayStation DualSense / DualShock وغيرها) ================= */
+  /* ترقيم الأزرار وفق Standard Gamepad: 0 ✕، 1 ○، 2 □، 3 △، 4 L1، 5 R1، 6 L2، 7 R2، 8 Create/Share، 9 Options، 10 L3، 11 R3، 12-15 الأسهم */
+  var gp = { connected: false, el: null, raf: 0, prev: [], held: {}, dir: null, dirNext: 0, lastKb: null };
+  var BTN = { X: 0, O: 1, SQ: 2, TR: 3, L1: 4, R1: 5, L2: 6, R2: 7, SHARE: 8, OPTIONS: 9, L3: 10, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+  var REPEAT = {}; REPEAT[BTN.O] = 1; REPEAT[BTN.L1] = 1; REPEAT[BTN.R1] = 1;
+
+  function gpVisible(n) {
+    if (!n || !document.contains(n) || n.disabled || n.closest('[hidden]')) return false;
+    var r = n.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || r.right <= 0 || r.left >= innerWidth) return false;
+    return getComputedStyle(n).visibility !== 'hidden';
+  }
+  function gpCandidates() {
+    var root = $('#drawer').classList.contains('open') ? $('#drawer') : document;
+    return $$('button, select, textarea, input:not([type="hidden"]), a[href]', root).filter(function (n) {
+      return gpVisible(n) && !(root === document && n.closest('#drawer'));
+    });
+  }
+  function gpDefaultKey() {
+    if ($('#keyboard').hidden) return null;
+    return $('.key[data-value="ا"]') || $('#kbRows .key');
+  }
+  function gpSet(n) {
+    if (!n) return;
+    if (gp.el) gp.el.classList.remove('gp-focus');
+    gp.el = n;
+    n.classList.add('gp-focus');
+    if (n.classList.contains('key')) gp.lastKb = gpKeyPos();
+    else gp.lastPage = n;
+    var r = n.getBoundingClientRect();
+    if (r.top < 70 || r.bottom > innerHeight - 10) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function gpKeyPos() {
+    if (!gp.el || !gp.el.classList.contains('key')) return null;
+    var row = gp.el.parentNode, rows = $$('#kbRows .kb-row');
+    return { r: rows.indexOf(row), c: Array.prototype.indexOf.call(row.children, gp.el) };
+  }
+  function gpRestoreKey(pos) {
+    var rows = $$('#kbRows .kb-row');
+    var row = rows[Math.min(pos.r, rows.length - 1)];
+    if (row) gpSet(row.children[Math.min(pos.c, row.children.length - 1)]);
+  }
+  function gpCurrent() {
+    if (gp.el && gpVisible(gp.el)) return gp.el;
+    var d = gpDefaultKey() || ed;
+    gpSet(d);
+    return null;
+  }
+
+  /* تنقل مكاني: أقرب عنصر في الاتجاه المطلوب على الشاشة */
+  function gpMove(dir) {
+    var cur = gpCurrent(); if (!cur) return;
+    var a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    var best = null, bs = Infinity;
+    gpCandidates().forEach(function (n) {
+      if (n === cur || n.contains(cur) || cur.contains(n)) return;
+      var b = n.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2;
+      var dx = bx - ax, dy = by - ay, main, cross, overlap, sc;
+      if (dir === 'up' || dir === 'down') {
+        if (dir === 'up' ? (b.bottom > a.top + 4 && dy > -6) : (b.top < a.bottom - 4 && dy < 6)) return;
+        main = Math.abs(dy);
+        overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        cross = overlap > 0 ? 0 : Math.abs(dx);
+        sc = main + cross * 1.2;
+      } else {
+        if (dir === 'left' ? (b.right > a.left + 4 && dx > -6) : (b.left < a.right - 4 && dx < 6)) return;
+        main = Math.abs(dx);
+        overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        cross = overlap > 0 ? 0 : Math.abs(dy) * 3 + 40;
+        sc = main + cross;
+      }
+      if (sc < bs) { bs = sc; best = n; }
+    });
+    if (best) { gpSet(best); rumble(0.15); }
+  }
+
+  function gpActivate() {
+    var n = gpCurrent(); if (!n) return;
+    if (n.classList.contains('key')) { flashKey(n); kbAction(n); return; }
+    if (n.closest('#nextChips')) { acceptNext(n.textContent); return; }
+    if (isTextField(n)) {
+      setTarget(n);
+      if ($('#keyboard').hidden) setKeyboard(true);
+      n.focus({ preventScroll: true });
+      gpSet(gpDefaultKey());
+      toast('اكتب الآن في «' + fieldName(n) + '» بيد التحكم');
+      return;
+    }
+    if (n.tagName === 'SELECT') {
+      n.selectedIndex = (n.selectedIndex + 1) % n.options.length;
+      n.dispatchEvent(new Event('change', { bubbles: true }));
+      toast(n.selectedOptions[0].textContent);
+      return;
+    }
+    n.click();
+    if (!gpVisible(n)) setTimeout(function () { gpCurrent(); }, 50);
+  }
+  function flashKey(k) { k.classList.add('pressed'); setTimeout(function () { k.classList.remove('pressed'); }, 120); }
+  function gpToggleZone() {
+    var inKb = gp.el && gp.el.classList.contains('key');
+    if (inKb) gpSet(gp.lastPage && gpVisible(gp.lastPage) ? gp.lastPage : (gpVisible(ed) ? ed : gpCandidates()[0]));
+    else {
+      if ($('#keyboard').hidden) setKeyboard(true);
+      if (gp.lastKb) gpRestoreKey(gp.lastKb); else gpSet(gpDefaultKey());
+    }
+  }
+  function rumble(m) {
+    try {
+      var pad = gpPad();
+      if (pad && pad.vibrationActuator && pad.vibrationActuator.playEffect) pad.vibrationActuator.playEffect('dual-rumble', { duration: 22, weakMagnitude: m || 0.3, strongMagnitude: 0 }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function gpButton(i) {
+    switch (i) {
+      case BTN.X: gpActivate(); break;
+      case BTN.O:
+        if ($('#drawer').classList.contains('open')) { openDrawer(false); gpCurrent(); }
+        else { backspace(); flashKey($('.key[data-action="back"]') || document.body); }
+        break;
+      case BTN.SQ: vkInsert(' '); break;
+      case BTN.TR: toggleLayer(); break;
+      case BTN.L1: moveCaret(1); break;   /* العربية تُكتب من اليمين: اليسار = إلى الأمام */
+      case BTN.R1: moveCaret(-1); break;
+      case BTN.L2: toggleDigits(); break;
+      case BTN.R2:
+        if (!$('#nextBar').hidden && nextState.items.length) acceptNext(nextState.items[0]);
+        else toast('لا توجد كلمة مقترحة الآن', 'error');
+        break;
+      case BTN.SHARE: gpToggleZone(); break;
+      case BTN.OPTIONS: vkEnter(); break;
+      case BTN.L3: undo(); break;
+      case BTN.R3: redo(); break;
+      default: return;
+    }
+    if (i !== BTN.X) rumble(0.25);
+  }
+
+  function gpPad() {
+    var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (var i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected !== false) return pads[i];
+    return null;
+  }
+  function pressed(b) { return !!b && (b.pressed || b.value > 0.5); }
+
+  function gpPoll() {
+    gp.raf = requestAnimationFrame(gpPoll);
+    var pad = gpPad();
+    if (!pad) { if (gp.connected) gpDisconnected(); return; }
+    if (!gp.connected) gpConnected(pad);
+    var now = performance.now(), b = pad.buttons, ax = pad.axes || [];
+    var any = false;
+    for (var i = 0; i < b.length && i < 12; i++) {
+      var p = pressed(b[i]);
+      if (p && !gp.prev[i]) { any = true; gpButton(i); gp.held[i] = now + 420; }
+      else if (p && REPEAT[i] && now >= gp.held[i]) { gpButton(i); gp.held[i] = now + 70; }
+      gp.prev[i] = p;
+    }
+    /* الاتجاهات: الأسهم أو العصا اليسرى، مع تكرار عند الاستمرار */
+    var lx = ax[0] || 0, ly = ax[1] || 0, dir = null;
+    if (pressed(b[BTN.UP]) || ly < -0.55) dir = 'up';
+    else if (pressed(b[BTN.DOWN]) || ly > 0.55) dir = 'down';
+    else if (pressed(b[BTN.LEFT]) || lx < -0.55) dir = 'left';
+    else if (pressed(b[BTN.RIGHT]) || lx > 0.55) dir = 'right';
+    if (dir && dir !== gp.dir) { any = true; gpMove(dir); gp.dirNext = now + 380; }
+    else if (dir && now >= gp.dirNext) { gpMove(dir); gp.dirNext = now + 110; }
+    gp.dir = dir;
+    /* العصا اليمنى: التمرير */
+    var ry = ax[3] || 0;
+    if (Math.abs(ry) > 0.2) {
+      var sc = $('#drawer').classList.contains('open') ? $('#drawerList') : null;
+      if (sc) sc.scrollTop += ry * 16; else window.scrollBy(0, ry * 16);
+    }
+    if (any && !document.body.classList.contains('gp-on')) { document.body.classList.add('gp-on'); gpCurrent(); }
+  }
+
+  function gpConnected(pad) {
+    gp.connected = true;
+    var sony = /054c|sony|dualsense|dualshock|wireless controller|playstation/i.test(pad.id || '');
+    $('#gpBadge').hidden = false; $('#btnGpHelp').hidden = false;
+    if (!LS.get('awa_gp_help_seen', false)) { $('#gpHelp').hidden = false; LS.set('awa_gp_help_seen', true); }
+    setKeyboard(true);
+    document.body.classList.add('gp-on');
+    gpSet(gpDefaultKey());
+    toast(sony ? 'تم توصيل يد تحكم PlayStation — اكتب بـ ✕ وتنقّل بالأسهم' : 'تم توصيل يد التحكم — اكتب بالزر السفلي وتنقّل بالأسهم');
+  }
+  function gpDisconnected() {
+    gp.connected = false; gp.prev = []; gp.dir = null;
+    $('#gpBadge').hidden = true; $('#btnGpHelp').hidden = true; $('#gpHelp').hidden = true;
+    document.body.classList.remove('gp-on');
+    syncInputMode();
+    toast('تم فصل يد التحكم', 'error');
+  }
+  $('#btnGpHelp').addEventListener('click', function () { $('#gpHelp').hidden = !$('#gpHelp').hidden; });
+  /* إخفاء إطار التحديد عند العودة إلى الفأرة أو اللمس */
+  document.addEventListener('pointerdown', function (e) { if (e.isTrusted) document.body.classList.remove('gp-on'); }, true);
+
+  if (navigator.getGamepads) {
+    window.addEventListener('gamepadconnected', function () { if (!gp.raf) gpPoll(); });
+    /* بعض المتصفحات لا تُطلق الحدث إلا بعد ضغط زر؛ نفحص كل ثانية حتى يظهر جهاز */
+    var gpWatch = setInterval(function () { if (gp.raf) { clearInterval(gpWatch); return; } if (gpPad()) gpPoll(); }, 1000);
   }
 
   /* ================= التهيئة ================= */
