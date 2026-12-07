@@ -1,6 +1,11 @@
 # بروتوكول اللوحة
 
-اللوحة صفحة Artifact لها قاعدة بيانات مشتركة. فيها 4 مجموعات:
+اللوحة صفحة Artifact اسمها «مكتب الإنتاج»، ولها قاعدة بيانات مشتركة.
+- الرابط: https://claude.ai/artifact/Lmme5xe5tvXPDRmBU9Yn2U
+- المعرّف (slug): `a01dded4-8c57-45fe-bb5a-30aaa736bf61`
+- الكتابة فيها بأدوات db_write وdb_list، والكود المصدري في `team/board/index.html`.
+
+فيها 4 مجموعات:
 - **staff:** سجل لكل موظف (الحالة، والمهمة الحالية، والمستوى، والنقاط)
 - **events:** اللي صار (بدأ، تقرير، متوقف، خلص)
 - **tasks:** المهام (جاهزة، شغّالة، تنتظر المالك، متوقفة، خلصت)
@@ -22,3 +27,11 @@
 - لو فشلت الكتابة في اللوحة، كمّل الشغل واذكرها في تقريرك.
 - **ممنوع** في اللوحة: كلمات سر، أو مفاتيح، أو بيانات حسابات، أو معلومات شخصية للمتابعين.
 - needs تنحذف أو تنقفل بس لما يرد المالك. والرد ينكتب بكلامه.
+
+## شكل السجلات
+- `staff/<id>`: name, role, status (working|idle|owner|dept|stuck|meeting|learning), task, note, waiting_on, level, xp, order, updated_at
+- `events/<id>`: at, who, type (start|report|stuck|done|need|info), text
+- `tasks/<id>`: title, status (ready|doing|owner|stuck|done), dept, updated_at
+- `needs/<id>`: title, from, detail, items [{label, text}], link (https بس), created_at. ولما يرد المالك تنضاف: decision (approve|revise|drop)، وnote، وdecided_at
+
+كل الأوقات (at وupdated_at وcreated_at) بالملّي ثانية من نوع Unix، والصفحة تعرضها بتوقيت السعودية وبنظام 12 ساعة.
