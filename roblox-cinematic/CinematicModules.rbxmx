@@ -1,0 +1,5211 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Folder" referent="RBX405D92CC82C14A768DA1DAA2208317B3"><Properties><string name="Name">CinematicModules</string></Properties><Item class="ModuleScript" referent="RBXAE7DC32842274BE7A566CFBBB55353DD"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[--[[
+	Config (ModuleScript)
+	المكان: ReplicatedStorage > CinematicModules > Config
+
+	كل الإعدادات العامة للسينمائية: الأسماء، الألوان، الأحجام، الأصوات، الحوار.
+]]
+
+local Config = {}
+
+---------------------------------------------------------------------
+-- اللاعبين
+---------------------------------------------------------------------
+Config.Players = {
+	poxacot = {
+		Username = "poxacot",
+		Display = "poxacot",
+		Theme = Color3.fromRGB(255, 196, 40), -- لون الاسم والهالة
+		-- تستخدم فقط إذا تعذر تحميل الأفاتار الحقيقي
+		Body = {
+			Head = Color3.fromRGB(245, 205, 48),
+			Torso = Color3.fromRGB(27, 27, 32),
+			LeftArm = Color3.fromRGB(245, 205, 48),
+			RightArm = Color3.fromRGB(245, 205, 48),
+			LeftLeg = Color3.fromRGB(70, 52, 34),
+			RightLeg = Color3.fromRGB(70, 52, 34),
+		},
+		Hat = "Cap", -- كاب أسود بحافة ذهبية
+		Emblem = "P",
+		EmblemColor = Color3.fromRGB(255, 200, 40),
+	},
+	mohmmedda = {
+		Username = "mohmmedda",
+		Display = "mohmmedda",
+		Theme = Color3.fromRGB(120, 200, 255),
+		Body = {
+			Head = Color3.fromRGB(204, 142, 105),
+			Torso = Color3.fromRGB(70, 150, 235),
+			LeftArm = Color3.fromRGB(204, 142, 105),
+			RightArm = Color3.fromRGB(204, 142, 105),
+			LeftLeg = Color3.fromRGB(235, 240, 250),
+			RightLeg = Color3.fromRGB(235, 240, 250),
+		},
+		Hat = "Beanie", -- طاقية شتوية زرقاء
+		Emblem = "❄",
+		EmblemColor = Color3.fromRGB(230, 245, 255),
+	},
+}
+
+---------------------------------------------------------------------
+-- عام
+---------------------------------------------------------------------
+Config.UseRealAvatars = true      -- يحمّل أفاتار الحساب الحقيقي (R6) عبر AvatarLoader
+Config.AvatarWaitTime = 10        -- أقصى انتظار لتحميل الأفاتار (ثواني)
+Config.UseExpressiveFaces = true  -- وجه متحرك (تعابير) بدل الوجه الثابت
+Config.ShowNameTags = true        -- اسم فوق كل لاعب
+Config.ShowSceneTitles = true     -- عناوين المشاهد
+Config.Letterbox = true           -- أشرطة سينمائية سوداء
+Config.StartDelay = 2             -- انتظار قبل البداية
+Config.ReplayKey = Enum.KeyCode.R -- زر إعادة التشغيل بعد النهاية
+Config.AutoStart = true
+
+-- مكان الساحة (بعيد عن خريطتك حتى ما يتداخل معها)
+Config.ArenaOrigin = Vector3.new(0, 0, 4000)
+
+-- أحجام الوحوش (1 = تقريباً 25 ستد طول)
+Config.MonsterScale = 1.0   -- وحش الروبوكس الأول (~5 أضعاف اللاعب)
+Config.MegaScale = 1.9      -- وحش poxacot الثاني (أضخم بكثير)
+Config.TreeScale = 1.05     -- شجرة الثلج
+Config.GiantPoxacotScale = 3.2 -- حجم poxacot في المشهد الأخير
+
+---------------------------------------------------------------------
+-- الألوان الرئيسية
+---------------------------------------------------------------------
+Config.Colors = {
+	Gold = Color3.fromRGB(255, 186, 30),
+	GoldLight = Color3.fromRGB(255, 214, 80),
+	GoldDark = Color3.fromRGB(196, 132, 18),
+	GoldDeep = Color3.fromRGB(150, 96, 10),
+	GoldGlow = Color3.fromRGB(255, 236, 150),
+	MegaGlow = Color3.fromRGB(255, 150, 40),
+	Bark = Color3.fromRGB(96, 64, 42),
+	BarkDark = Color3.fromRGB(62, 41, 27),
+	BarkLight = Color3.fromRGB(128, 90, 60),
+	Snow = Color3.fromRGB(244, 249, 255),
+	Ice = Color3.fromRGB(150, 210, 255),
+	IceGlow = Color3.fromRGB(80, 175, 255),
+	IceDeep = Color3.fromRGB(40, 110, 220),
+}
+
+---------------------------------------------------------------------
+-- الحوار (لهجة سعودية)
+---------------------------------------------------------------------
+Config.Dialogue = {
+	Dying = {
+		"ياخي وش ذا الوحش؟!",
+		"poxacot تكفى ارحمني!",
+		"خلاص خلاص... فزت!",
+	},
+	Respawn = "لحظة... أنا رجعت؟!",
+	Snowball = "شوف وش عندي!",
+	Laugh = "هههه حلوة ذي!",
+	PoxacotCoin = "...",
+}
+
+Config.FinalText = "POXACOT WINS!"
+
+---------------------------------------------------------------------
+-- الأصوات
+-- ضع Id أي صوت من Creator Store (مثال: "rbxassetid://123456")
+-- إذا تركته فاضي "" يتجاهل بدون أخطاء.
+-- الأصوات اللي تبدأ بـ rbxasset:// موجودة داخل روبلوكس نفسه.
+---------------------------------------------------------------------
+Config.Sounds = {
+	Music        = { Id = "", Volume = 0.35 },  -- موسيقى ملحمية (Looped)
+	Whoosh       = { Id = "rbxasset://sounds/swordlunge.wav", Volume = 0.6 },
+	Slash        = { Id = "rbxasset://sounds/swordslash.wav", Volume = 0.6 },
+	Jump         = { Id = "rbxasset://sounds/action_jump.mp3", Volume = 0.6 },
+	Land         = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.7 },
+	Footstep     = { Id = "rbxasset://sounds/action_footsteps_plastic.mp3", Volume = 0.5 },
+	Oof          = { Id = "rbxasset://sounds/uuhhh.mp3", Volume = 0.9 },
+	CoinFlip     = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.6, Speed = 1.4 },
+	CoinGlow     = { Id = "", Volume = 0.7 },
+	Transform    = { Id = "", Volume = 0.8 },
+	Mechanical   = { Id = "", Volume = 0.8 },
+	Roar         = { Id = "", Volume = 0.9 },
+	BigImpact    = { Id = "", Volume = 1.0 },
+	MonsterStep  = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 1.0, Speed = 0.35 },
+	Charge       = { Id = "", Volume = 0.7 },
+	Freeze       = { Id = "", Volume = 0.8 },
+	TreeGrow     = { Id = "", Volume = 0.8 },
+	BranchHit    = { Id = "", Volume = 1.0 },
+	Crack        = { Id = "", Volume = 0.8 },
+	Shatter      = { Id = "", Volume = 0.9 },
+	Disintegrate = { Id = "", Volume = 0.8 },
+	Chomp        = { Id = "", Volume = 0.9 },
+	Gulp         = { Id = "", Volume = 0.9 },
+	Burp         = { Id = "", Volume = 1.0 },
+	Poof         = { Id = "", Volume = 0.8 },
+	Victory      = { Id = "", Volume = 0.8 },
+}
+
+-- انفجار روبلوكس الكلاسيكي (Explosion) يعطي صوت وصورة تأثير قوية مجانية
+Config.UseClassicExplosionSound = true
+
+return Config
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBXA4194A18EFD34B77ADC9B048D56362CC"><Properties><string name="Name">Util</string><ProtectedString name="Source"><![CDATA[--[[
+	Util (ModuleScript)
+	المكان: ReplicatedStorage > CinematicModules > Util
+
+	محرك الوقت للسينمائية:
+	- Tween خاص يدعم السلو موشن (timeScale) بدل TweenService العادي
+	- wait بزمن مُبطأ
+	- أدوات إنشاء القطع واللحام والأصوات
+]]
+
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+
+local Config = require(script.Parent.Config)
+
+local Util = {}
+
+Util.timeScale = 1 -- 1 = طبيعي، 0.2 = سلو موشن
+Util.clock = 0     -- الوقت المُبطأ المتراكم
+Util.rng = Random.new(20251208)
+
+local tweens = {}
+local updaters = {}
+local emitters = setmetatable({}, { __mode = "k" })
+local sounds = setmetatable({}, { __mode = "k" })
+local lastScale = 1
+
+local function setProp(o, k, v)
+	o[k] = v
+end
+
+local function lerp(a, b, t)
+	local ty = typeof(a)
+	if ty == "number" then
+		return a + (b - a) * t
+	elseif ty == "CFrame" or ty == "Vector3" or ty == "Color3" or ty == "UDim2" or ty == "Vector2" then
+		return a:Lerp(b, t)
+	end
+	if t >= 1 then
+		return b
+	end
+	return a
+end
+Util.lerp = lerp
+
+---------------------------------------------------------------------
+-- الحلقة الرئيسية
+---------------------------------------------------------------------
+local function applyTimeScaleToMedia()
+	local ts = Util.timeScale
+	local pts = math.clamp(ts, 0, 1)
+	for e in pairs(emitters) do
+		if e.Parent then
+			e.TimeScale = pts
+		else
+			emitters[e] = nil
+		end
+	end
+	for s in pairs(sounds) do
+		if s.Parent then
+			local base = s:GetAttribute("BaseSpeed") or 1
+			s.PlaybackSpeed = base * (0.55 + 0.45 * pts)
+		else
+			sounds[s] = nil
+		end
+	end
+	lastScale = ts
+end
+
+local function step(dt)
+	dt = math.min(dt, 1 / 20)
+	local sdt = dt * Util.timeScale
+	Util.clock += sdt
+
+	local list = {}
+	for tw in pairs(tweens) do
+		list[#list + 1] = tw
+	end
+	for _, tw in ipairs(list) do
+		if tw.done then
+			tweens[tw] = nil
+		else
+			tw.t += (tw.real and dt or sdt)
+			local a = math.clamp(tw.t / tw.dur, 0, 1)
+			local e = TweenService:GetValue(a, tw.style, tw.dir)
+			if tw.fn then
+				local ok, err = pcall(tw.fn, e, a)
+				if not ok then
+					warn("[Cinematic] tween error: " .. tostring(err))
+					a = 1
+				end
+			else
+				for k, p in pairs(tw.props) do
+					pcall(setProp, tw.obj, k, lerp(p.from, p.to, e))
+				end
+			end
+			if a >= 1 then
+				tw.done = true
+				tweens[tw] = nil
+			end
+		end
+	end
+
+	local i = 1
+	while i <= #updaters do
+		local u = updaters[i]
+		if u.alive then
+			local ok, err = pcall(u.fn, dt, sdt)
+			if not ok then
+				warn("[Cinematic] updater error: " .. tostring(err))
+				u.alive = false
+			end
+			i += 1
+		else
+			table.remove(updaters, i)
+		end
+	end
+
+	if math.abs(Util.timeScale - lastScale) > 0.005 then
+		applyTimeScaleToMedia()
+	end
+end
+
+RunService:BindToRenderStep("CinematicUtil", Enum.RenderPriority.Camera.Value - 1, step)
+
+---------------------------------------------------------------------
+-- Tween
+---------------------------------------------------------------------
+-- Util.tween(obj, {Prop = value}, مدة, EasingStyle, EasingDirection, realTime?)
+function Util.tween(obj, props, dur, style, dir, real)
+	local tw = {
+		obj = obj,
+		props = {},
+		dur = math.max(dur or 0.3, 1e-3),
+		t = 0,
+		style = style or Enum.EasingStyle.Quad,
+		dir = dir or Enum.EasingDirection.Out,
+		real = real,
+	}
+	for other in pairs(tweens) do
+		if other.obj == obj and other.props then
+			for k in pairs(props) do
+				other.props[k] = nil
+			end
+		end
+	end
+	for k, v in pairs(props) do
+		tw.props[k] = { from = obj[k], to = v }
+	end
+	tweens[tw] = true
+	return tw
+end
+
+-- Tween بدالة: fn(alpha مع Easing, alpha خطي)
+function Util.tweenFn(dur, fn, style, dir, real)
+	local tw = {
+		fn = fn,
+		dur = math.max(dur or 0.3, 1e-3),
+		t = 0,
+		style = style or Enum.EasingStyle.Quad,
+		dir = dir or Enum.EasingDirection.Out,
+		real = real,
+	}
+	tweens[tw] = true
+	return tw
+end
+
+function Util.cancel(tw)
+	if tw then
+		tw.done = true
+		tweens[tw] = nil
+	end
+end
+
+function Util.await(tw)
+	while tw and not tw.done do
+		RunService.Heartbeat:Wait()
+	end
+end
+
+function Util.tweenWait(...)
+	Util.await(Util.tween(...))
+end
+
+---------------------------------------------------------------------
+-- الوقت
+---------------------------------------------------------------------
+-- انتظار بزمن السينمائية (يتأثر بالسلو موشن)
+function Util.wait(t)
+	local target = Util.clock + (t or 0)
+	repeat
+		RunService.Heartbeat:Wait()
+	until Util.clock >= target
+end
+
+-- انتظار حقيقي (ما يتأثر بالسلو موشن)
+function Util.realWait(t)
+	task.wait(t)
+end
+
+function Util.delay(t, fn, ...)
+	local args = table.pack(...)
+	task.spawn(function()
+		Util.wait(t)
+		fn(table.unpack(args, 1, args.n))
+	end)
+end
+
+function Util.spawn(fn, ...)
+	task.spawn(fn, ...)
+end
+
+-- تغيير سرعة الزمن بنعومة (ramp بالثواني الحقيقية)
+function Util.setTimeScale(s, ramp)
+	if Util._tsTween then
+		Util.cancel(Util._tsTween)
+		Util._tsTween = nil
+	end
+	if not ramp or ramp <= 0 then
+		Util.timeScale = s
+		return
+	end
+	local from = Util.timeScale
+	Util._tsTween = Util.tweenFn(ramp, function(e)
+		Util.timeScale = from + (s - from) * e
+	end, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, true)
+end
+
+-- سلو موشن مؤقت
+function Util.slowmo(scale, holdReal, rampIn, rampOut)
+	Util.setTimeScale(scale, rampIn or 0.12)
+	task.delay((rampIn or 0.12) + (holdReal or 0.5), function()
+		Util.setTimeScale(1, rampOut or 0.25)
+	end)
+end
+
+---------------------------------------------------------------------
+-- تحديث كل فريم
+---------------------------------------------------------------------
+function Util.bindUpdate(fn)
+	local u = { fn = fn, alive = true }
+	table.insert(updaters, u)
+	return function()
+		u.alive = false
+	end
+end
+
+-- يربط مجسم (Model/Part) بإطار CFrame متغير كل فريم
+function Util.attach(target, getCF)
+	return Util.bindUpdate(function()
+		if not target.Parent then
+			return
+		end
+		local cf = getCF()
+		if cf then
+			if target:IsA("Model") then
+				target:PivotTo(cf)
+			else
+				target.CFrame = cf
+			end
+		end
+	end)
+end
+
+function Util.registerEmitter(e)
+	emitters[e] = true
+	e.TimeScale = math.clamp(Util.timeScale, 0, 1)
+end
+
+---------------------------------------------------------------------
+-- إنشاء
+---------------------------------------------------------------------
+function Util.create(class, props, parent)
+	local inst = Instance.new(class)
+	if props then
+		for k, v in pairs(props) do
+			inst[k] = v
+		end
+	end
+	if parent then
+		inst.Parent = parent
+	end
+	return inst
+end
+
+function Util.part(props, parent)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = Enum.Material.SmoothPlastic
+	if props then
+		for k, v in pairs(props) do
+			p[k] = v
+		end
+	end
+	if parent then
+		p.Parent = parent
+	end
+	return p
+end
+
+-- لحام يحافظ على المكان الحالي
+function Util.weld(p0, p1)
+	local w = Instance.new("Weld")
+	w.Name = "CineWeld"
+	w.Part0 = p0
+	w.Part1 = p1
+	w.C0 = p0.CFrame:Inverse() * p1.CFrame
+	w.C1 = CFrame.new()
+	w.Parent = p1
+	p1.Anchored = false
+	p1.Massless = true
+	return w
+end
+
+-- مفصل Motor6D محوره نقطة عالمية pivot (بدون دوران أساسي)
+function Util.motor(name, p0, p1, pivot)
+	local m = Instance.new("Motor6D")
+	m.Name = name
+	m.Part0 = p0
+	m.Part1 = p1
+	m.C0 = p0.CFrame:Inverse() * CFrame.new(pivot)
+	m.C1 = p1.CFrame:Inverse() * CFrame.new(pivot)
+	m.Parent = p0
+	p1.Anchored = false
+	return m
+end
+
+-- اسطوانة بين نقطتين
+function Util.cylinder(a, b, thick, props, parent)
+	local mid = (a + b) / 2
+	local d = b - a
+	local up = math.abs(d.Unit.Y) > 0.98 and Vector3.zAxis or Vector3.yAxis
+	local p = Util.part(props, nil)
+	p.Shape = Enum.PartType.Cylinder
+	p.Size = Vector3.new(d.Magnitude, thick, thick)
+	p.CFrame = CFrame.lookAt(mid, b, up) * CFrame.Angles(0, math.pi / 2, 0)
+	if parent then
+		p.Parent = parent
+	end
+	return p
+end
+
+-- مكعب ممدود بين نقطتين
+function Util.beam(a, b, w, h, props, parent)
+	local mid = (a + b) / 2
+	local d = b - a
+	local up = math.abs(d.Unit.Y) > 0.98 and Vector3.zAxis or Vector3.yAxis
+	local p = Util.part(props, nil)
+	p.Size = Vector3.new(w, h, d.Magnitude)
+	p.CFrame = CFrame.lookAt(mid, b, up)
+	if parent then
+		p.Parent = parent
+	end
+	return p
+end
+
+---------------------------------------------------------------------
+-- رياضيات
+---------------------------------------------------------------------
+function Util.rand(a, b)
+	return Util.rng:NextNumber(a, b)
+end
+
+function Util.randInt(a, b)
+	return Util.rng:NextInteger(a, b)
+end
+
+function Util.flat(v)
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+function Util.dirFlat(from, to)
+	local d = Util.flat(to - from)
+	if d.Magnitude < 1e-3 then
+		return Vector3.new(0, 0, -1)
+	end
+	return d.Unit
+end
+
+-- CFrame في pos ينظر أفقياً نحو target
+function Util.faceCF(pos, target)
+	local t = Vector3.new(target.X, pos.Y, target.Z)
+	if (t - pos).Magnitude < 1e-3 then
+		return CFrame.new(pos)
+	end
+	return CFrame.lookAt(pos, t)
+end
+
+---------------------------------------------------------------------
+-- الأصوات
+---------------------------------------------------------------------
+function Util.sound(key, opts)
+	local def = Config.Sounds[key]
+	if not def or not def.Id or def.Id == "" then
+		return nil
+	end
+	opts = opts or {}
+	local s = Instance.new("Sound")
+	s.Name = "Cine_" .. key
+	s.SoundId = def.Id
+	s.Volume = (opts.volume or def.Volume or 0.6)
+	s.Looped = opts.looped == true
+	local base = (opts.speed or def.Speed or 1) * (opts.pitchJitter and Util.rand(0.92, 1.08) or 1)
+	s:SetAttribute("BaseSpeed", base)
+	s.PlaybackSpeed = base * (0.55 + 0.45 * math.clamp(Util.timeScale, 0, 1))
+	s.Parent = SoundService
+	sounds[s] = true
+	s:Play()
+	if not s.Looped then
+		s.Ended:Connect(function()
+			s:Destroy()
+		end)
+		task.delay(opts.maxTime or 20, function()
+			if s.Parent then
+				s:Destroy()
+			end
+		end)
+	end
+	return s
+end
+
+---------------------------------------------------------------------
+-- تنظيف
+---------------------------------------------------------------------
+function Util.reset()
+	for tw in pairs(tweens) do
+		tw.done = true
+	end
+	table.clear(tweens)
+	for _, u in ipairs(updaters) do
+		u.alive = false
+	end
+	Util.timeScale = 1
+	applyTimeScaleToMedia()
+end
+
+return Util
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX7BF26BEEA8094D09BD94864E9FB28E14"><Properties><string name="Name">Rig</string><ProtectedString name="Source"><![CDATA[--[[
+	Rig (ModuleScript)
+	المكان: ReplicatedStorage > CinematicModules > Rig
+
+	نظام تحريك إجرائي (Procedural Animation) لكل الشخصيات والوحوش:
+	- Poses بزوايا لكل مفصل مع انتقال ناعم (anticipation / follow-through)
+	- Loops: idle / walk / run / heavy ... مع مزج بين الحلقات
+	- يدعم Model:ScaleTo (تكبير/تصغير) بدون ما تخرب المفاصل
+
+	نظام الزوايا (بالدرجات) في فضاء الجذع:
+	  الذراع/الرجل: X موجب = للأمام ، Z موجب = لجهة اليمين
+	  Root: X سالب = انحناء للأمام ، Y موجب = التفاف لليسار
+	  Neck: X موجب = يرفع راسه ، Y موجب = يلتفت لليسار
+]]
+
+local Util = require(script.Parent.Util)
+
+local Rig = {}
+Rig.__index = Rig
+
+local rad = math.rad
+local ZERO = Vector3.zero
+local V = Vector3.new
+
+---------------------------------------------------------------------
+-- حلقات الحركة
+---------------------------------------------------------------------
+Rig.Loops = {
+	idle = {
+		freq = 0,
+		fn = function(t, a)
+			local s = math.sin(t * 2.2)
+			return {
+				Root = V(s * 1.5 * a, 0, 0),
+				RootPos = V(0, s * 0.05 * a, 0),
+				RS = V(s * 2 * a, 0, (3 + s * 2) * a),
+				LS = V(s * 2 * a, 0, -(3 + s * 2) * a),
+				Neck = V(-s * 2 * a, 0, 0),
+			}
+		end,
+	},
+	walk = {
+		freq = 7,
+		fn = function(t, a)
+			local s = math.sin(t * 7)
+			local b = math.abs(math.cos(t * 7))
+			return {
+				RH = V(s * 38 * a, 0, 0),
+				LH = V(-s * 38 * a, 0, 0),
+				RS = V(-s * 32 * a, 0, 0),
+				LS = V(s * 32 * a, 0, 0),
+				Root = V(-4 * a, s * 5 * a, 0),
+				RootPos = V(0, b * 0.18 * a, 0),
+				Neck = V(2 * a, -s * 4 * a, 0),
+			}
+		end,
+	},
+	run = {
+		freq = 11,
+		fn = function(t, a)
+			local s = math.sin(t * 11)
+			local b = math.abs(math.cos(t * 11))
+			return {
+				RH = V(s * 60 * a + 12 * a, 0, 0),
+				LH = V(-s * 60 * a + 12 * a, 0, 0),
+				RS = V(-s * 70 * a, 0, 8 * a),
+				LS = V(s * 70 * a, 0, -8 * a),
+				Root = V(-14 * a, s * 8 * a, 0),
+				RootPos = V(0, b * 0.35 * a, 0),
+				Neck = V(8 * a, 0, 0),
+			}
+		end,
+	},
+	-- مشي الوحوش الثقيل
+	heavy = {
+		freq = 3,
+		fn = function(t, a)
+			local s = math.sin(t * 3)
+			local b = math.abs(math.cos(t * 3))
+			return {
+				RH = V(s * 26 * a, 0, 0),
+				LH = V(-s * 26 * a, 0, 0),
+				RS = V(-s * 22 * a, 0, 4 * a),
+				LS = V(s * 22 * a, 0, -4 * a),
+				Root = V(-6 * a, s * 8 * a, s * 5 * a),
+				RootPos = V(0, -b * 0.6 * a, 0),
+				Neck = V(-4 * a, -s * 6 * a, 0),
+			}
+		end,
+	},
+	-- تنفس وحش ثقيل
+	beast = {
+		freq = 0,
+		fn = function(t, a)
+			local s = math.sin(t * 1.4)
+			return {
+				Root = V(-3 * a + s * 2.5 * a, 0, 0),
+				RootPos = V(0, s * 0.25 * a, 0),
+				RS = V(6 * a + s * 3 * a, 0, (6 + s * 3) * a),
+				LS = V(6 * a + s * 3 * a, 0, -(6 + s * 3) * a),
+				Neck = V(-6 * a - s * 3 * a, 0, 0),
+				Jaw = V(-math.max(0, s) * 4 * a, 0, 0),
+			}
+		end,
+	},
+	-- ارتجاف (خوف/طاقة)
+	shake = {
+		freq = 0,
+		fn = function(t, a)
+			local n1 = math.noise(t * 25, 0.3) * a
+			local n2 = math.noise(t * 25, 7.1) * a
+			return {
+				Root = V(n1 * 6, n2 * 6, n1 * 4),
+				RootPos = V(n2 * 0.15, 0, n1 * 0.15),
+				Neck = V(n2 * 8, n1 * 8, 0),
+				RS = V(n1 * 10, 0, n2 * 8),
+				LS = V(n2 * 10, 0, n1 * 8),
+			}
+		end,
+	},
+	-- طفو بسيط
+	float = {
+		freq = 0,
+		fn = function(t, a)
+			local s = math.sin(t * 2)
+			return {
+				RootPos = V(0, s * 0.3 * a, 0),
+				RS = V(0, 0, (10 + s * 5) * a),
+				LS = V(0, 0, -(10 + s * 5) * a),
+				RH = V(s * 5 * a, 0, 0),
+				LH = V(-s * 5 * a, 0, 0),
+			}
+		end,
+	},
+	-- تعب وهو منسدح
+	weak = {
+		freq = 0,
+		fn = function(t, a)
+			local s = math.sin(t * 1.3)
+			return {
+				Neck = V(s * 3 * a, 0, 0),
+				RS = V(s * 4 * a, 0, 0),
+				RootPos = V(0, 0, s * 0.03 * a),
+			}
+		end,
+	},
+}
+
+---------------------------------------------------------------------
+-- وضعيات البشر (R6)
+---------------------------------------------------------------------
+Rig.Poses = {
+	stand = {},
+	confident = { RS = V(-8, 0, 22), LS = V(-8, 0, -22), Root = V(4, 0, 0), Neck = V(8, 0, 0), RH = V(0, 0, 6), LH = V(0, 0, -6) },
+	showCoin = { RS = V(95, 0, -12), Neck = V(-8, 8, 0), LS = V(0, 0, -10), Root = V(0, -8, 0) },
+	flipWind = { RS = V(35, 0, -5), Root = V(-6, -6, 0), Neck = V(-4, 0, 0), RH = V(6, 0, 0), RootPos = V(0, -0.25, 0) },
+	flipRelease = { RS = V(175, 0, 0), Neck = V(32, 0, 0), Root = V(6, 0, 0), LS = V(-15, 0, -20) },
+	lookUp = { Neck = V(30, 0, 0), RS = V(20, 0, 15), LS = V(20, 0, -15), Root = V(5, 0, 0) },
+	shocked = { RS = V(45, 0, 35), LS = V(45, 0, -35), Root = V(10, 0, 0), Neck = V(10, 0, 0), RH = V(-8, 0, 8), LH = V(8, 0, -8) },
+	dodge = { Root = V(-20, 0, 32), RH = V(20, 0, 30), LH = V(20, 0, -10), RS = V(10, 0, 95), LS = V(30, 0, -70), Neck = V(0, 0, -20) },
+	crouchLand = { RootPos = V(0, -0.7, 0), Root = V(-25, 0, 0), RH = V(45, 0, 12), LH = V(5, 0, -14), RS = V(35, 0, 45), LS = V(20, 0, -50), Neck = V(18, 0, 0) },
+	relieved = { RS = V(150, 0, -40), LS = V(-5, 0, -10), Neck = V(-10, 0, 0), Root = V(4, 0, 0) },
+	holdItem = { RS = V(75, 0, -18), Neck = V(-15, 10, 0), LS = V(0, 0, -8), Root = V(0, -6, 0) },
+	throwWind = { RS = V(200, 0, 10), LS = V(80, 0, -10), Root = V(10, -28, 0), RH = V(-18, 0, 4), LH = V(24, 0, -4), Neck = V(0, 20, 0) },
+	throwRelease = { RS = V(60, 0, -10), LS = V(-25, 0, -25), Root = V(-18, 28, 0), RH = V(22, 0, 0), LH = V(-28, 0, 0), Neck = V(-6, -18, 0) },
+	cheer = { RS = V(165, 0, 25), LS = V(165, 0, -25), Neck = V(18, 0, 0), Root = V(6, 0, 0) },
+	laugh = { RS = V(30, 0, -38), LS = V(30, 0, 38), Root = V(14, 0, 0), Neck = V(24, 0, 0) },
+	point = { RS = V(90, 0, 0), Neck = V(0, 0, 0), Root = V(0, 12, 0) },
+	scared = { RS = V(70, 0, -30), LS = V(70, 0, 30), Root = V(12, 0, 0), Neck = V(-10, 0, 0), RH = V(-6, 0, 6), LH = V(6, 0, -6), RootPos = V(0, -0.2, 0) },
+	-- منسدح على ظهره (يستخدم مع Rig:lieDown)
+	lying = { RS = V(0, 0, 45), LS = V(0, 0, -40), RH = V(0, 0, 12), LH = V(0, 0, -8) },
+	reachUp = { RS = V(95, 0, 10), LS = V(0, 0, -40), RH = V(0, 0, 12), LH = V(0, 0, -8) },
+	dead = { RS = V(0, 0, 80), LS = V(0, 0, -75), RH = V(0, 0, 18), LH = V(0, 0, -14), Neck = V(0, 0, 0) },
+	sitDazed = { RH = V(90, 0, 10), LH = V(90, 0, -10), RootPos = V(0, -1.5, 0), RS = V(10, 0, 25), LS = V(10, 0, -25), Neck = V(0, 0, 8) },
+	-- poxacot
+	twoHands = { RS = V(80, 0, -22), LS = V(80, 0, 22), Neck = V(-12, 0, 0) },
+	toMouth = { RS = V(125, 0, -22), LS = V(125, 0, 22), Neck = V(6, 0, 0), Root = V(6, 0, 0) },
+	bendGrab = { Root = V(-42, 0, 0), RH = V(42, 0, 0), LH = V(42, 0, 0), RootPos = V(0, -0.55, 0.2), RS = V(10, 0, -16), LS = V(10, 0, 16), Neck = V(-15, 0, 0) },
+	bigBelly = { RS = V(25, 0, -30), LS = V(25, 0, 30), Root = V(12, 0, 0), Neck = V(18, 0, 0) },
+	powerUp = { RS = V(-15, 0, 45), LS = V(-15, 0, -45), Root = V(10, 0, 0), Neck = V(30, 0, 0), RH = V(0, 0, 12), LH = V(0, 0, -12) },
+	victory = { RS = V(-10, 0, 20), LS = V(170, 0, -15), Root = V(6, 0, 0), Neck = V(12, 0, 0), RH = V(0, 0, 8), LH = V(0, 0, -8) },
+}
+
+---------------------------------------------------------------------
+-- إنشاء
+---------------------------------------------------------------------
+-- joints: { Neck = Motor6D, RS = ..., LS = ..., RH = ..., LH = ..., Root = ..., Jaw = ... }
+function Rig.new(model, joints, info)
+	local self = setmetatable({}, Rig)
+	self.model = model
+	self.info = info or {}
+	self.refScale = model:GetScale()
+	self.joints = {}
+	for name, m in pairs(joints) do
+		if m then
+			self.joints[name] = {
+				m = m,
+				p = m.C0.Position,
+				r = m.C0 - m.C0.Position,
+				rot = ZERO,
+				pos = ZERO,
+			}
+		end
+	end
+	self.cur = nil -- الحلقة الحالية
+	self.prev = nil
+	self.onStep = nil
+	self.unbind = Util.bindUpdate(function(dt, sdt)
+		self:_update(dt, sdt)
+	end)
+	return self
+end
+
+local function evalLoop(L, sdt, self)
+	if not L then
+		return nil
+	end
+	local def = Rig.Loops[L.name]
+	if not def then
+		return nil
+	end
+	local lastPhase = L.t * def.freq
+	L.t += sdt * L.speed
+	if def.freq > 0 and self.onStep then
+		local p0 = math.floor(lastPhase / math.pi)
+		local p1 = math.floor((L.t * def.freq) / math.pi)
+		if p1 ~= p0 and L.w > 0.5 then
+			task.spawn(self.onStep, self, (p1 % 2 == 0) and "R" or "L")
+		end
+	end
+	return def.fn(L.t, L.amp, self)
+end
+
+function Rig:_update(_, sdt)
+	if not self.model.Parent then
+		return
+	end
+	local a = evalLoop(self.cur, sdt, self)
+	local b = evalLoop(self.prev, sdt, self)
+	local wa = self.cur and self.cur.w or 0
+	local wb = self.prev and self.prev.w or 0
+	local k = self.model:GetScale() / self.refScale
+
+	for name, j in pairs(self.joints) do
+		local r = j.rot
+		local p = j.pos
+		if a then
+			if a[name] then r += a[name] * wa end
+			if a[name .. "Pos"] then p += a[name .. "Pos"] * wa end
+		end
+		if b then
+			if b[name] then r += b[name] * wb end
+			if b[name .. "Pos"] then p += b[name .. "Pos"] * wb end
+		end
+		j.m.C0 = CFrame.new((j.p + p) * k) * CFrame.Angles(rad(r.X), rad(r.Y), rad(r.Z)) * j.r
+	end
+end
+
+---------------------------------------------------------------------
+-- الوضعيات
+---------------------------------------------------------------------
+-- target: جدول زوايا. المفاصل غير المذكورة ترجع للصفر (إلا keep = true)
+function Rig:pose(target, dur, style, dir, keep)
+	if type(target) == "string" then
+		target = (self.info.poses and self.info.poses[target]) or Rig.Poses[target] or {}
+	end
+	local from, to = {}, {}
+	for name, j in pairs(self.joints) do
+		from[name] = { j.rot, j.pos }
+		local tr = target[name]
+		local tp = target[name .. "Pos"]
+		if keep then
+			tr = tr or j.rot
+			tp = tp or j.pos
+		end
+		to[name] = { tr or ZERO, tp or ZERO }
+	end
+	if self.poseTween then
+		Util.cancel(self.poseTween)
+	end
+	if not dur or dur <= 0 then
+		for name, j in pairs(self.joints) do
+			j.rot, j.pos = to[name][1], to[name][2]
+		end
+		return nil
+	end
+	self.poseTween = Util.tweenFn(dur, function(e)
+		for name, j in pairs(self.joints) do
+			j.rot = from[name][1]:Lerp(to[name][1], e)
+			j.pos = from[name][2]:Lerp(to[name][2], e)
+		end
+	end, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out)
+	return self.poseTween
+end
+
+function Rig:poseWait(target, dur, style, dir, keep)
+	Util.await(self:pose(target, dur, style, dir, keep))
+end
+
+-- تشغيل حلقة حركة مع مزج ناعم
+function Rig:loop(name, speed, amp, fade)
+	fade = fade or 0.3
+	if self.cur and self.cur.name == name then
+		self.cur.speed = speed or self.cur.speed
+		self.cur.amp = amp or self.cur.amp
+		return
+	end
+	if self.prev and self.prevTween then
+		Util.cancel(self.prevTween)
+	end
+	self.prev = self.cur
+	self.cur = name and { name = name, t = 0, speed = speed or 1, amp = amp or 1, w = 0 } or nil
+	local cur, prev = self.cur, self.prev
+	local pw = prev and prev.w or 0
+	self.prevTween = Util.tweenFn(fade, function(e)
+		if cur then cur.w = e end
+		if prev then prev.w = pw * (1 - e) end
+	end, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+end
+
+function Rig:stopLoop(fade)
+	self:loop(nil, nil, nil, fade)
+end
+
+---------------------------------------------------------------------
+-- الحركة في العالم
+---------------------------------------------------------------------
+function Rig:getCF()
+	return self.model:GetPivot()
+end
+
+function Rig:pos()
+	return self.model:GetPivot().Position
+end
+
+function Rig:scale()
+	return self.model:GetScale()
+end
+
+function Rig:setCF(cf)
+	self.model:PivotTo(cf)
+end
+
+-- نقطة محلية (بوحدات الحجم الأصلي) → عالمية
+function Rig:point(localVec)
+	return self.model:GetPivot() * (localVec * (self:scale() / self.refScale))
+end
+
+function Rig:moveTo(cf, dur, style, dir)
+	if self.moveTween then
+		Util.cancel(self.moveTween)
+	end
+	local from = self:getCF()
+	self.moveTween = Util.tweenFn(dur, function(e)
+		self.model:PivotTo(from:Lerp(cf, e))
+	end, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.InOut)
+	return self.moveTween
+end
+
+function Rig:turnTo(target, dur, style)
+	local p = self:pos()
+	return self:moveTo(Util.faceCF(p, target), dur or 0.4, style or Enum.EasingStyle.Sine)
+end
+
+-- قفزة/طيران بقوس مع دوران إضافي (spin: Vector3 بالدرجات حول محاور الجسم)
+function Rig:arcTo(cf, height, dur, spin, style)
+	if self.moveTween then
+		Util.cancel(self.moveTween)
+	end
+	local from = self:getCF()
+	spin = spin or ZERO
+	local c = (self.info.centerY or 3) * (self:scale() / self.refScale)
+	self.moveTween = Util.tweenFn(dur, function(e, lin)
+		local base = from:Lerp(cf, e)
+		local h = math.sin(lin * math.pi) * height
+		local s = spin * e -- دوران حول مركز الجسم (spin يفضل يكون من مضاعفات 360)
+		self.model:PivotTo(base * CFrame.new(0, h + c, 0) * CFrame.Angles(rad(s.X), rad(s.Y), rad(s.Z)) * CFrame.new(0, -c, 0))
+	end, style or Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+	return self.moveTween
+end
+
+-- يمشي لنقطة (يحجز التنفيذ حتى يوصل)
+function Rig:walkTo(target, speed, loopName, loopSpeed)
+	local p = self:pos()
+	local goal = Vector3.new(target.X, p.Y, target.Z)
+	local dist = (goal - p).Magnitude
+	if dist < 0.05 then
+		return
+	end
+	local face = Util.faceCF(p, goal)
+	self:moveTo(face, 0.25, Enum.EasingStyle.Sine)
+	Util.wait(0.15)
+	self:loop(loopName or "walk", loopSpeed or 1, 1, 0.2)
+	local tw = self:moveTo(face - face.Position + goal, dist / (speed or 12), Enum.EasingStyle.Linear)
+	Util.await(tw)
+end
+
+-- يطيح على ظهره. lift = نصف سماكة الجسم
+function Rig:lieCF(groundCF, lift)
+	return groundCF * CFrame.new(0, lift or 0.5, 0) * CFrame.Angles(rad(90), 0, 0)
+end
+
+---------------------------------------------------------------------
+-- أجزاء
+---------------------------------------------------------------------
+function Rig:part(name)
+	return self.model:FindFirstChild(name, true)
+end
+
+-- طرف اليد (نهاية الذراع)
+function Rig:hand(side)
+	local arm = self.info.arms and self.info.arms[side] or self:part(side == "R" and "Right Arm" or "Left Arm")
+	if not arm then
+		return self:pos()
+	end
+	return (arm.CFrame * CFrame.new(0, -arm.Size.Y / 2, 0)).Position
+end
+
+function Rig:handCF(side)
+	local arm = self.info.arms and self.info.arms[side] or self:part(side == "R" and "Right Arm" or "Left Arm")
+	return arm.CFrame * CFrame.new(0, -arm.Size.Y / 2 - 0.1, 0)
+end
+
+function Rig:head()
+	return self.info.head or self:part("Head")
+end
+
+---------------------------------------------------------------------
+-- مظهر
+---------------------------------------------------------------------
+function Rig:expr(name, dur)
+	if self.face then
+		self.face:set(name, dur)
+	end
+end
+
+function Rig:highlight(color, fill, dur, outline)
+	local h = self._hl
+	if not h then
+		h = Instance.new("Highlight")
+		h.FillTransparency = 1
+		h.OutlineTransparency = 1
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Adornee = self.model
+		h.Parent = self.model
+		self._hl = h
+	end
+	h.FillColor = color or h.FillColor
+	h.OutlineColor = color or h.OutlineColor
+	return Util.tween(h, { FillTransparency = fill or 1, OutlineTransparency = outline or 1 }, dur or 0.3)
+end
+
+-- وميض ضرر سريع
+function Rig:hitFlash(color)
+	self:highlight(color or Color3.new(1, 1, 1), 0.15, 0.04, 0.2)
+	Util.delay(0.12, function()
+		self:highlight(nil, 1, 0.25, 1)
+	end)
+end
+
+function Rig:setVisible(v)
+	for _, d in ipairs(self.model:GetDescendants()) do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			pcall(function()
+				d.LocalTransparencyModifier = v and 0 or 1
+			end)
+		elseif d:IsA("SurfaceGui") or d:IsA("BillboardGui") then
+			d.Enabled = v
+		elseif d:IsA("ParticleEmitter") or d:IsA("PointLight") or d:IsA("SurfaceLight") then
+			if not v then
+				d:SetAttribute("WasEnabled", d.Enabled)
+				d.Enabled = false
+			elseif d:GetAttribute("WasEnabled") ~= nil then
+				d.Enabled = d:GetAttribute("WasEnabled")
+			end
+		end
+	end
+	self.visible = v
+end
+
+-- تكبير/تصغير ناعم (Model:ScaleTo)
+function Rig:scaleTo(s, dur, style, dir)
+	if self.scaleTween then
+		Util.cancel(self.scaleTween)
+	end
+	local from = self:scale()
+	if not dur or dur <= 0 then
+		self.model:ScaleTo(s)
+		return nil
+	end
+	self.scaleTween = Util.tweenFn(dur, function(e)
+		local v = from + (s - from) * e
+		if v > 0.01 then
+			self.model:ScaleTo(v)
+		end
+	end, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out)
+	return self.scaleTween
+end
+
+function Rig:destroy()
+	if self.unbind then
+		self.unbind()
+	end
+	if self.model then
+		self.model:Destroy()
+	end
+end
+
+return Rig
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX25B313AE965A41DEA8BEEB80F7712E74"><Properties><string name="Name">Characters</string><ProtectedString name="Source"><![CDATA[--[[
+	Characters (ModuleScript)
+	المكان: ReplicatedStorage > CinematicModules > Characters
+
+	يبني poxacot و mohmmedda كشخصيات R6:
+	1) يحاول يستخدم الأفاتار الحقيقي (من AvatarLoader بالسيرفر)
+	2) لو فشل → يبني شخصية R6 كلاسيكية بألوان مميزة
+	+ وجه متحرك بتعابير (Expressive Face) + اسم فوق الراس
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(script.Parent.Config)
+local Util = require(script.Parent.Util)
+local Rig = require(script.Parent.Rig)
+
+local Characters = {}
+
+local V = Vector3.new
+local U2 = UDim2.fromScale
+
+-- مفاصل R6 القياسية
+local R6 = {
+	Root = CFrame.new(0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0),
+	NeckC0 = CFrame.new(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0),
+	NeckC1 = CFrame.new(0, -0.5, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0),
+	RSC0 = CFrame.new(1, 0.5, 0, 0, 0, 1, 0, 1, 0, -1, 0, 0),
+	RSC1 = CFrame.new(-0.5, 0.5, 0, 0, 0, 1, 0, 1, 0, -1, 0, 0),
+	LSC0 = CFrame.new(-1, 0.5, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0),
+	LSC1 = CFrame.new(0.5, 0.5, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0),
+	RHC0 = CFrame.new(1, -1, 0, 0, 0, 1, 0, 1, 0, -1, 0, 0),
+	RHC1 = CFrame.new(0.5, 1, 0, 0, 0, 1, 0, 1, 0, -1, 0, 0),
+	LHC0 = CFrame.new(-1, -1, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0),
+	LHC1 = CFrame.new(-0.5, 1, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0),
+}
+
+---------------------------------------------------------------------
+-- الوجه المتحرك
+---------------------------------------------------------------------
+local EXPR = {
+	neutral = { eyes = { 0.12, 0.2, 0.4 }, brows = { 0, 0.2 }, mouth = { 0.26, 0.05, 0.72 }, corners = { 18, 18 } },
+	smile = { eyes = { 0.12, 0.2, 0.4 }, brows = { -5, 0.19 }, mouth = { 0.36, 0.06, 0.71 }, corners = { 38, 38 } },
+	smirk = { eyes = { 0.12, 0.15, 0.42 }, brows = { 10, 0.23 }, mouth = { 0.24, 0.05, 0.72, 0, 0.53 }, corners = { 5, 45 } },
+	determined = { eyes = { 0.13, 0.16, 0.41 }, brows = { 16, 0.24 }, mouth = { 0.24, 0.05, 0.72 }, corners = { 20, 20 } },
+	angry = { eyes = { 0.13, 0.14, 0.42 }, brows = { 24, 0.25 }, mouth = { 0.28, 0.05, 0.74 }, corners = { -32, -32 } },
+	shocked = { eyes = { 0.15, 0.27, 0.4 }, brows = { -16, 0.14 }, mouth = { 0.16, 0.2, 0.74, open = true } },
+	scared = { eyes = { 0.13, 0.24, 0.4 }, brows = { -26, 0.17 }, mouth = { 0.24, 0.1, 0.76, open = true }, sweat = true },
+	excited = { eyes = { 0.15, 0.25, 0.39 }, brows = { -10, 0.15 }, mouth = { 0.34, 0.2, 0.72, open = true, tongue = true } },
+	happy = { glyph = { "^", "^" }, mouth = { 0.36, 0.18, 0.71, open = true, tongue = true }, blush = true },
+	laugh = { glyph = { ">", "<" }, mouth = { 0.42, 0.26, 0.72, open = true, tongue = true, teeth = true }, blush = true },
+	chomp = { eyes = { 0.14, 0.12, 0.3 }, brows = { -12, 0.14 }, mouth = { 0.74, 0.52, 0.7, open = true, tongue = true, teeth = true } },
+	chew = { glyph = { "^", "^" }, mouth = { 0.3, 0.05, 0.74 }, corners = { 25, 25 }, blush = true },
+	gulp = { eyes = { 0.17, 0.3, 0.4 }, brows = { -22, 0.13 }, mouth = { 0.1, 0.04, 0.77 } },
+	satisfied = { glyph = { "^", "^" }, mouth = { 0.36, 0.06, 0.72 }, corners = { 42, 42 }, blush = true },
+	burp = { eyes = { 0.13, 0.07, 0.42 }, brows = { 6, 0.27 }, mouth = { 0.4, 0.3, 0.73, open = true, tongue = true } },
+	crying = { glyph = { "T", "T" }, mouth = { 0.26, 0.13, 0.76, open = true }, tears = true },
+	tired = { eyes = { 0.13, 0.06, 0.43 }, brows = { -8, 0.3 }, mouth = { 0.2, 0.04, 0.74 }, corners = { -22, -22 } },
+	dead = { glyph = { "X", "X" }, mouth = { 0.22, 0.12, 0.75, open = true, tongue = true } },
+	confused = { eyes = { 0.12, 0.2, 0.4 }, brows = { -14, 0.18 }, mouth = { 0.2, 0.05, 0.74, -14 } },
+	dizzy = { glyph = { "@", "@" }, mouth = { 0.22, 0.08, 0.75, 10, open = true } },
+}
+Characters.Expressions = EXPR
+
+local function gFrame(parent, name, color, round, z)
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = color
+	f.ZIndex = z or 2
+	f.Visible = false
+	if round then
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(round, 0)
+		c.Parent = f
+	end
+	f.Parent = parent
+	return f
+end
+
+local function gText(parent, name)
+	local t = Instance.new("TextLabel")
+	t.Name = name
+	t.AnchorPoint = Vector2.new(0.5, 0.5)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextColor3 = Color3.new(0, 0, 0)
+	t.Size = U2(0.24, 0.3)
+	t.Visible = false
+	t.ZIndex = 3
+	t.Parent = parent
+	return t
+end
+
+local Face = {}
+Face.__index = Face
+
+local function newFace(head, model)
+	local isMeshHead = head:FindFirstChildOfClass("SpecialMesh") ~= nil
+	local s = isMeshHead and 1.15 or math.min(head.Size.X, head.Size.Y) * 0.92
+	local depth = isMeshHead and 0.6 or head.Size.Z / 2 + 0.03
+
+	local plate = Util.part({
+		Name = "FacePlate",
+		Size = V(s, s, 0.05),
+		Transparency = 1,
+		Anchored = false,
+		CastShadow = false,
+		Massless = true,
+	}, model)
+	plate.CFrame = head.CFrame * CFrame.new(0, 0, -depth)
+	Util.weld(head, plate)
+
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "ExpressiveFace"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 120
+	gui.LightInfluence = 0.5
+	gui.Brightness = 1.2
+	gui.Parent = plate
+
+	local black = Color3.fromRGB(20, 20, 24)
+	local self = setmetatable({ gui = gui, plate = plate, el = {}, current = nil }, Face)
+	local el = self.el
+	for _, side in ipairs({ "L", "R" }) do
+		local eye = gFrame(gui, "Eye" .. side, black, 0.5, 2)
+		local shine = gFrame(eye, "Shine", Color3.new(1, 1, 1), 0.5, 3)
+		shine.Visible = true
+		shine.Position = U2(0.62, 0.3)
+		shine.Size = U2(0.38, 0.3)
+		el["Eye" .. side] = eye
+		el["Glyph" .. side] = gText(gui, "Glyph" .. side)
+		el["Brow" .. side] = gFrame(gui, "Brow" .. side, black, 0.5, 2)
+		el["Corner" .. side] = gFrame(gui, "Corner" .. side, black, 0.5, 2)
+		el["Tear" .. side] = gFrame(gui, "Tear" .. side, Color3.fromRGB(120, 200, 255), 0.5, 4)
+		local blush = gFrame(gui, "Blush" .. side, Color3.fromRGB(255, 120, 140), 0.5, 1)
+		blush.BackgroundTransparency = 0.45
+		el["Blush" .. side] = blush
+	end
+	local mouth = gFrame(gui, "Mouth", black, 0.5, 2)
+	mouth.ClipsDescendants = true
+	el.Mouth = mouth
+	el.Tongue = gFrame(mouth, "Tongue", Color3.fromRGB(235, 80, 100), 0.5, 3)
+	el.Tongue.Position = U2(0.5, 0.92)
+	el.Tongue.Size = U2(0.6, 0.55)
+	el.Teeth = gFrame(mouth, "Teeth", Color3.new(1, 1, 1), 0.2, 3)
+	el.Teeth.Position = U2(0.5, 0.06)
+	el.Teeth.Size = U2(0.75, 0.16)
+	el.Sweat = gFrame(gui, "Sweat", Color3.fromRGB(150, 215, 255), 0.5, 4)
+	el.Sweat.Position = U2(0.86, 0.2)
+	el.Sweat.Size = U2(0.08, 0.14)
+	self:set("neutral", 0)
+	return self
+end
+
+function Face:set(name, dur)
+	local spec = EXPR[name]
+	if not spec then
+		return
+	end
+	self.current = name
+	dur = dur or 0.12
+	local el = self.el
+	local function go(obj, props)
+		obj.Visible = true
+		if dur <= 0 then
+			for k, v in pairs(props) do
+				obj[k] = v
+			end
+		else
+			Util.tween(obj, props, dur, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		end
+	end
+	local function hide(...)
+		for _, n in ipairs({ ... }) do
+			el[n].Visible = false
+		end
+	end
+
+	-- العيون
+	if spec.eyes then
+		local w, h, y = spec.eyes[1], spec.eyes[2], spec.eyes[3]
+		go(el.EyeL, { Position = U2(0.32, y), Size = U2(w, h) })
+		go(el.EyeR, { Position = U2(0.68, y), Size = U2(w, h) })
+	else
+		hide("EyeL", "EyeR")
+	end
+	if spec.glyph then
+		el.GlyphL.Text = spec.glyph[1]
+		el.GlyphR.Text = spec.glyph[2] or spec.glyph[1]
+		go(el.GlyphL, { Position = U2(0.32, 0.4) })
+		go(el.GlyphR, { Position = U2(0.68, 0.4) })
+	else
+		hide("GlyphL", "GlyphR")
+	end
+	-- الحواجب
+	if spec.brows then
+		local a, y = spec.brows[1], spec.brows[2]
+		go(el.BrowL, { Position = U2(0.31, y), Size = U2(0.22, 0.055), Rotation = a })
+		go(el.BrowR, { Position = U2(0.69, y), Size = U2(0.22, 0.055), Rotation = -a })
+	else
+		hide("BrowL", "BrowR")
+	end
+	-- الفم
+	if spec.mouth then
+		local m = spec.mouth
+		local w, h, y, r, x = m[1], m[2], m[3], m[4] or 0, m[5] or 0.5
+		el.Mouth.BackgroundColor3 = m.open and Color3.fromRGB(80, 12, 24) or Color3.fromRGB(20, 20, 24)
+		go(el.Mouth, { Position = U2(x, y), Size = U2(w, h), Rotation = r })
+		el.Tongue.Visible = m.tongue == true
+		el.Teeth.Visible = m.teeth == true
+		if spec.corners and not m.open then
+			local cl, cr = spec.corners[1], spec.corners[2]
+			go(el.CornerL, {
+				Position = U2(x - w / 2 + 0.01, y - math.sin(math.rad(cl)) * 0.035),
+				Size = U2(0.09, 0.045),
+				Rotation = cl,
+			})
+			go(el.CornerR, {
+				Position = U2(x + w / 2 - 0.01, y - math.sin(math.rad(cr)) * 0.035),
+				Size = U2(0.09, 0.045),
+				Rotation = -cr,
+			})
+		else
+			hide("CornerL", "CornerR")
+		end
+	else
+		hide("Mouth", "CornerL", "CornerR")
+	end
+	-- إضافات
+	if spec.tears then
+		go(el.TearL, { Position = U2(0.3, 0.58), Size = U2(0.07, 0.16) })
+		go(el.TearR, { Position = U2(0.7, 0.58), Size = U2(0.07, 0.16) })
+	else
+		hide("TearL", "TearR")
+	end
+	if spec.blush then
+		go(el.BlushL, { Position = U2(0.2, 0.58), Size = U2(0.16, 0.08) })
+		go(el.BlushR, { Position = U2(0.8, 0.58), Size = U2(0.16, 0.08) })
+	else
+		hide("BlushL", "BlushR")
+	end
+	el.Sweat.Visible = spec.sweat == true
+end
+
+-- رمش سريع
+function Face:blink()
+	if not (self.el.EyeL.Visible) then
+		return
+	end
+	local h = self.el.EyeL.Size
+	local closed = U2(h.X.Scale, 0.02)
+	Util.tween(self.el.EyeL, { Size = closed }, 0.05)
+	Util.tween(self.el.EyeR, { Size = closed }, 0.05)
+	task.delay(0.1, function()
+		Util.tween(self.el.EyeL, { Size = h }, 0.06)
+		Util.tween(self.el.EyeR, { Size = h }, 0.06)
+	end)
+end
+
+---------------------------------------------------------------------
+-- اسم فوق الراس
+---------------------------------------------------------------------
+local function nameTag(head, text, color)
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "CineNameTag"
+	bb.Size = UDim2.new(0, 220, 0, 44)
+	bb.StudsOffsetWorldSpace = V(0, 2.4, 0)
+	bb.MaxDistance = 140
+	bb.LightInfluence = 0
+	bb.Adornee = head
+	local t = Instance.new("TextLabel")
+	t.Size = U2(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.LuckiestGuy
+	t.TextScaled = true
+	t.Text = text
+	t.TextColor3 = color
+	t.Parent = bb
+	local st = Instance.new("UIStroke")
+	st.Thickness = 2.5
+	st.Color = Color3.fromRGB(15, 15, 20)
+	st.Parent = t
+	bb.Parent = head
+	bb.Enabled = Config.ShowNameTags
+	return bb
+end
+
+---------------------------------------------------------------------
+-- بناء R6 إجرائي
+---------------------------------------------------------------------
+local function buildProcedural(def)
+	local model = Instance.new("Model")
+	model.Name = def.Username
+	local function bp(name, size, color)
+		return Util.part({ Name = name, Size = size, Color = color, Anchored = false, CastShadow = true }, model)
+	end
+	local hrp = bp("HumanoidRootPart", V(2, 2, 1), Color3.new())
+	hrp.Transparency = 1
+	hrp.Anchored = true
+	hrp.CFrame = CFrame.new(0, 3, 0)
+	local torso = bp("Torso", V(2, 2, 1), def.Body.Torso)
+	local head = bp("Head", V(2, 1, 1), def.Body.Head)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Head
+	mesh.Scale = V(1.25, 1.25, 1.25)
+	mesh.Parent = head
+	local ra = bp("Right Arm", V(1, 2, 1), def.Body.RightArm)
+	local la = bp("Left Arm", V(1, 2, 1), def.Body.LeftArm)
+	local rl = bp("Right Leg", V(1, 2, 1), def.Body.RightLeg)
+	local ll = bp("Left Leg", V(1, 2, 1), def.Body.LeftLeg)
+
+	local function motor(name, p0, p1, c0, c1)
+		local m = Instance.new("Motor6D")
+		m.Name = name
+		m.Part0, m.Part1, m.C0, m.C1 = p0, p1, c0, c1
+		m.Parent = p0
+		p1.CFrame = p0.CFrame * c0 * c1:Inverse()
+		return m
+	end
+	motor("RootJoint", hrp, torso, R6.Root, R6.Root)
+	motor("Neck", torso, head, R6.NeckC0, R6.NeckC1)
+	motor("Right Shoulder", torso, ra, R6.RSC0, R6.RSC1)
+	motor("Left Shoulder", torso, la, R6.LSC0, R6.LSC1)
+	motor("Right Hip", torso, rl, R6.RHC0, R6.RHC1)
+	motor("Left Hip", torso, ll, R6.LHC0, R6.LHC1)
+
+	-- قبعة مميزة
+	if def.Hat == "Cap" then
+		local cap = bp("CapTop", V(1.32, 0.42, 1.32), Color3.fromRGB(22, 22, 26))
+		cap.CFrame = head.CFrame * CFrame.new(0, 0.62, 0.02)
+		Util.weld(head, cap)
+		local brim = bp("CapBrim", V(1.1, 0.1, 0.75), Color3.fromRGB(255, 196, 40))
+		brim.Material = Enum.Material.Metal
+		brim.CFrame = head.CFrame * CFrame.new(0, 0.45, -0.8)
+		Util.weld(head, brim)
+		local badge = bp("CapBadge", V(0.32, 0.32, 0.05), Color3.fromRGB(255, 220, 90))
+		badge.Material = Enum.Material.Neon
+		badge.CFrame = head.CFrame * CFrame.new(0, 0.66, -0.68) * CFrame.Angles(0, 0, math.rad(45))
+		Util.weld(head, badge)
+	elseif def.Hat == "Beanie" then
+		local b = bp("Beanie", V(1.34, 0.55, 1.34), Color3.fromRGB(40, 110, 210))
+		b.Material = Enum.Material.Fabric
+		b.CFrame = head.CFrame * CFrame.new(0, 0.62, 0)
+		Util.weld(head, b)
+		local rim = bp("BeanieRim", V(1.4, 0.2, 1.4), Color3.fromRGB(240, 246, 255))
+		rim.Material = Enum.Material.Fabric
+		rim.CFrame = head.CFrame * CFrame.new(0, 0.4, 0)
+		Util.weld(head, rim)
+		local pom = bp("PomPom", V(0.5, 0.5, 0.5), Color3.fromRGB(245, 250, 255))
+		pom.Shape = Enum.PartType.Ball
+		pom.Material = Enum.Material.Fabric
+		pom.CFrame = head.CFrame * CFrame.new(0, 1.0, 0)
+		Util.weld(head, pom)
+	end
+
+	-- شعار على الصدر
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Front
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 60
+	sg.Parent = torso
+	local tl = Instance.new("TextLabel")
+	tl.Size = U2(0.6, 0.6)
+	tl.Position = U2(0.2, 0.15)
+	tl.BackgroundTransparency = 1
+	tl.Font = Enum.Font.LuckiestGuy
+	tl.TextScaled = true
+	tl.Text = def.Emblem or ""
+	tl.TextColor3 = def.EmblemColor or Color3.new(1, 1, 1)
+	tl.Parent = sg
+	local st = Instance.new("UIStroke")
+	st.Thickness = 2
+	st.Parent = tl
+
+	local face = Instance.new("Decal")
+	face.Name = "face"
+	face.Texture = "rbxasset://textures/face.png"
+	face.Face = Enum.NormalId.Front
+	face.Parent = head
+
+	local hum = Instance.new("Humanoid")
+	hum.Parent = model
+	model.PrimaryPart = hrp
+	return model
+end
+
+---------------------------------------------------------------------
+-- الأفاتار الحقيقي
+---------------------------------------------------------------------
+local function getAvatarTemplate(username)
+	if not Config.UseRealAvatars then
+		return nil
+	end
+	local folder = ReplicatedStorage:WaitForChild("CinematicAvatars", Config.AvatarWaitTime)
+	if not folder then
+		return nil
+	end
+	local t0 = os.clock()
+	while folder:GetAttribute("Done") ~= true and os.clock() - t0 < Config.AvatarWaitTime do
+		task.wait(0.2)
+	end
+	local m = folder:FindFirstChild(username)
+	if m and m:FindFirstChild("Torso") and m:FindFirstChild("HumanoidRootPart") then
+		return m
+	end
+	return nil
+end
+
+local function prepare(model)
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored = false
+			d.CanCollide = false
+			d.CanTouch = false
+			d.CanQuery = false
+			d.Massless = true
+		elseif d:IsA("Script") or d:IsA("LocalScript") or d:IsA("Animator") then
+			d:Destroy()
+		end
+	end
+	local hrp = model:FindFirstChild("HumanoidRootPart")
+	hrp.Anchored = true
+	hrp.Transparency = 1
+	hrp.PivotOffset = CFrame.new(0, -3, 0)
+	model.PrimaryPart = hrp
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		hum.BreakJointsOnDeath = false
+		hum.RequiresNeck = false
+		pcall(function()
+			hum.EvaluateStateMachine = false
+		end)
+		local animator = hum:FindFirstChildOfClass("Animator")
+		if animator then
+			animator:Destroy()
+		end
+	end
+	-- مكان مستقيم مبدئي
+	model:PivotTo(CFrame.new(0, 0, 0))
+end
+
+---------------------------------------------------------------------
+-- API
+---------------------------------------------------------------------
+function Characters.create(key, parent)
+	local def = Config.Players[key]
+	local template = getAvatarTemplate(def.Username)
+	local model, isReal
+	if template then
+		model = template:Clone()
+		isReal = true
+	else
+		model = buildProcedural(def)
+		isReal = false
+	end
+	model.Name = "Cine_" .. def.Username
+	prepare(model)
+
+	local torso = model:FindFirstChild("Torso")
+	local hrp = model:FindFirstChild("HumanoidRootPart")
+	local head = model:FindFirstChild("Head")
+	local joints = {
+		Root = hrp:FindFirstChild("RootJoint") or torso:FindFirstChild("RootJoint"),
+		Neck = torso:FindFirstChild("Neck"),
+		RS = torso:FindFirstChild("Right Shoulder"),
+		LS = torso:FindFirstChild("Left Shoulder"),
+		RH = torso:FindFirstChild("Right Hip"),
+		LH = torso:FindFirstChild("Left Hip"),
+	}
+
+	local face
+	if Config.UseExpressiveFaces and head then
+		local decal = head:FindFirstChild("face")
+		if decal and decal:IsA("Decal") then
+			decal.Transparency = 1
+		end
+		face = newFace(head, model)
+	end
+	local tag = head and nameTag(head, def.Display, def.Theme)
+
+	model.Parent = parent
+	local rig = Rig.new(model, joints, {
+		head = head,
+		arms = { R = model:FindFirstChild("Right Arm"), L = model:FindFirstChild("Left Arm") },
+		lift = 0.5,
+	})
+	rig.face = face
+	rig.tag = tag
+	rig.def = def
+	rig.isRealAvatar = isReal
+	rig.theme = def.Theme
+
+	-- رمش تلقائي
+	task.spawn(function()
+		while model.Parent do
+			task.wait(Util.rand(2.2, 4.5))
+			if face and rig.visible ~= false then
+				local c = face.current
+				if c == "neutral" or c == "smile" or c == "smirk" or c == "determined" or c == "confused" then
+					face:blink()
+				end
+			end
+		end
+	end)
+	return rig
+end
+
+function Characters.showTags(rig, v)
+	if rig.tag then
+		rig.tag.Enabled = v and Config.ShowNameTags
+	end
+end
+
+return Characters
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX5E3FC3BD460944078849BFFF12C7D285"><Properties><string name="Name">MonsterKit</string><ProtectedString name="Source"><![CDATA[--[[
+	MonsterKit (ModuleScript)
+	المكان: ReplicatedStorage > CinematicModules > MonsterKit
+
+	أدوات مشتركة لبناء الوحوش العملاقة:
+	- هيكل عظمي بنفس أسماء مفاصل R6 (حتى يشتغل نظام Rig عليهم)
+	- قطع تفاصيل ملحومة بإحداثيات محلية
+	- عملات، كريستالات ثلج، شقوق متوهجة
+	- وضعيات (Poses) الوحوش
+]]
+
+local Util = require(script.Parent.Util)
+
+local Kit = {}
+local V = Vector3.new
+local rad = math.rad
+
+---------------------------------------------------------------------
+-- الهيكل
+---------------------------------------------------------------------
+-- d: legH, legW, legD, hipX, torsoW, torsoH, torsoD, headS, armW, armL, neckGap, color, mat
+function Kit.skeleton(name, d)
+	local model = Instance.new("Model")
+	model.Name = name
+	local function P(props)
+		local p = Util.part(props, model)
+		p.Material = props.Material or d.mat
+		p.Color = props.Color or d.color
+		return p
+	end
+	local yHip = d.legH
+	local yTorso = d.legH + d.torsoH / 2
+	local yTop = d.legH + d.torsoH
+	local hs = d.headS
+
+	local root = Util.part({ Name = "Root", Size = V(1, 1, 1), Transparency = 1, CFrame = CFrame.new(0, yTorso, 0) }, model)
+	local torso = P({ Name = "Torso", Size = V(d.torsoW, d.torsoH, d.torsoD), CFrame = CFrame.new(0, yTorso, 0), Anchored = false })
+	local head = P({ Name = "Head", Size = V(hs, hs * 0.9, hs), CFrame = CFrame.new(0, yTop + d.neckGap + hs * 0.45, -0.4), Anchored = false })
+	local ax = d.torsoW / 2 + d.armW / 2 + 0.2
+	local ys = yTop - d.armW * 0.55
+	local armY = ys - d.armL / 2 + d.armW / 2
+	local ra = P({ Name = "RightArm", Size = V(d.armW, d.armL, d.armW), CFrame = CFrame.new(ax, armY, 0), Anchored = false })
+	local la = P({ Name = "LeftArm", Size = V(d.armW, d.armL, d.armW), CFrame = CFrame.new(-ax, armY, 0), Anchored = false })
+	local rl = P({ Name = "RightLeg", Size = V(d.legW, d.legH, d.legD), CFrame = CFrame.new(d.hipX, d.legH / 2, 0), Anchored = false })
+	local ll = P({ Name = "LeftLeg", Size = V(d.legW, d.legH, d.legD), CFrame = CFrame.new(-d.hipX, d.legH / 2, 0), Anchored = false })
+	local jh = hs * 0.3
+	local jaw = P({
+		Name = "Jaw",
+		Size = V(hs * 0.78, jh, hs * 0.75),
+		CFrame = head.CFrame * CFrame.new(0, -hs * 0.45 - jh * 0.35, -hs * 0.14),
+		Anchored = false,
+	})
+
+	local joints = {
+		Root = Util.motor("Root", root, torso, V(0, yTorso, 0)),
+		Neck = Util.motor("Neck", torso, head, V(0, yTop, -0.4)),
+		RS = Util.motor("RS", torso, ra, V(ax, ys, 0)),
+		LS = Util.motor("LS", torso, la, V(-ax, ys, 0)),
+		RH = Util.motor("RH", torso, rl, V(d.hipX, yHip, 0)),
+		LH = Util.motor("LH", torso, ll, V(-d.hipX, yHip, 0)),
+		Jaw = Util.motor("Jaw", head, jaw, (jaw.CFrame * CFrame.new(0, jh / 2, hs * 0.35)).Position),
+	}
+	root.PivotOffset = root.CFrame:Inverse()
+	model.PrimaryPart = root
+	return model, {
+		root = root, torso = torso, head = head, jaw = jaw,
+		ra = ra, la = la, rl = rl, ll = ll,
+	}, joints
+end
+
+---------------------------------------------------------------------
+-- تفاصيل
+---------------------------------------------------------------------
+-- قطعة ملحومة بإحداثيات محلية للطرف
+function Kit.D(limb, size, localCF, color, mat, extra)
+	local p = Util.part({
+		Size = size,
+		Color = color or limb.Color,
+		Material = mat or limb.Material,
+		Anchored = false,
+		CFrame = limb.CFrame * localCF,
+	}, limb.Parent)
+	if extra then
+		for k, v in pairs(extra) do
+			p[k] = v
+		end
+	end
+	Util.weld(limb, p)
+	return p
+end
+
+-- اسطوانة محلية بين نقطتين
+function Kit.CL(limb, a, b, thick, color, mat, extra)
+	local wa, wb = limb.CFrame * a, limb.CFrame * b
+	local p = Util.cylinder(wa, wb, thick, { Color = color or limb.Color, Material = mat or limb.Material, Anchored = false }, limb.Parent)
+	if extra then
+		for k, v in pairs(extra) do
+			p[k] = v
+		end
+	end
+	Util.weld(limb, p)
+	return p
+end
+
+-- مكعب ممدود محلي بين نقطتين (قرون/أشواك)
+function Kit.BM(limb, a, b, w, color, mat, extra)
+	local wa, wb = limb.CFrame * a, limb.CFrame * b
+	local p = Util.beam(wa, wb, w, w, { Color = color or limb.Color, Material = mat or limb.Material, Anchored = false }, limb.Parent)
+	if extra then
+		for k, v in pairs(extra) do
+			p[k] = v
+		end
+	end
+	Util.weld(limb, p)
+	return p
+end
+
+-- كرة
+function Kit.ball(limb, localPos, size, color, mat, transparency)
+	local p = Kit.D(limb, V(size, size, size), CFrame.new(localPos), color, mat)
+	p.Shape = Enum.PartType.Ball
+	p.Transparency = transparency or 0
+	return p
+end
+
+-- عملة على سطح (normal: اتجاه السطح المحلي)
+function Kit.coin(limb, localPos, normal, r, color, rimColor, neonColor)
+	local up = math.abs(normal.Y) > 0.9 and Vector3.zAxis or Vector3.yAxis
+	local base = CFrame.lookAt(localPos, localPos + normal, up) * CFrame.Angles(0, math.pi / 2, 0)
+	local coin = Kit.D(limb, V(r * 0.28, r * 2, r * 2), base * CFrame.Angles(Util.rand(0, 6.28), 0, 0), color, Enum.Material.Foil)
+	coin.Shape = Enum.PartType.Cylinder
+	if rimColor then
+		local rim = Kit.D(limb, V(r * 0.2, r * 2.3, r * 2.3), base * CFrame.new(-r * 0.06, 0, 0), rimColor, Enum.Material.Metal)
+		rim.Shape = Enum.PartType.Cylinder
+	end
+	if neonColor then
+		Kit.D(limb, V(r * 0.3, r * 0.75, r * 0.75), base * CFrame.new(r * 0.08, 0, 0) * CFrame.Angles(rad(15), 0, 0), neonColor, Enum.Material.Neon)
+	end
+	return coin
+end
+
+-- عملات عشوائية على أسطح طرف
+function Kit.scatterCoins(limb, count, rMin, rMax, colors)
+	local s = limb.Size
+	local normals = { V(1, 0, 0), V(-1, 0, 0), V(0, 0, 1), V(0, 0, -1) }
+	local list = {}
+	for _ = 1, count do
+		local n = normals[Util.randInt(1, 4)]
+		local r = Util.rand(rMin, rMax)
+		local pos
+		if n.X ~= 0 then
+			pos = V(n.X * (s.X / 2 + r * 0.05), Util.rand(-0.42, 0.42) * s.Y, Util.rand(-0.38, 0.38) * s.Z)
+		else
+			pos = V(Util.rand(-0.38, 0.38) * s.X, Util.rand(-0.42, 0.42) * s.Y, n.Z * (s.Z / 2 + r * 0.05))
+		end
+		local c = Kit.coin(limb, pos, n, r, colors[Util.randInt(1, #colors)])
+		table.insert(list, c)
+	end
+	return list
+end
+
+-- شقوق متوهجة مخفية (تظهر عند الهزيمة)
+function Kit.cracks(limb, count, color, list)
+	local s = limb.Size
+	for _ = 1, count do
+		local face = Util.randInt(1, 4)
+		local len = Util.rand(0.25, 0.55) * math.max(s.X, s.Y)
+		local cf
+		if face == 1 then
+			cf = CFrame.new(Util.rand(-0.35, 0.35) * s.X, Util.rand(-0.35, 0.35) * s.Y, -s.Z / 2 - 0.06)
+		elseif face == 2 then
+			cf = CFrame.new(Util.rand(-0.35, 0.35) * s.X, Util.rand(-0.35, 0.35) * s.Y, s.Z / 2 + 0.06)
+		elseif face == 3 then
+			cf = CFrame.new(s.X / 2 + 0.06, Util.rand(-0.35, 0.35) * s.Y, Util.rand(-0.35, 0.35) * s.Z) * CFrame.Angles(0, rad(90), 0)
+		else
+			cf = CFrame.new(-s.X / 2 - 0.06, Util.rand(-0.35, 0.35) * s.Y, Util.rand(-0.35, 0.35) * s.Z) * CFrame.Angles(0, rad(90), 0)
+		end
+		local rot = Util.rand(0, 180)
+		-- شق متعرج من 3 قطع
+		local seg = len / 3
+		local x, y = 0, 0
+		local a = rot
+		for i = 1, 3 do
+			a += Util.rand(-35, 35)
+			local piece = Kit.D(limb, V(Util.rand(0.22, 0.4), seg, 0.12), cf * CFrame.new(x, y, 0) * CFrame.Angles(0, 0, rad(a)) * CFrame.new(0, seg / 2, 0), color, Enum.Material.Neon)
+			piece.Transparency = 1
+			piece.CastShadow = false
+			piece:SetAttribute("Order", i)
+			table.insert(list, piece)
+			x += -math.sin(rad(a)) * seg
+			y += math.cos(rad(a)) * seg
+		end
+	end
+end
+
+-- كريستالة ثلج (منشور ماسي + قلب متوهج)
+function Kit.crystal(limb, localPos, dir, w, len, list, colors)
+	dir = dir.Unit
+	local up = math.abs(dir.Y) > 0.95 and Vector3.zAxis or Vector3.yAxis
+	local cf = CFrame.lookAt(localPos, localPos + dir, up) * CFrame.new(0, 0, -len * 0.4) * CFrame.Angles(0, 0, rad(45))
+	local c = Kit.D(limb, V(w, w, len), cf, colors.Ice, Enum.Material.Glass, { Transparency = 0.15, Reflectance = 0.25, CastShadow = false })
+	local core = Kit.D(limb, V(w * 0.38, w * 0.38, len * 0.8), cf, colors.IceGlow, Enum.Material.Neon, { CastShadow = false })
+	local tip = Kit.D(limb, V(w * 0.7, w * 0.7, w * 0.7), cf * CFrame.new(0, 0, -len / 2) * CFrame.Angles(rad(45), rad(45), 0), colors.Ice, Enum.Material.Glass, { Transparency = 0.15, Reflectance = 0.25, CastShadow = false })
+	if list then
+		table.insert(list, c)
+		table.insert(list, core)
+		table.insert(list, tip)
+	end
+	return c, core
+end
+
+function Kit.crystalCluster(limb, localPos, dir, count, minL, maxL, list, colors)
+	for _ = 1, count do
+		local jitter = V(Util.rand(-1, 1), Util.rand(-0.6, 0.6), Util.rand(-1, 1))
+		local d = (dir.Unit + jitter * 0.55)
+		local l = Util.rand(minL, maxL)
+		Kit.crystal(limb, localPos + jitter * 0.8, d, l * Util.rand(0.22, 0.32), l, list, colors)
+	end
+end
+
+function Kit.light(parent, color, range, brightness, list)
+	local l = Instance.new("PointLight")
+	l.Color = color
+	l.Range = range
+	l.Brightness = brightness
+	l.Shadows = false
+	l.Parent = parent
+	if list then
+		table.insert(list, l)
+	end
+	return l
+end
+
+function Kit.emitter(parent, o)
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = o.texture or "rbxasset://textures/particles/sparkles_main.dds"
+	e.Color = ColorSequence.new(o.c0, o.c1 or o.c0)
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, o.s0 or 1), NumberSequenceKeypoint.new(1, o.s1 or 0) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, o.t0 or 0), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(o.life or 1, (o.life or 1) * 1.5)
+	e.Speed = NumberRange.new(o.speed or 2, (o.speed or 2) * 1.5)
+	e.Rate = o.rate or 10
+	e.SpreadAngle = Vector2.new(o.spread or 180, o.spread or 180)
+	e.Acceleration = o.accel or Vector3.zero
+	e.LightEmission = o.light or 0.6
+	e.Drag = o.drag or 0
+	e.Rotation = NumberRange.new(0, 360)
+	e.RotSpeed = NumberRange.new(-60, 60)
+	if o.surface then
+		e.Shape = Enum.ParticleEmitterShape.Box
+		e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+	end
+	if o.volume then
+		e.Shape = Enum.ParticleEmitterShape.Box
+		e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	end
+	if o.dir then
+		e.EmissionDirection = o.dir
+	end
+	e.Parent = parent
+	Util.registerEmitter(e)
+	return e
+end
+
+---------------------------------------------------------------------
+-- وضعيات الوحوش
+---------------------------------------------------------------------
+Kit.Poses = {
+	rest = {},
+	crouch = { Root = V(-30, 0, 0), RH = V(30, 0, 0), LH = V(30, 0, 0), RootPos = V(0, -2.5, 0.8), RS = V(40, 0, 12), LS = V(40, 0, -12), Neck = V(-30, 0, 0) },
+	rise = { Root = V(-14, 0, 0), RH = V(14, 0, 0), LH = V(14, 0, 0), RootPos = V(0, -0.8, 0), RS = V(20, 0, 20), LS = V(20, 0, -20), Neck = V(-10, 0, 0) },
+	roar = { Neck = V(28, 0, 0), Jaw = V(-38, 0, 0), RS = V(25, 0, 58), LS = V(25, 0, -58), Root = V(10, 0, 0), RH = V(-10, 0, 0), LH = V(-10, 0, 0) },
+	flex = { RS = V(0, 0, 105), LS = V(0, 0, -105), Root = V(8, 0, 0), Neck = V(22, 0, 0), Jaw = V(-34, 0, 0), RH = V(-8, 0, 10), LH = V(-8, 0, -10) },
+	raise = { RS = V(172, 0, 8), LS = V(-25, 0, -22), Root = V(14, 22, 0), Neck = V(10, -12, 0), RH = V(-14, -22, 4), LH = V(-10, -22, -6), Jaw = V(-12, 0, 0) },
+	slam = { Root = V(-36, -16, 0), RS = V(-12, 0, 6), LS = V(-30, 0, -25), RH = V(40, 16, 8), LH = V(32, 16, -8), RootPos = V(0, -1.6, 0.6), Neck = V(28, 0, 0), Jaw = V(-18, 0, 0) },
+	surprised = { Root = V(10, 0, 0), Neck = V(6, 0, 0), RS = V(32, 0, 26), LS = V(22, 0, -22), RH = V(-10, 0, 0), LH = V(-10, 0, 0), Jaw = V(-14, 0, 0) },
+	lookDown = { Neck = V(-30, 0, 0), Root = V(-10, 0, 0), RH = V(10, 0, 0), LH = V(10, 0, 0), RS = V(8, 0, 10), LS = V(8, 0, -10) },
+	hurt = { Root = V(18, 0, -8), Neck = V(22, 0, 10), RS = V(40, 0, 52), LS = V(30, 0, -62), Jaw = V(-26, 0, 0), RH = V(-18, 0, 0), LH = V(-10, 0, 0) },
+	lying = { RS = V(0, 0, 50), LS = V(0, 0, -50), RH = V(0, 0, 10), LH = V(0, 0, -10) },
+	pushUp = { Root = V(-25, 0, 0), RS = V(-55, 0, 25), LS = V(-55, 0, -25), RH = V(25, 0, 10), LH = V(25, 0, -10), Neck = V(-10, 0, 0) },
+	kneel = { RH = V(-80, 0, 6), LH = V(-80, 0, -6), RootPos = V(0, -6, 0.5), Root = V(-12, 0, 0), RS = V(8, 0, 14), LS = V(8, 0, -14), Neck = V(-28, 0, 0) },
+	kneelWeak = { RH = V(-80, 0, 6), LH = V(-80, 0, -6), RootPos = V(0, -6.2, 0.5), Root = V(-30, 0, 8), RS = V(0, 0, 6), LS = V(0, 0, -4), Neck = V(-40, 0, 12), Jaw = V(-20, 0, 0) },
+	sweepWind = { Root = V(0, -55, 0), RS = V(-10, 0, 88), LS = V(22, 0, -22), RH = V(0, 55, 0), LH = V(0, 55, 0), Neck = V(0, 35, 0) },
+	sweepHit = { Root = V(-6, 58, 0), RS = V(88, 0, -38), LS = V(-22, 0, -32), RH = V(0, -58, 0), LH = V(0, -58, 0), Neck = V(0, -25, 0) },
+	chargeRun = { Root = V(-24, 0, 0), RS = V(-40, 0, 22), LS = V(-40, 0, -22), Neck = V(22, 0, 0), RH = V(24, 0, 0), LH = V(24, 0, 0), Jaw = V(-20, 0, 0) },
+	tackle = { Root = V(-30, 32, 0), RS = V(70, 0, 40), LS = V(-55, 0, -20), Neck = V(18, -20, 0), RH = V(34, -32, 0), LH = V(24, -32, 0), Jaw = V(-30, 0, 0) },
+	loom = { Root = V(-18, 0, 0), Neck = V(-20, 0, 0), RS = V(22, 0, 22), LS = V(22, 0, -22), RH = V(18, 0, 0), LH = V(18, 0, 0) },
+	-- الشجرة
+	treeRise = { Root = V(-20, 0, 0), Neck = V(-25, 0, 0), RS = V(30, 0, 38), LS = V(30, 0, -38), RH = V(20, 0, 0), LH = V(20, 0, 0) },
+	treeRoar = { Neck = V(30, 0, 0), Jaw = V(-42, 0, 0), RS = V(40, 0, 72), LS = V(40, 0, -72), Root = V(12, 0, 0), RH = V(-12, 0, 0), LH = V(-12, 0, 0) },
+	swingWind = { Root = V(0, -50, 0), RS = V(-15, 0, 95), LS = V(25, 0, -25), RH = V(0, 50, 0), LH = V(0, 50, 0), Neck = V(0, 30, 0), Jaw = V(-10, 0, 0) },
+	swingHit = { Root = V(-4, 56, 0), RS = V(90, 0, -30), LS = V(-20, 0, -35), RH = V(0, -56, 0), LH = V(0, -56, 0), Neck = V(0, -25, 0), Jaw = V(-25, 0, 0) },
+	block = { RS = V(95, 0, -48), LS = V(95, 0, 48), Root = V(-8, 0, 0), RH = V(8, 0, 0), LH = V(8, 0, 0), Neck = V(-12, 0, 0) },
+	rootUp = { RS = V(165, 0, 22), LS = V(165, 0, -22), Root = V(10, 0, 0), Neck = V(15, 0, 0), RH = V(-10, 0, 0), LH = V(-10, 0, 0), Jaw = V(-30, 0, 0) },
+	rootSlam = { RS = V(35, 0, 10), LS = V(35, 0, -10), Root = V(-25, 0, 0), RH = V(25, 0, 0), LH = V(25, 0, 0), Neck = V(18, 0, 0), RootPos = V(0, -1.5, 0), Jaw = V(-30, 0, 0) },
+	weakened = { Root = V(-20, 0, 10), Neck = V(-30, 0, 8), RS = V(10, 0, 10), LS = V(5, 0, -5), RootPos = V(0, -1, 0), RH = V(20, 0, 0), LH = V(20, 0, 0) },
+	victory = { RS = V(150, 0, 40), LS = V(150, 0, -40), Neck = V(25, 0, 0), Jaw = V(-32, 0, 0), Root = V(8, 0, 0) },
+}
+
+return Kit
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX7BB5E4ACE631451AB1A3AD51BE4781EC"><Properties><string name="Name">MonsterRobux</string><ProtectedString name="Source"><![CDATA[--[[
+	MonsterRobux (ModuleScript)
+	المكان: ReplicatedStorage > CinematicModules > MonsterRobux
+
+	وحش الروبوكس الذهبي (Golden Robux Beast) - مستوحى من الكونسبت:
+	جسم ذهبي مكعبات، صدر فيه عملة روبوكس متوهجة، عيون ذهبية،
+	قبضات ضخمة، عملات منتشرة على الجسم، شقوق مخفية للهزيمة.
+
+	MonsterRobux.build(parent, cf, { mega = true }) → Rig
+	mega = النسخة الثانية (poxacot المتحول) أضخم وأكثر رعباً
+]]
+
+local Config = require(script.Parent.Config)
+local Util = require(script.Parent.Util)
+local Rig = require(script.Parent.Rig)
+local Kit = require(script.Parent.MonsterKit)
+
+local MonsterRobux = {}
+
+local V = Vector3.new
+local CF = CFrame.new
+local rad = math.rad
+local Ry90 = CFrame.Angles(0, math.pi / 2, 0)
+local RyM90 = CFrame.Angles(0, -math.pi / 2, 0)
+local D, BM = Kit.D, Kit.BM
+
+function MonsterRobux.build(parent, cf, opts)
+	opts = opts or {}
+	local mega = opts.mega == true
+	local C = Config.Colors
+	local gold = mega and Color3.fromRGB(236, 160, 20) or C.Gold
+	local goldL = mega and Color3.fromRGB(255, 198, 56) or C.GoldLight
+	local goldD = mega and Color3.fromRGB(170, 104, 12) or C.GoldDark
+	local deep = mega and Color3.fromRGB(110, 60, 8) or C.GoldDeep
+	local glow = C.GoldGlow
+	local accent = mega and C.MegaGlow or C.GoldGlow
+	local METAL = Enum.Material.Metal
+	local NEON = Enum.Material.Neon
+	local FOIL = Enum.Material.Foil
+
+	local d = {
+		legH = 9, legW = 5, legD = 5.5, hipX = 3.3,
+		torsoW = 12, torsoH = 10, torsoD = 7.5,
+		headS = 5.5, armW = 5, armL = 13, neckGap = 0.5,
+		color = gold, mat = METAL,
+	}
+	local model, P, joints = Kit.skeleton(mega and "MegaRobuxMonster" or "RobuxMonster", d)
+	local torso, head, jaw = P.torso, P.head, P.jaw
+	jaw.Color = goldD
+
+	local refs = { eyes = {}, glow = {}, cracks = {}, lights = {}, fists = {}, emitters = {}, coins = {} }
+
+	-----------------------------------------------------------------
+	-- الجذع
+	-----------------------------------------------------------------
+	for _, sx in ipairs({ -1, 1 }) do
+		D(torso, V(5.2, 3.6, 1), CF(sx * 2.9, 2.3, -3.9), goldL)                -- عضلات الصدر
+		D(torso, V(5.4, 0.4, 1.15), CF(sx * 2.9, 0.4, -3.95), deep)
+		D(torso, V(1, 6.2, 5.2), CF(sx * 6.3, 0.4, 0), goldD)                   -- ألواح جانبية
+		D(torso, V(3, 7, 1), CF(sx * 2.6, 0.6, 3.9), goldD)                     -- ألواح ظهر
+		D(torso, V(2.2, 1.2, 1.2), CF(sx * 4.6, 4.6, -3.4), goldL)              -- ترقوة
+	end
+	D(torso, V(8, 3.2, 1), CF(0, -2.9, -3.85), goldD)                          -- بطن
+	for i = -1, 1 do
+		D(torso, V(8.4, 0.35, 1.25), CF(0, -2.9 + i * 1.05, -3.95), deep)
+	end
+	D(torso, V(1.2, 3.2, 1.25), CF(0, -2.9, -3.95), deep)
+	D(torso, V(6.2, 1.5, 5.2), CF(0, 5.3, 0), goldD)                          -- ياقة
+	D(torso, V(12.6, 1.2, 8.1), CF(0, -4.4, 0), deep)                          -- حزام
+	local buckle = D(torso, V(1.8, 1.0, 0.4), CF(0, -4.4, -4.15) * CFrame.Angles(0, 0, rad(45)), accent, NEON)
+	table.insert(refs.glow, buckle)
+	-- عملات خلفية (عادم)
+	for i = 1, 3 do
+		local c = D(torso, V(0.9, 2.1, 2.1), CF(0, 3 - i * 2.2, 4.3) * RyM90, goldL, FOIL)
+		c.Shape = Enum.PartType.Cylinder
+	end
+
+	-- قلب الصدر: عملة روبوكس متوهجة
+	local rim = D(torso, V(1.2, 6.6, 6.6), CF(0, 1.4, -4.2) * Ry90, deep, METAL)
+	rim.Shape = Enum.PartType.Cylinder
+	if mega then
+		local ring = D(torso, V(0.7, 7.6, 7.6), CF(0, 1.4, -3.95) * Ry90, accent, NEON)
+		ring.Shape = Enum.PartType.Cylinder
+		table.insert(refs.glow, ring)
+	end
+	local coinCore = D(torso, V(1.3, 5.5, 5.5), CF(0, 1.4, -4.45) * Ry90, goldL, FOIL)
+	coinCore.Shape = Enum.PartType.Cylinder
+	local core = D(torso, V(2.4, 2.4, 0.5), CF(0, 1.4, -5.1) * CFrame.Angles(0, 0, rad(15)), glow, NEON)
+	D(torso, V(1.1, 1.1, 0.56), CF(0, 1.4, -5.14) * CFrame.Angles(0, 0, rad(15)), deep, METAL)
+	refs.core = core
+	table.insert(refs.glow, core)
+	Kit.light(core, glow, mega and 34 or 22, mega and 4 or 3, refs.lights)
+
+	if mega then
+		-- أشواك على الظهر وعروق متوهجة
+		for i = -1, 1 do
+			BM(torso, V(i * 3, 2.5, 3.8), V(i * 4.2, 6.5, 7.5), 1.3, goldL, METAL)
+			BM(torso, V(i * 4.2, 6.5, 7.5), V(i * 4.5, 7.6, 8.6), 0.7, accent, NEON)
+		end
+		for i = 1, 6 do
+			local x = Util.rand(-5, 5)
+			local vein = D(torso, V(0.25, Util.rand(2, 4), 0.15), CF(x, Util.rand(-3, 3), -3.86) * CFrame.Angles(0, 0, rad(Util.rand(-40, 40))), accent, NEON)
+			table.insert(refs.glow, vein)
+		end
+		-- حزام عملات
+		for i = 0, 9 do
+			local a = i / 10 * math.pi * 2
+			local n = V(math.sin(a), 0, -math.cos(a))
+			local pos = V(n.X * 6.4, -4.4, n.Z * 4.2)
+			Kit.coin(torso, pos, n, 0.7, goldL, deep)
+		end
+	end
+
+	-----------------------------------------------------------------
+	-- الرأس
+	-----------------------------------------------------------------
+	D(head, V(5.9, 1.2, 5.9), CF(0, 2.3, 0), goldL)                            -- خوذة
+	D(head, V(6.0, 0.9, 1.3), CF(0, 0.95, -2.8) * CFrame.Angles(rad(-12), 0, 0), goldD) -- حاجب
+	for _, sx in ipairs({ -1, 1 }) do
+		local eye = D(head, V(1.5, 0.5, 0.4), CF(sx * 1.25, 0.2, -2.85) * CFrame.Angles(0, 0, rad(14 * sx)), glow, NEON)
+		table.insert(refs.eyes, eye)
+		table.insert(refs.glow, eye)
+		D(head, V(1.1, 2.1, 3.2), CF(sx * 2.95, -0.5, -0.6), goldD)             -- خدود
+		local bolt = D(head, V(0.8, 1.7, 1.7), CF(sx * 3.05, 0.5, 0.6), goldL)
+		bolt.Shape = Enum.PartType.Cylinder
+	end
+	local emblem = D(head, V(1, 1, 0.3), CF(0, 1.85, -3.05) * CFrame.Angles(0, 0, rad(45)), glow, NEON)
+	table.insert(refs.glow, emblem)
+	local mouthGlow = D(head, V(3.6, 0.35, 2.6), CF(0, -2.42, -1.3), accent, NEON)
+	table.insert(refs.glow, mouthGlow)
+	refs.eyeLight = Kit.light(head, glow, mega and 18 or 12, 2.5, refs.lights)
+	-- الفك
+	for _, sx in ipairs({ -1, 1 }) do
+		BM(jaw, V(sx * 1.5, 0.6, -1.7), V(sx * 1.4, 1.5, -1.8), 0.5, goldL, METAL)  -- أنياب
+	end
+	D(jaw, V(4.4, 0.35, 0.4), CF(0, -0.3, -2.0), deep)
+
+	if mega then
+		for _, sx in ipairs({ -1, 1 }) do
+			BM(head, V(sx * 2.4, 1.9, 0), V(sx * 4.6, 5.4, 1.2), 1.15, goldL, METAL)    -- قرون
+			BM(head, V(sx * 4.6, 5.4, 1.2), V(sx * 5.0, 6.8, 1.6), 0.6, accent, NEON)
+		end
+		for i = -1, 1 do
+			BM(head, V(i * 1.6, 2.8, -1), V(i * 1.9, 4.4 - math.abs(i) * 0.6, -1.2), 0.7, goldL, METAL) -- تاج
+			local tip = D(head, V(0.5, 0.5, 0.5), CF(i * 1.9, 4.5 - math.abs(i) * 0.6, -1.2), accent, NEON)
+			table.insert(refs.glow, tip)
+		end
+	end
+
+	-----------------------------------------------------------------
+	-- الأذرع والقبضات
+	-----------------------------------------------------------------
+	for _, info in ipairs({ { P.ra, 1, "R" }, { P.la, -1, "L" } }) do
+		local arm, sx, key = info[1], info[2], info[3]
+		D(arm, V(7.4, 3.4, 7.4), CF(sx * 0.4, 5.6, 0), goldL)                       -- كتفية
+		D(arm, V(6.6, 1, 6.6), CF(sx * 0.4, 3.6, 0), goldD)
+		Kit.coin(arm, V(sx * 4.15, 5.6, 0), V(sx, 0, 0), 1.4, goldL, deep, glow)
+		for _, y in ipairs({ 1.6, -0.9 }) do
+			D(arm, V(5.6, 0.8, 5.6), CF(0, y, 0), deep)
+		end
+		D(arm, V(5.8, 4.2, 5.8), CF(0, -3.4, 0), goldD)                            -- ساعد
+		local fist = D(arm, V(6.8, 6.2, 6.8), CF(0, -8.3, -0.2), gold)             -- قبضة
+		fist.Name = "Fist" .. key
+		refs.fists[key] = fist
+		for i = 0, 3 do
+			D(fist, V(1.4, 1.5, 1.3), CF(-2.25 + i * 1.5, 1.2, -3.55), goldL)        -- مفاصل الأصابع
+			D(fist, V(1.4, 1.4, 1.0), CF(-2.25 + i * 1.5, -1.0, -3.45), goldD)
+		end
+		D(fist, V(1.6, 2.6, 2.4), CF(-sx * 3.6, 0.6, -1.2), goldL)                 -- إبهام
+		Kit.coin(fist, V(0, 0.5, 3.45), V(0, 0, 1), 1.3, goldL, deep, glow)
+		if mega then
+			for i = -1, 1 do
+				BM(arm, V(sx * 1.5 + i * 1.6, 7.1, i * 1.8), V(sx * 2.6 + i * 2.2, 10.2, i * 2.4), 1.1, goldL, METAL)
+			end
+			BM(arm, V(sx * 2.4, -1.2, 1.8), V(sx * 4.8, -2.2, 4.5), 1.0, goldL, METAL)
+			BM(fist, V(-1.5, 2.6, -2.6), V(-1.6, 4.0, -3.4), 0.6, accent, NEON)
+			BM(fist, V(1.5, 2.6, -2.6), V(1.6, 4.0, -3.4), 0.6, accent, NEON)
+		end
+	end
+
+	-----------------------------------------------------------------
+	-- الأرجل
+	-----------------------------------------------------------------
+	for _, leg in ipairs({ P.rl, P.ll }) do
+		D(leg, V(5.6, 3, 6), CF(0, 2.6, 0), goldD)
+		D(leg, V(3.4, 2.4, 1.2), CF(0, 0.2, -3.1), goldL)                          -- ركبة
+		D(leg, V(5.4, 3, 6), CF(0, -2.2, 0), gold)
+		D(leg, V(6.4, 2.2, 8.6), CF(0, -3.4, -1.3), goldD)                         -- قدم
+		for i = -1, 1 do
+			D(leg, V(1.6, 1.4, 1.5), CF(i * 2, -3.8, -5.7), goldL)                 -- أصابع
+		end
+	end
+
+	-----------------------------------------------------------------
+	-- عملات منتشرة + شقوق مخفية
+	-----------------------------------------------------------------
+	local coinColors = { goldL, gold, Color3.fromRGB(255, 225, 120) }
+	for _, limb in ipairs({ torso, P.ra, P.la, P.rl, P.ll, head }) do
+		local n = (limb == torso) and 8 or (limb == head and 2 or 5)
+		for _, c in ipairs(Kit.scatterCoins(limb, n, 0.45, 0.85, coinColors)) do
+			table.insert(refs.coins, c)
+		end
+	end
+	local crackColor = mega and Color3.fromRGB(255, 200, 90) or Color3.fromRGB(255, 240, 160)
+	Kit.cracks(torso, 7, crackColor, refs.cracks)
+	Kit.cracks(head, 3, crackColor, refs.cracks)
+	for _, limb in ipairs({ P.ra, P.la, P.rl, P.ll }) do
+		Kit.cracks(limb, 3, crackColor, refs.cracks)
+	end
+
+	-----------------------------------------------------------------
+	-- جسيمات
+	-----------------------------------------------------------------
+	table.insert(refs.emitters, Kit.emitter(torso, {
+		c0 = Color3.fromRGB(255, 230, 120), s0 = 0.7, s1 = 0, life = 1.4, speed = 2, rate = mega and 20 or 8,
+		light = 1, surface = true, accel = V(0, 3, 0),
+	}))
+	if mega then
+		for _, part in ipairs({ torso, P.ra, P.la }) do
+			table.insert(refs.emitters, Kit.emitter(part, {
+				texture = "rbxasset://textures/particles/fire_main.dds",
+				c0 = Color3.fromRGB(255, 210, 80), c1 = Color3.fromRGB(255, 110, 20),
+				s0 = 3, s1 = 0.5, life = 0.8, speed = 3, rate = 22, light = 1, surface = true,
+				accel = V(0, 10, 0), t0 = 0.3,
+			}))
+		end
+		Kit.light(torso, accent, 45, 2, refs.lights)
+	end
+
+	-----------------------------------------------------------------
+	-- Rig
+	-----------------------------------------------------------------
+	model:PivotTo(cf or CFrame.new())
+	model.Parent = parent
+	local rig = Rig.new(model, joints, {
+		poses = Kit.Poses,
+		head = head,
+		arms = { R = refs.fists.R, L = refs.fists.L },
+		centerY = 14,
+		lift = 3.2,
+	})
+	rig.refs = refs
+	rig.kind = mega and "mega" or "robux"
+	rig.parts = P
+	return rig
+end
+
+-- تشغيل/إطفاء التوهج (عيون، قلب، ...)
+function MonsterRobux.setGlow(rig, amount, dur)
+	dur = dur or 0.3
+	for _, p in ipairs(rig.refs.glow) do
+		Util.tween(p, { Transparency = 1 - amount }, dur)
+	end
+	for _, l in ipairs(rig.refs.lights) do
+		local base = l:GetAttribute("Base") or l.Brightness
+		l:SetAttribute("Base", base)
+		Util.tween(l, { Brightness = base * amount }, dur)
+	end
+end
+
+-- إظهار الشقوق تدريجياً (0 → 1)
+function MonsterRobux.revealCracks(rig, fraction, dur)
+	local list = rig.refs.cracks
+	local n = math.floor(#list * fraction)
+	for i = 1, n do
+		local c = list[i]
+		if c.Transparency > 0.5 then
+			Util.delay(Util.rand(0, dur or 0.5), function()
+				Util.tween(c, { Transparency = 0 }, 0.08)
+			end)
+		end
+	end
+end
+
+return MonsterRobux
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX4E75B07994FE454B8D15384728FC907D"><Properties><string name="Name">MonsterTree</string><ProtectedString name="Source"><![CDATA[--[[
+	MonsterTree (ModuleScript)
+	المكان: ReplicatedStorage > CinematicModules > MonsterTree
+
+	وحش شجرة الثلج العملاق (Giant Frozen Tree Creature) - مستوحى من الكونسبت:
+	لحاء خشبي، أغصان مغطاة بالثلج، قرون أغصان، كريستالات ثلج زرقاء متوهجة،
+	جذور ضخمة، أوراق جليدية، ضباب بارد حول القاعدة.
+
+	MonsterTree.build(parent, cf) → Rig
+]]
+
+local Config = require(script.Parent.Config)
+local Util = require(script.Parent.Util)
+local Rig = require(script.Parent.Rig)
+local Kit = require(script.Parent.MonsterKit)
+
+local MonsterTree = {}
+
+local V = Vector3.new
+local CF = CFrame.new
+local rad = math.rad
+local D, CL = Kit.D, Kit.CL
+
+function MonsterTree.build(parent, cf)
+	local C = Config.Colors
+	local WOOD = Enum.Material.Wood
+	local SNOW = Enum.Material.Snow
+	local NEON = Enum.Material.Neon
+	local GLASS = Enum.Material.Glass
+	local leafColor = Color3.fromRGB(170, 225, 255)
+
+	local d = {
+		legH = 11, legW = 5.4, legD = 5.4, hipX = 3.4,
+		torsoW = 11, torsoH = 13, torsoD = 8,
+		headS = 5.8, armW = 3.6, armL = 17, neckGap = 0.3,
+		color = C.Bark, mat = WOOD,
+	}
+	local model, P, joints = Kit.skeleton("SnowTreeMonster", d)
+	local torso, head, jaw = P.torso, P.head, P.jaw
+	jaw.Color = C.BarkDark
+
+	local refs = { eyes = {}, glow = {}, crystals = {}, lights = {}, branches = {}, snow = {}, emitters = {}, leaves = {} }
+
+	local function barkStrips(limb, n, faceZ)
+		local s = limb.Size
+		for _ = 1, n do
+			local col = (Util.rand(0, 1) > 0.5) and C.BarkDark or C.BarkLight
+			local z = faceZ * (s.Z / 2 + 0.25)
+			D(limb, V(Util.rand(0.7, 1.3), s.Y * Util.rand(0.6, 0.95), 0.8),
+				CF(Util.rand(-0.4, 0.4) * s.X, Util.rand(-0.1, 0.1) * s.Y, z) * CFrame.Angles(0, 0, rad(Util.rand(-7, 7))), col, WOOD)
+		end
+	end
+	local function snowLump(limb, pos, size)
+		local b = Kit.ball(limb, pos, size, C.Snow, SNOW)
+		table.insert(refs.snow, b)
+		return b
+	end
+	local function leaves(limb, pos, size)
+		for _ = 1, 3 do
+			local l = Kit.ball(limb, pos + V(Util.rand(-1, 1), Util.rand(-0.5, 0.8), Util.rand(-1, 1)) * size * 0.5,
+				size * Util.rand(0.6, 1), leafColor, GLASS, 0.3)
+			l.CastShadow = false
+			table.insert(refs.leaves, l)
+		end
+	end
+
+	-----------------------------------------------------------------
+	-- الجذع
+	-----------------------------------------------------------------
+	barkStrips(torso, 9, -1)
+	barkStrips(torso, 6, 1)
+	for _, sx in ipairs({ -1, 1 }) do
+		D(torso, V(0.8, 11, 6), CF(sx * 5.7, 0, 0) * CFrame.Angles(0, 0, rad(sx * 4)), C.BarkDark, WOOD)
+		D(torso, V(4.6, 1.2, 7.4), CF(sx * 3.4, 6.9, 0), C.Snow, SNOW)           -- ثلج الكتف
+		snowLump(torso, V(sx * 4.4, 7.3, -1.2), 2.6)
+		snowLump(torso, V(sx * 2.6, 7.1, 1.8), 2.0)
+	end
+	-- قلب كريستالي في الصدر
+	D(torso, V(3.8, 3.8, 0.7), CF(0, 2.6, -4.15) * CFrame.Angles(0, 0, rad(45)), C.BarkDark, WOOD)
+	local heart = D(torso, V(2.3, 2.3, 0.9), CF(0, 2.6, -4.35) * CFrame.Angles(0, 0, rad(45)), C.IceGlow, NEON)
+	table.insert(refs.glow, heart)
+	refs.heart = heart
+	Kit.light(heart, C.IceGlow, 28, 3, refs.lights)
+	local knot = D(torso, V(0.5, 1.7, 1.7), CF(2.8, -3.2, -4.2) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(35, 22, 15), WOOD)
+	knot.Shape = Enum.PartType.Cylinder
+	-- عناقيد كريستال
+	Kit.crystalCluster(torso, V(0, 3, 4), V(0, 0.6, 1), 7, 2.5, 6.5, refs.crystals, C)
+	Kit.crystalCluster(torso, V(4.5, 6, 0), V(0.7, 1, 0), 5, 2, 5, refs.crystals, C)
+	Kit.crystalCluster(torso, V(-4.5, 6, 0), V(-0.7, 1, 0), 5, 2, 5, refs.crystals, C)
+
+	-----------------------------------------------------------------
+	-- الرأس
+	-----------------------------------------------------------------
+	D(head, V(6.2, 1.2, 1.4), CF(0, 1.0, -2.9) * CFrame.Angles(rad(-15), 0, 0), C.BarkDark, WOOD)
+	for _, sx in ipairs({ -1, 1 }) do
+		D(head, V(1.7, 1.0, 0.3), CF(sx * 1.3, 0.15, -2.95), Color3.fromRGB(20, 14, 10), WOOD)
+		local eye = D(head, V(1.15, 0.45, 0.3), CF(sx * 1.3, 0.15, -3.05) * CFrame.Angles(0, 0, rad(12 * sx)), C.IceGlow, NEON)
+		table.insert(refs.eyes, eye)
+		table.insert(refs.glow, eye)
+		D(head, V(1.2, 2.3, 3.2), CF(sx * 3.0, -0.6, -0.8), C.BarkDark, WOOD)
+	end
+	D(head, V(1, 1.7, 1.1), CF(0, -0.7, -3.1), C.BarkLight, WOOD)               -- أنف
+	D(head, V(6.4, 1.0, 6.4), CF(0, 2.95, 0), C.Snow, SNOW)                     -- ثلج الراس
+	local mouthGlow = D(head, V(3.4, 0.35, 2.4), CF(0, -2.55, -1.4), C.IceGlow, NEON)
+	table.insert(refs.glow, mouthGlow)
+	refs.eyeLight = Kit.light(head, C.IceGlow, 14, 2.5, refs.lights)
+	for i = -2, 2 do
+		local tooth = D(jaw, V(0.5, 0.8, 0.5), CF(i * 0.8, 1.0, -1.8), C.Ice, Enum.Material.Ice)
+		tooth.CastShadow = false
+	end
+	-- قرون أغصان
+	for _, sx in ipairs({ -1, 1 }) do
+		local a = V(sx * 1.8, 2.6, 0.3)
+		local b = V(sx * 4.6, 7.6, 1.0)
+		table.insert(refs.branches, CL(head, a, b, 1.25, C.BarkDark, WOOD))
+		local m = (a + b) / 2
+		table.insert(refs.branches, CL(head, m, V(sx * 7.2, 8.8, 0.2), 0.75, C.Bark, WOOD))
+		table.insert(refs.branches, CL(head, b, V(sx * 4.0, 10.8, -0.6), 0.65, C.Bark, WOOD))
+		table.insert(refs.branches, CL(head, b, V(sx * 6.2, 10.2, 1.6), 0.55, C.Bark, WOOD))
+		snowLump(head, b + V(0, 0.4, 0), 1.4)
+		snowLump(head, V(sx * 7.0, 9.1, 0.2), 1.0)
+		leaves(head, V(sx * 4.0, 11.2, -0.6), 1.6)
+		leaves(head, V(sx * 6.4, 10.6, 1.6), 1.4)
+		Kit.crystalCluster(head, V(sx * 3.2, 5.4, 0.7), V(sx, 0.8, 0), 2, 1.2, 2.4, refs.crystals, C)
+	end
+
+	-----------------------------------------------------------------
+	-- الأذرع (أغصان)
+	-----------------------------------------------------------------
+	for _, info in ipairs({ { P.ra, 1 }, { P.la, -1 } }) do
+		local arm, sx = info[1], info[2]
+		barkStrips(arm, 3, -1)
+		for _, y in ipairs({ 4, -1, -5 }) do
+			D(arm, V(4.1, 0.7, 4.1), CF(0, y, 0) * CFrame.Angles(0, rad(Util.rand(0, 40)), 0), C.BarkDark, WOOD)
+		end
+		D(arm, V(4.4, 0.9, 4.4), CF(0, 8.5, 0), C.Snow, SNOW)
+		snowLump(arm, V(sx * 0.6, 8.9, 0), 2.2)
+		-- أغصان جانبية
+		local t1a, t1b = V(sx * 1.5, 2.5, 0), V(sx * 5.4, 6.4, 0.8)
+		table.insert(refs.branches, CL(arm, t1a, t1b, 0.85, C.Bark, WOOD))
+		table.insert(refs.branches, CL(arm, (t1a + t1b) / 2, V(sx * 4.6, 8.2, -0.6), 0.5, C.Bark, WOOD))
+		snowLump(arm, t1b + V(0, 0.3, 0), 1.2)
+		leaves(arm, t1b + V(sx * 0.4, 0.6, 0), 1.5)
+		local t2a, t2b = V(sx * 1.4, -2.5, 0.6), V(sx * 4.6, -0.8, 3.2)
+		table.insert(refs.branches, CL(arm, t2a, t2b, 0.6, C.Bark, WOOD))
+		leaves(arm, t2b, 1.1)
+		-- مخالب
+		for i, x in ipairs({ -1.2, -0.4, 0.4, 1.2 }) do
+			local claw = CL(arm, V(x, -7.8, -0.4), V(x * 1.9, -11.8 - (i % 2) * 0.6, -2.4), 0.7, C.BarkDark, WOOD)
+			table.insert(refs.branches, claw)
+		end
+		CL(arm, V(-sx * 1.4, -6.8, -0.6), V(-sx * 2.6, -9.5, -2.8), 0.7, C.BarkDark, WOOD)
+		Kit.crystalCluster(arm, V(sx * 1.6, -3, 0), V(sx, 0.4, 0.2), 3, 1.4, 3, refs.crystals, C)
+	end
+
+	-----------------------------------------------------------------
+	-- الأرجل والجذور
+	-----------------------------------------------------------------
+	for _, info in ipairs({ { P.rl, 1 }, { P.ll, -1 } }) do
+		local leg, sx = info[1], info[2]
+		barkStrips(leg, 3, -1)
+		barkStrips(leg, 2, 1)
+		D(leg, V(6.2, 1.0, 6.2), CF(0, -4.4, 0), C.Snow, SNOW)
+		for i = 0, 4 do
+			local a = rad(-60 + i * 60 + (sx > 0 and 30 or -30))
+			local dir = V(math.sin(a) * sx, 0, -math.cos(a))
+			local r = CL(leg, V(dir.X * 1.6, -4.0, dir.Z * 1.6), V(dir.X * 6, -5.6, dir.Z * 6), Util.rand(1.1, 1.6), C.Bark, WOOD)
+			r.Name = "Root"
+			table.insert(refs.branches, r)
+		end
+		Kit.crystalCluster(leg, V(sx * 2.4, 1, -1), V(sx, 0.5, -0.4), 2, 1.2, 2.6, refs.crystals, C)
+	end
+
+	-----------------------------------------------------------------
+	-- ضباب + ثلج متساقط + أضواء
+	-----------------------------------------------------------------
+	local base = Util.part({ Name = "MistBase", Size = V(16, 1, 16), Transparency = 1, CFrame = CF(0, 0.5, 0) }, model)
+	Util.weld(P.root, base)
+	table.insert(refs.emitters, Kit.emitter(base, {
+		texture = "rbxasset://textures/particles/smoke_main.dds",
+		c0 = Color3.fromRGB(215, 235, 255), s0 = 5, s1 = 9, life = 3.5, speed = 1.2, rate = 14,
+		light = 0.2, t0 = 0.55, volume = true, spread = 60,
+	}))
+	local top = Util.part({ Name = "SnowFall", Size = V(30, 1, 30), Transparency = 1, CFrame = CF(0, 36, 0) }, model)
+	Util.weld(P.root, top)
+	table.insert(refs.emitters, Kit.emitter(top, {
+		c0 = Color3.new(1, 1, 1), s0 = 0.45, s1 = 0.3, life = 6, speed = 3, rate = 30, light = 0.5,
+		volume = true, dir = Enum.NormalId.Bottom, spread = 20, accel = V(0, -1, 0),
+	}))
+	table.insert(refs.emitters, Kit.emitter(torso, {
+		c0 = Color3.fromRGB(170, 220, 255), s0 = 0.6, s1 = 0, life = 1.6, speed = 1.5, rate = 12, light = 1, surface = true,
+	}))
+	for _, c in ipairs(refs.crystals) do
+		if c.Material == NEON then
+			table.insert(refs.glow, c)
+		end
+	end
+
+	model:PivotTo(cf or CFrame.new())
+	model.Parent = parent
+	local rig = Rig.new(model, joints, {
+		poses = Kit.Poses,
+		head = head,
+		arms = { R = P.ra, L = P.la },
+		centerY = 17.5,
+		lift = 3,
+	})
+	rig.refs = refs
+	rig.kind = "tree"
+	rig.parts = P
+	return rig
+end
+
+-- خفض/رفع التوهج الجليدي
+function MonsterTree.setGlow(rig, amount, dur)
+	dur = dur or 0.4
+	for _, p in ipairs(rig.refs.glow) do
+		Util.tween(p, { Transparency = 1 - amount }, dur)
+	end
+	local grey = Color3.fromRGB(120, 130, 140)
+	for _, c in ipairs(rig.refs.crystals) do
+		if c.Material ~= Enum.Material.Neon then
+			local base = c:GetAttribute("BaseColor") or c.Color
+			c:SetAttribute("BaseColor", base)
+			Util.tween(c, { Color = base:Lerp(grey, 1 - amount) }, dur)
+		end
+	end
+	for _, l in ipairs(rig.refs.lights) do
+		local b = l:GetAttribute("Base") or l.Brightness
+		l:SetAttribute("Base", b)
+		Util.tween(l, { Brightness = b * amount }, dur)
+	end
+end
+
+return MonsterTree
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0DC0AB2354034988B1763F1990F3428F"><Properties><string name="Name">VFX</string><ProtectedString name="Source"><![CDATA[--[[
+	VFX (ModuleScript)
+	المكان: ReplicatedStorage > CinematicModules > VFX
+
+	كل التأثيرات البصرية (تتأثر بالسلو موشن):
+	shockwave, dust, debris, groundCracks, crater, burst, chargeOrb,
+	arcs, iceSpread, iceExplosion, disintegrate, poof, popText, stomp, explosion
+]]
+
+local Debris = game:GetService("Debris")
+
+local Config = require(script.Parent.Config)
+local Util = require(script.Parent.Util)
+local Kit = require(script.Parent.MonsterKit)
+
+local VFX = {}
+local V = Vector3.new
+local rad = math.rad
+
+VFX.TEX = {
+	smoke = "rbxasset://textures/particles/smoke_main.dds",
+	fire = "rbxasset://textures/particles/fire_main.dds",
+	spark = "rbxasset://textures/particles/sparkles_main.dds",
+}
+
+function VFX.init(parent, groundY)
+	VFX.folder = Instance.new("Folder")
+	VFX.folder.Name = "CineVFX"
+	VFX.folder.Parent = parent
+	VFX.groundY = groundY or 0
+end
+
+local function anchor(pos)
+	return Util.part({ Name = "FX", Size = V(1, 1, 1), Transparency = 1, CFrame = CFrame.new(pos) }, VFX.folder)
+end
+
+local function emitter(parent, o)
+	o.texture = VFX.TEX[o.tex or "spark"]
+	return Kit.emitter(parent, o)
+end
+VFX.emitter = emitter
+
+-- انفجار جسيمات لحظي
+function VFX.burst(pos, o)
+	local a = anchor(pos)
+	local e = emitter(a, o)
+	e.Rate = 0
+	e:Emit(o.count or 20)
+	Debris:AddItem(a, 10)
+	return e
+end
+
+---------------------------------------------------------------------
+-- محاكاة بسيطة (قطع تطير وتسقط مع السلو موشن)
+---------------------------------------------------------------------
+-- items: { {part=, v=Vector3, spin=Vector3} }
+function VFX.simulate(items, o)
+	o = o or {}
+	local g = o.gravity or 110
+	local gy = o.groundY or VFX.groundY
+	local life = o.life or 3
+	local t = 0
+	local unbind
+	for _, it in ipairs(items) do
+		it.cf = it.part.CFrame
+		it.base = it.part.Transparency
+	end
+	unbind = Util.bindUpdate(function(_, sdt)
+		t += sdt
+		for _, it in ipairs(items) do
+			local p = it.part
+			if p.Parent then
+				if not it.rest then
+					it.v += V(0, -g * sdt, 0)
+					local np = it.cf.Position + it.v * sdt
+					local half = math.min(p.Size.X, p.Size.Y, p.Size.Z) / 2
+					if o.bounce ~= false and np.Y < gy + half and it.v.Y < 0 then
+						np = V(np.X, gy + half, np.Z)
+						it.v = V(it.v.X * 0.45, -it.v.Y * 0.3, it.v.Z * 0.45)
+						if math.abs(it.v.Y) < 4 then
+							it.rest = true
+						end
+					end
+					local s = it.spin or Vector3.zero
+					it.cf = CFrame.new(np) * (it.cf - it.cf.Position) * CFrame.Angles(s.X * sdt, s.Y * sdt, s.Z * sdt)
+					p.CFrame = it.cf
+				end
+				if t > life then
+					p.Transparency = math.min(1, it.base + (t - life) / 0.6)
+				end
+			end
+		end
+		if t > life + 0.7 then
+			unbind()
+			for _, it in ipairs(items) do
+				if o.keep ~= true then
+					it.part:Destroy()
+				end
+			end
+		end
+	end)
+end
+
+---------------------------------------------------------------------
+-- موجة صدمة
+---------------------------------------------------------------------
+function VFX.shockwave(pos, o)
+	o = o or {}
+	local color = o.color or Config.Colors.GoldGlow
+	local r = o.radius or 30
+	local dur = o.dur or 0.8
+	local y = (o.groundY or VFX.groundY) + 0.25
+	local center = V(pos.X, y, pos.Z)
+	-- حلقة من قطع
+	local n = 28
+	local segs = {}
+	for i = 1, n do
+		local s = Util.part({ Size = V(1, 0.5, 0.8), Color = color, Material = Enum.Material.Neon, CastShadow = false }, VFX.folder)
+		segs[i] = s
+	end
+	Util.tweenFn(dur, function(e, lin)
+		local rr = 1 + (r - 1) * e
+		local segLen = (2 * math.pi * rr / n) * 1.05
+		for i, s in ipairs(segs) do
+			local a = (i / n) * math.pi * 2
+			s.Size = V(segLen, (o.height or 1.2) * (1 - lin) + 0.1, 0.8 + rr * 0.03)
+			s.CFrame = CFrame.new(center) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -rr)
+			s.Transparency = lin
+		end
+	end, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	-- قرص أرضي
+	local disc = Util.part({
+		Shape = Enum.PartType.Cylinder, Size = V(0.2, 2, 2), Color = color, Material = Enum.Material.Neon,
+		Transparency = 0.5, CastShadow = false, CFrame = CFrame.new(center) * CFrame.Angles(0, 0, math.pi / 2),
+	}, VFX.folder)
+	Util.tween(disc, { Size = V(0.2, r * 1.6, r * 1.6), Transparency = 1 }, dur * 0.8, Enum.EasingStyle.Quart)
+	-- كرة طاقة
+	if o.sphere ~= false then
+		local sph = Util.part({
+			Shape = Enum.PartType.Ball, Size = V(2, 2, 2), Color = color, Material = Enum.Material.ForceField,
+			CastShadow = false, CFrame = CFrame.new(o.sphereAt or pos),
+		}, VFX.folder)
+		Util.tween(sph, { Size = Vector3.one * r * (o.sphereScale or 1.3), Transparency = 1 }, dur * 1.1, Enum.EasingStyle.Quart)
+		Debris:AddItem(sph, dur * 6 + 2)
+	end
+	Debris:AddItem(disc, dur * 6 + 2)
+	task.delay(dur * 6 + 1, function()
+		for _, s in ipairs(segs) do
+			s:Destroy()
+		end
+	end)
+end
+
+---------------------------------------------------------------------
+-- غبار + حطام + شقوق + حفرة
+---------------------------------------------------------------------
+function VFX.dust(pos, o)
+	o = o or {}
+	local c = o.color or Color3.fromRGB(190, 170, 140)
+	VFX.burst(pos + V(0, 1, 0), {
+		tex = "smoke", c0 = c, c1 = c:Lerp(Color3.new(1, 1, 1), 0.3),
+		s0 = o.size or 6, s1 = (o.size or 6) * 2.2, t0 = 0.25, life = o.life or 2.2, speed = o.speed or 18,
+		spread = 80, drag = 4, light = 0, count = o.count or 30, accel = V(0, 2, 0),
+	})
+end
+
+function VFX.debris(pos, o)
+	o = o or {}
+	local items = {}
+	for _ = 1, (o.count or 18) do
+		local s = Util.rand(o.minSize or 0.6, o.maxSize or 2.2)
+		local p = Util.part({
+			Size = V(s, s * Util.rand(0.5, 1), s * Util.rand(0.6, 1.2)),
+			Color = (o.colors and o.colors[Util.randInt(1, #o.colors)]) or o.color or Color3.fromRGB(105, 98, 90),
+			Material = o.material or Enum.Material.Slate,
+			CFrame = CFrame.new(pos + V(Util.rand(-1, 1), 0.6, Util.rand(-1, 1)) * (o.spawnR or 2))
+				* CFrame.Angles(Util.rand(0, 6), Util.rand(0, 6), Util.rand(0, 6)),
+		}, VFX.folder)
+		local dir = V(Util.rand(-1, 1), 0, Util.rand(-1, 1))
+		if dir.Magnitude < 0.1 then
+			dir = V(1, 0, 0)
+		end
+		local f = o.force or 30
+		table.insert(items, {
+			part = p,
+			v = dir.Unit * Util.rand(0.3, 1) * f + V(0, Util.rand(0.6, 1.4) * (o.up or f * 1.2), 0),
+			spin = V(Util.rand(-8, 8), Util.rand(-8, 8), Util.rand(-8, 8)),
+		})
+	end
+	VFX.simulate(items, { life = o.life or 3.5, groundY = o.groundY })
+end
+
+function VFX.groundCracks(pos, o)
+	o = o or {}
+	local n = o.count or 8
+	local len = o.length or 14
+	local y = (o.groundY or VFX.groundY) + 0.04
+	local parts = {}
+	for i = 1, n do
+		local a = (i / n) * math.pi * 2 + Util.rand(-0.3, 0.3)
+		local p0 = V(pos.X, y, pos.Z)
+		for s = 1, 3 do
+			local l = len / 3 * Util.rand(0.7, 1.25)
+			a += Util.rand(-0.45, 0.45)
+			local p1 = p0 + V(math.cos(a), 0, math.sin(a)) * l
+			local w = (o.width or 0.7) * (1 - (s - 1) * 0.25)
+			local part = Util.part({
+				Size = V(w, 0.1, 0.05),
+				Color = o.color or Color3.fromRGB(30, 26, 24),
+				Material = o.glow and Enum.Material.Neon or Enum.Material.Slate,
+				CastShadow = false,
+			}, VFX.folder)
+			local from, to = p0, p1
+			part.CFrame = CFrame.lookAt(from, to)
+			Util.delay((s - 1) * 0.07, function()
+				Util.tweenFn(0.12, function(e)
+					local cur = from:Lerp(to, e)
+					part.Size = V(w, 0.1, math.max((cur - from).Magnitude, 0.05))
+					part.CFrame = CFrame.lookAt((from + cur) / 2, to)
+				end)
+			end)
+			table.insert(parts, part)
+			p0 = p1
+		end
+	end
+	task.delay(o.stay or 7, function()
+		for _, p in ipairs(parts) do
+			Util.tween(p, { Transparency = 1 }, 1)
+			Debris:AddItem(p, 1.5)
+		end
+	end)
+	return parts
+end
+
+function VFX.crater(pos, o)
+	o = o or {}
+	local r = o.radius or 6
+	local y = o.groundY or VFX.groundY
+	local rocks = {}
+	for i = 1, (o.count or 10) do
+		local a = (i / (o.count or 10)) * math.pi * 2 + Util.rand(-0.2, 0.2)
+		local s = Util.rand(1.5, 3) * r / 6
+		local p = Util.part({
+			Size = V(s * 1.4, s, s), Color = o.color or Color3.fromRGB(110, 100, 92), Material = Enum.Material.Slate,
+		}, VFX.folder)
+		local at = V(pos.X + math.cos(a) * r, y, pos.Z + math.sin(a) * r)
+		local final = CFrame.lookAt(at, V(pos.X, y, pos.Z)) * CFrame.Angles(rad(-35), 0, 0) * CFrame.new(0, s * 0.2, 0)
+		p.CFrame = final * CFrame.new(0, -s * 1.5, 0)
+		Util.tween(p, { CFrame = final }, 0.15, Enum.EasingStyle.Back)
+		table.insert(rocks, p)
+	end
+	task.delay(o.stay or 8, function()
+		for _, p in ipairs(rocks) do
+			Util.tween(p, { CFrame = p.CFrame * CFrame.new(0, -4, 0), Transparency = 1 }, 1.2)
+			Debris:AddItem(p, 1.5)
+		end
+	end)
+end
+
+-- خطوة وحش
+function VFX.stomp(pos, scale, color)
+	scale = scale or 1
+	VFX.dust(pos, { size = 3 * scale, count = 10, speed = 10 * scale, life = 1.4, color = color })
+	VFX.shockwave(pos, { radius = 9 * scale, dur = 0.5, height = 0.5, sphere = false, color = Color3.fromRGB(230, 220, 200) })
+	if scale > 1.4 then
+		VFX.groundCracks(pos, { count = 5, length = 5 * scale, width = 0.4 * scale, stay = 4 })
+	end
+end
+
+-- انفجار روبلوكس كلاسيكي (صوت + وميض) بدون ضرر
+function VFX.explosion(pos, radius)
+	if not Config.UseClassicExplosionSound then
+		return
+	end
+	local ex = Instance.new("Explosion")
+	ex.Position = pos
+	ex.BlastRadius = radius or 4
+	ex.BlastPressure = 0
+	ex.DestroyJointRadiusPercent = 0
+	ex.ExplosionType = Enum.ExplosionType.NoCraters
+	ex.Visible = false
+	ex.Parent = VFX.folder
+end
+
+---------------------------------------------------------------------
+-- طاقة
+---------------------------------------------------------------------
+-- كرة شحن ملتصقة بقطعة. ترجع handle:release()
+function VFX.chargeOrb(part, o)
+	o = o or {}
+	local color = o.color or Config.Colors.GoldGlow
+	local orb = Util.part({ Shape = Enum.PartType.Ball, Size = V(0.5, 0.5, 0.5), Color = color, Material = Enum.Material.Neon, CastShadow = false }, VFX.folder)
+	local shell = Util.part({ Shape = Enum.PartType.Ball, Size = V(1, 1, 1), Color = color, Material = Enum.Material.ForceField, CastShadow = false }, VFX.folder)
+	local light = Kit.light(orb, color, 20, 3)
+	local e = emitter(orb, { c0 = color, s0 = 1.2, s1 = 0, life = 0.5, speed = -14, rate = 60, light = 1 })
+	e.Shape = Enum.ParticleEmitterShape.Sphere
+	e.ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward
+	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+	local size = o.size or 6
+	local offset = o.offset or CFrame.new()
+	local unbind = Util.attach(orb, function()
+		local cf = part.CFrame * offset
+		shell.CFrame = cf
+		return cf
+	end)
+	Util.tween(orb, { Size = Vector3.one * size }, o.dur or 1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	Util.tween(shell, { Size = Vector3.one * size * 1.6, Transparency = 0.3 }, o.dur or 1.2)
+	Util.tween(light, { Range = 40, Brightness = 6 }, o.dur or 1.2)
+	local h = {}
+	function h.release()
+		unbind()
+		local pos = orb.Position
+		VFX.burst(pos, { c0 = color, s0 = 2, s1 = 0, life = 0.6, speed = 30, count = 40, light = 1 })
+		orb:Destroy()
+		shell:Destroy()
+		return pos
+	end
+	return h
+end
+
+-- برق/أقواس طاقة متقطعة حول نقطة
+function VFX.arcs(getCenter, o)
+	o = o or {}
+	local color = o.color or Config.Colors.GoldGlow
+	local r = o.radius or 6
+	local pool = {}
+	for i = 1, (o.count or 4) * 5 do
+		pool[i] = Util.part({ Size = V(0.18, 0.18, 1), Color = color, Material = Enum.Material.Neon, CastShadow = false, Transparency = 1 }, VFX.folder)
+	end
+	local stop = false
+	task.spawn(function()
+		local t0 = os.clock()
+		while not stop and os.clock() - t0 < (o.dur or 1.5) do
+			local c = type(getCenter) == "function" and getCenter() or getCenter
+			local idx = 1
+			for _ = 1, (o.count or 4) do
+				local p0 = c + Util.rng:NextUnitVector() * r * 0.3
+				local p1 = c + Util.rng:NextUnitVector() * r
+				local prev = p0
+				for s = 1, 5 do
+					local nxt = p0:Lerp(p1, s / 5) + Util.rng:NextUnitVector() * r * 0.12
+					local seg = pool[idx]
+					idx += 1
+					seg.Size = V(o.width or 0.18, o.width or 0.18, (nxt - prev).Magnitude)
+					seg.CFrame = CFrame.lookAt((prev + nxt) / 2, nxt)
+					seg.Transparency = 0
+					prev = nxt
+				end
+			end
+			task.wait(0.06)
+		end
+		for _, p in ipairs(pool) do
+			p:Destroy()
+		end
+	end)
+	return function()
+		stop = true
+	end
+end
+
+---------------------------------------------------------------------
+-- ثلج وجليد
+---------------------------------------------------------------------
+function VFX.iceSpread(pos, o)
+	o = o or {}
+	local C = Config.Colors
+	local r = o.radius or 22
+	local dur = o.dur or 1.2
+	local y = (o.groundY or VFX.groundY) + 0.08
+	local center = V(pos.X, y, pos.Z)
+	local disc = Util.part({
+		Shape = Enum.PartType.Cylinder, Size = V(0.15, 1, 1), Color = Color3.fromRGB(200, 232, 255),
+		Material = Enum.Material.Ice, Reflectance = 0.2, CastShadow = false,
+		CFrame = CFrame.new(center) * CFrame.Angles(0, 0, math.pi / 2),
+	}, VFX.folder)
+	local glowDisc = Util.part({
+		Shape = Enum.PartType.Cylinder, Size = V(0.1, 1, 1), Color = C.IceGlow, Material = Enum.Material.Neon,
+		Transparency = 0.4, CastShadow = false, CFrame = CFrame.new(center + V(0, 0.05, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+	}, VFX.folder)
+	Util.tween(disc, { Size = V(0.15, r * 2, r * 2) }, dur, Enum.EasingStyle.Quart)
+	Util.tween(glowDisc, { Size = V(0.1, r * 2.1, r * 2.1), Transparency = 1 }, dur * 1.2, Enum.EasingStyle.Quart)
+	local light = Kit.light(anchor(center + V(0, 3, 0)), C.IceGlow, r * 1.5, 0)
+	Util.tween(light, { Brightness = 4 }, dur)
+	VFX.burst(center + V(0, 1, 0), {
+		tex = "smoke", c0 = Color3.fromRGB(220, 240, 255), s0 = 4, s1 = 10, t0 = 0.4, life = 3, speed = 10,
+		spread = 85, drag = 2, count = 25, light = 0.2,
+	})
+	-- كريستالات تطلع من الأرض مع انتشار الثلج
+	local spikes = {}
+	for i = 1, (o.spikes or 18) do
+		local a = Util.rand(0, math.pi * 2)
+		local dist = Util.rand(0.25, 0.95) * r
+		local at = center + V(math.cos(a) * dist, 0, math.sin(a) * dist)
+		local len = Util.rand(2, 5.5) * (o.spikeScale or 1)
+		local dir = (V(math.cos(a), 0, math.sin(a)) * Util.rand(0.2, 0.7) + V(0, 1, 0)).Unit
+		local cf = CFrame.lookAt(at, at + dir) * CFrame.Angles(0, 0, rad(45))
+		local p = Util.part({ Size = V(len * 0.28, len * 0.28, len), Color = C.Ice, Material = Enum.Material.Glass, Transparency = 0.15, Reflectance = 0.3, CastShadow = false }, VFX.folder)
+		p.CFrame = cf * CFrame.new(0, 0, len * 0.6)
+		local final = cf * CFrame.new(0, 0, -len * 0.3)
+		Util.delay(dur * dist / r, function()
+			Util.tween(p, { CFrame = final }, 0.18, Enum.EasingStyle.Back)
+		end)
+		table.insert(spikes, p)
+	end
+	local h = { disc = disc, light = light, spikes = spikes }
+	function h.melt(t)
+		t = t or 1.5
+		for _, p in ipairs(spikes) do
+			Util.tween(p, { Transparency = 1, Size = p.Size * 0.3 }, t)
+			Debris:AddItem(p, t + 0.5)
+		end
+		Util.tween(disc, { Transparency = 1 }, t * 2)
+		Util.tween(light, { Brightness = 0 }, t)
+		Debris:AddItem(disc, t * 2 + 0.5)
+		Debris:AddItem(light.Parent, t + 0.5)
+	end
+	return h
+end
+
+function VFX.iceExplosion(pos, o)
+	o = o or {}
+	local C = Config.Colors
+	local r = o.radius or 20
+	VFX.shockwave(pos, { color = C.IceGlow, radius = r * 1.5, dur = 1, sphereAt = pos, groundY = o.groundY })
+	local flash = Util.part({ Shape = Enum.PartType.Ball, Size = V(2, 2, 2), Color = Color3.fromRGB(220, 240, 255), Material = Enum.Material.Neon, CFrame = CFrame.new(pos), CastShadow = false }, VFX.folder)
+	Util.tween(flash, { Size = Vector3.one * r * 1.3, Transparency = 1 }, 0.6, Enum.EasingStyle.Quart)
+	Debris:AddItem(flash, 3)
+	VFX.burst(pos, { c0 = Color3.new(1, 1, 1), c1 = C.Ice, s0 = 1.2, s1 = 0.2, life = 2.5, speed = 35, count = 120, light = 1, drag = 1.5, accel = V(0, -6, 0) })
+	VFX.burst(pos, { tex = "smoke", c0 = Color3.fromRGB(225, 240, 255), s0 = 6, s1 = 14, t0 = 0.3, life = 3, speed = 16, count = 30, drag = 3 })
+	local items = {}
+	for _ = 1, (o.shards or 26) do
+		local len = Util.rand(1.5, 4)
+		local p = Util.part({
+			Size = V(len * 0.3, len * 0.3, len), Color = C.Ice, Material = Enum.Material.Glass, Transparency = 0.15,
+			Reflectance = 0.3, CFrame = CFrame.new(pos + Util.rng:NextUnitVector() * 3) * CFrame.Angles(Util.rand(0, 6), Util.rand(0, 6), 0),
+			CastShadow = false,
+		}, VFX.folder)
+		table.insert(items, { part = p, v = Util.rng:NextUnitVector() * Util.rand(25, 55) + V(0, 25, 0), spin = V(Util.rand(-10, 10), Util.rand(-10, 10), 0) })
+	end
+	VFX.simulate(items, { life = 2.5, groundY = o.groundY })
+end
+
+---------------------------------------------------------------------
+-- تفكك الوحش إلى عملات ذهبية تطير للأعلى
+---------------------------------------------------------------------
+function VFX.disintegrate(model, o)
+	o = o or {}
+	local dur = o.dur or 2.5
+	local color = o.color or Config.Colors.GoldLight
+	local parts = {}
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") and p.Transparency < 1 then
+			table.insert(parts, p)
+		end
+	end
+	table.sort(parts, function(a, b)
+		return a.Position.Y < b.Position.Y
+	end)
+	local budget = o.coins or 140
+	local per = math.max(1, math.floor(budget / math.max(#parts, 1) + 0.5))
+	for i, p in ipairs(parts) do
+		local delayT = (i / #parts) * dur * (0.8 + Util.rand(0, 0.2))
+		Util.delay(delayT, function()
+			if not p.Parent then
+				return
+			end
+			local items = {}
+			local n = (p.Size.Magnitude > 4) and per + 1 or per
+			for _ = 1, n do
+				if budget <= 0 then
+					break
+				end
+				budget -= 1
+				local s = (o.coinSize or 1) * Util.rand(0.6, 1.2)
+				local local3 = V(Util.rand(-0.5, 0.5) * p.Size.X, Util.rand(-0.5, 0.5) * p.Size.Y, Util.rand(-0.5, 0.5) * p.Size.Z)
+				local c = Util.part({
+					Shape = Enum.PartType.Cylinder, Size = V(s * 0.25, s, s), Color = color,
+					Material = (Util.rand(0, 1) > 0.5) and Enum.Material.Neon or Enum.Material.Foil,
+					CFrame = (p.CFrame * CFrame.new(local3)) * CFrame.Angles(Util.rand(0, 6), Util.rand(0, 6), 0),
+					CastShadow = false,
+				}, VFX.folder)
+				table.insert(items, { part = c, v = V(Util.rand(-4, 4), Util.rand(6, 16), Util.rand(-4, 4)), spin = V(Util.rand(-6, 6), Util.rand(-6, 6), 0) })
+			end
+			VFX.simulate(items, { gravity = -14, bounce = false, life = Util.rand(1.5, 2.5) })
+			Util.tween(p, { Transparency = 1 }, 0.35)
+			for _, ch in ipairs(p:GetChildren()) do
+				if ch:IsA("PointLight") or ch:IsA("ParticleEmitter") then
+					ch.Enabled = false
+				end
+			end
+		end)
+	end
+	-- لمعان عام
+	local cf, size = model:GetBoundingBox()
+	local a = Util.part({ Size = size, Transparency = 1, CFrame = cf }, VFX.folder)
+	local e = emitter(a, { c0 = color, s0 = 1.4, s1 = 0, life = 2, speed = 4, rate = 80, light = 1, volume = true, accel = V(0, 8, 0) })
+	task.delay(dur + 0.5, function()
+		e.Enabled = false
+		Debris:AddItem(a, 4)
+	end)
+end
+
+---------------------------------------------------------------------
+-- كرتوني
+---------------------------------------------------------------------
+function VFX.poof(pos, o)
+	o = o or {}
+	local scale = o.scale or 1
+	local color = o.color or Color3.new(1, 1, 1)
+	for _ = 1, 9 do
+		local b = Util.part({
+			Shape = Enum.PartType.Ball, Size = Vector3.one * Util.rand(1.2, 2) * scale, Color = color,
+			CFrame = CFrame.new(pos + Util.rng:NextUnitVector() * 0.8 * scale), CastShadow = false,
+		}, VFX.folder)
+		local to = b.Position + Util.rng:NextUnitVector() * 2.4 * scale + V(0, 0.8, 0)
+		Util.tween(b, { Size = b.Size * 2.2, Transparency = 1, CFrame = CFrame.new(to) }, 0.6, Enum.EasingStyle.Quad)
+		Debris:AddItem(b, 2)
+	end
+	-- نجوم
+	local a = anchor(pos)
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.new(8 * scale, 0, 8 * scale, 0)
+	bb.AlwaysOnTop = true
+	bb.LightInfluence = 0
+	bb.Parent = a
+	for i = 1, 7 do
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Text = "★"
+		t.Font = Enum.Font.GothamBlack
+		t.TextScaled = true
+		t.TextColor3 = (i % 2 == 0) and Color3.fromRGB(255, 230, 80) or Color3.new(1, 1, 1)
+		t.AnchorPoint = Vector2.new(0.5, 0.5)
+		t.Size = UDim2.fromScale(0.16, 0.16)
+		t.Position = UDim2.fromScale(0.5, 0.5)
+		t.Parent = bb
+		local ang = (i / 7) * math.pi * 2
+		Util.tween(t, { Position = UDim2.fromScale(0.5 + math.cos(ang) * 0.42, 0.5 + math.sin(ang) * 0.42), Rotation = 180, TextTransparency = 1 }, 0.9, Enum.EasingStyle.Quad)
+	end
+	VFX.burst(pos, { c0 = Color3.fromRGB(255, 240, 150), s0 = 0.8, s1 = 0, life = 0.8, speed = 12, count = 25, light = 1 })
+	Debris:AddItem(a, 2)
+end
+
+-- نص كوميكس ينبثق في العالم
+function VFX.popText(pos, text, o)
+	o = o or {}
+	local a = anchor(pos)
+	local size = o.size or 6
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.new(size, 0, size * 0.42, 0)
+	bb.AlwaysOnTop = true
+	bb.LightInfluence = 0
+	bb.Parent = a
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.LuckiestGuy
+	t.TextScaled = true
+	t.Text = text
+	t.TextColor3 = o.color or Color3.fromRGB(255, 230, 80)
+	t.Rotation = o.rotation or Util.rand(-12, 12)
+	t.Parent = bb
+	local st = Instance.new("UIStroke")
+	st.Thickness = 4
+	st.Color = Color3.fromRGB(20, 15, 10)
+	st.Parent = t
+	local sc = Instance.new("UIScale")
+	sc.Scale = 0
+	sc.Parent = t
+	Util.tween(sc, { Scale = 1 }, 0.25, Enum.EasingStyle.Back)
+	Util.tween(bb, { StudsOffsetWorldSpace = V(0, o.rise or 2, 0) }, o.life or 1.4, Enum.EasingStyle.Sine)
+	Util.delay((o.life or 1.4) * 0.7, function()
+		Util.tween(t, { TextTransparency = 1 }, 0.35)
+		Util.tween(st, { Transparency = 1 }, 0.35)
+	end)
+	Debris:AddItem(a, (o.life or 1.4) + 6)
+end
+
+-- هالة مستمرة على قطعة (ترجع emitter)
+function VFX.aura(part, o)
+	o = o or {}
+	return emitter(part, {
+		tex = o.tex or "fire", c0 = o.color or Config.Colors.GoldGlow, c1 = o.color2 or Config.Colors.Gold,
+		s0 = o.size or 2, s1 = 0.2, life = o.life or 0.7, speed = o.speed or 3, rate = o.rate or 40, light = 1,
+		surface = true, accel = V(0, o.up or 8, 0), t0 = 0.2,
+	})
+end
+
+-- درع روبلوكس الكلاسيكي (عند الرسبون)
+function VFX.forceField(model, t)
+	local ff = Instance.new("ForceField")
+	ff.Visible = true
+	ff.Parent = model
+	Debris:AddItem(ff, t or 2)
+end
+
+function VFX.clear()
+	if VFX.folder then
+		VFX.folder:ClearAllChildren()
+	end
+end
+
+return VFX
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX02517716B193479196BFCC8EE7F0C272"><Properties><string name="Name">Environment</string><ProtectedString name="Source"><![CDATA[--[[
+	Environment (ModuleScript)
+	المكان: ReplicatedStorage > CinematicModules > Environment
+
+	يبني ساحة المعركة + الإضاءة السينمائية (وقت الغروب الذهبي)
+	ويحفظ إعدادات الإضاءة الأصلية ويرجعها بعد النهاية.
+]]
+
+local Lighting = game:GetService("Lighting")
+
+local Util = require(script.Parent.Util)
+
+local Env = {}
+local V = Vector3.new
+local rad = math.rad
+
+local saved = nil
+local LIGHT_PROPS = {
+	"Brightness", "ClockTime", "Ambient", "OutdoorAmbient", "ExposureCompensation",
+	"EnvironmentDiffuseScale", "EnvironmentSpecularScale", "GlobalShadows", "ColorShift_Top", "ShadowSoftness",
+}
+
+---------------------------------------------------------------------
+-- الإضاءة
+---------------------------------------------------------------------
+function Env.setupLighting()
+	saved = { props = {}, disabled = {} }
+	for _, k in ipairs(LIGHT_PROPS) do
+		saved.props[k] = Lighting[k]
+	end
+	-- نطفي مؤثرات المكان الأصلية مؤقتاً
+	for _, c in ipairs(Lighting:GetChildren()) do
+		if c:IsA("PostEffect") or c:IsA("Atmosphere") then
+			if c.ClassName ~= "Atmosphere" then
+				if c.Enabled then
+					table.insert(saved.disabled, c)
+					c.Enabled = false
+				end
+			else
+				c.Parent = nil
+				table.insert(saved.disabled, c)
+			end
+		end
+	end
+
+	Lighting.ClockTime = 17.4
+	Lighting.Brightness = 2.6
+	Lighting.Ambient = Color3.fromRGB(70, 62, 78)
+	Lighting.OutdoorAmbient = Color3.fromRGB(120, 110, 130)
+	Lighting.ExposureCompensation = 0.1
+	Lighting.EnvironmentDiffuseScale = 1
+	Lighting.EnvironmentSpecularScale = 1
+	Lighting.GlobalShadows = true
+	Lighting.ShadowSoftness = 0.25
+	Lighting.ColorShift_Top = Color3.fromRGB(255, 220, 170)
+
+	local fx = {}
+	fx.atmosphere = Util.create("Atmosphere", {
+		Name = "CineAtmosphere", Density = 0.32, Offset = 0.15, Color = Color3.fromRGB(230, 200, 170),
+		Decay = Color3.fromRGB(120, 90, 110), Glare = 0.4, Haze = 1.6,
+	}, Lighting)
+	fx.bloom = Util.create("BloomEffect", { Name = "CineBloom", Intensity = 0.9, Size = 32, Threshold = 1.4 }, Lighting)
+	fx.cc = Util.create("ColorCorrectionEffect", {
+		Name = "CineCC", Contrast = 0.14, Saturation = 0.16, Brightness = 0.02, TintColor = Color3.fromRGB(255, 244, 230),
+	}, Lighting)
+	fx.rays = Util.create("SunRaysEffect", { Name = "CineRays", Intensity = 0.08, Spread = 0.8 }, Lighting)
+	fx.dof = Util.create("DepthOfFieldEffect", {
+		Name = "CineDOF", Enabled = false, FarIntensity = 0.25, FocusDistance = 20, InFocusRadius = 25, NearIntensity = 0.4,
+	}, Lighting)
+	Env.fx = fx
+	return fx
+end
+
+-- أجواء حسب المشهد
+function Env.mood(name, dur)
+	local fx = Env.fx
+	if not fx then
+		return
+	end
+	dur = dur or 1.5
+	if name == "golden" then
+		Util.tween(fx.cc, { TintColor = Color3.fromRGB(255, 244, 230), Saturation = 0.16, Contrast = 0.14 }, dur)
+		Util.tween(fx.atmosphere, { Color = Color3.fromRGB(230, 200, 170), Density = 0.32 }, dur)
+		Util.tween(Lighting, { ClockTime = 17.4, Brightness = 2.6 }, dur)
+	elseif name == "frozen" then
+		Util.tween(fx.cc, { TintColor = Color3.fromRGB(220, 238, 255), Saturation = 0.05, Contrast = 0.16 }, dur)
+		Util.tween(fx.atmosphere, { Color = Color3.fromRGB(200, 225, 245), Density = 0.4 }, dur)
+		Util.tween(Lighting, { ClockTime = 16.8, Brightness = 2.3 }, dur)
+	elseif name == "doom" then
+		Util.tween(fx.cc, { TintColor = Color3.fromRGB(255, 215, 170), Saturation = 0.28, Contrast = 0.26, Brightness = -0.02 }, dur)
+		Util.tween(fx.atmosphere, { Color = Color3.fromRGB(200, 120, 70), Decay = Color3.fromRGB(90, 40, 30), Density = 0.42 }, dur)
+		Util.tween(Lighting, { ClockTime = 17.9, Brightness = 2.1 }, dur)
+	elseif name == "victory" then
+		Util.tween(fx.cc, { TintColor = Color3.fromRGB(255, 240, 210), Saturation = 0.22, Contrast = 0.18, Brightness = 0.03 }, dur)
+		Util.tween(fx.atmosphere, { Color = Color3.fromRGB(240, 200, 150), Decay = Color3.fromRGB(130, 90, 100), Density = 0.3 }, dur)
+		Util.tween(Lighting, { ClockTime = 17.6, Brightness = 2.7 }, dur)
+	end
+end
+
+function Env.restoreLighting()
+	if not saved then
+		return
+	end
+	for k, v in pairs(saved.props) do
+		pcall(function()
+			Lighting[k] = v
+		end)
+	end
+	for _, name in ipairs({ "CineAtmosphere", "CineBloom", "CineCC", "CineRays", "CineDOF" }) do
+		local c = Lighting:FindFirstChild(name)
+		if c then
+			c:Destroy()
+		end
+	end
+	for _, c in ipairs(saved.disabled) do
+		if c:IsA("Atmosphere") then
+			c.Parent = Lighting
+		else
+			c.Enabled = true
+		end
+	end
+	saved = nil
+	Env.fx = nil
+end
+
+---------------------------------------------------------------------
+-- الساحة
+---------------------------------------------------------------------
+function Env.build(origin)
+	local folder = Instance.new("Folder")
+	folder.Name = "CinematicArena"
+	local O = origin
+	local function P(props)
+		local p = Util.part(props, folder)
+		p.CastShadow = props.CastShadow ~= false
+		return p
+	end
+
+	-- الأرض
+	P({ Name = "Ground", Size = V(900, 4, 900), CFrame = CFrame.new(O + V(0, -2, 0)), Color = Color3.fromRGB(96, 128, 78), Material = Enum.Material.Grass })
+	-- حلبة حجرية دائرية
+	P({ Name = "ArenaRing", Shape = Enum.PartType.Cylinder, Size = V(0.4, 132, 132), CFrame = CFrame.new(O + V(0, -0.15, 0)) * CFrame.Angles(0, 0, rad(90)), Color = Color3.fromRGB(150, 140, 128), Material = Enum.Material.Slate })
+	P({ Name = "ArenaInner", Shape = Enum.PartType.Cylinder, Size = V(0.42, 120, 120), CFrame = CFrame.new(O + V(0, -0.14, 0)) * CFrame.Angles(0, 0, rad(90)), Color = Color3.fromRGB(176, 164, 148), Material = Enum.Material.Cobblestone })
+	-- خطوط زخرفية بالوسط: نصف ذهبي ونصف جليدي
+	P({ Name = "CenterGold", Size = V(2, 0.1, 50), CFrame = CFrame.new(O + V(0, 0.02, 30)), Color = Color3.fromRGB(255, 196, 60), Material = Enum.Material.Neon, CastShadow = false })
+	P({ Name = "CenterIce", Size = V(2, 0.1, 50), CFrame = CFrame.new(O + V(0, 0.02, -30)), Color = Color3.fromRGB(120, 200, 255), Material = Enum.Material.Neon, CastShadow = false })
+
+	-- أعمدة حول الحلبة
+	for i = 0, 15 do
+		local a = (i / 16) * math.pi * 2
+		local pos = O + V(math.cos(a) * 70, 0, math.sin(a) * 70)
+		local gold = math.sin(a) > 0
+		local h = 14 + (i % 2) * 4
+		P({ Size = V(4, h, 4), CFrame = CFrame.new(pos + V(0, h / 2, 0)), Color = Color3.fromRGB(120, 112, 104), Material = Enum.Material.Slate })
+		P({ Size = V(5, 1.2, 5), CFrame = CFrame.new(pos + V(0, h + 0.6, 0)), Color = Color3.fromRGB(90, 84, 78), Material = Enum.Material.Slate })
+		local orb = P({ Shape = Enum.PartType.Ball, Size = V(2.4, 2.4, 2.4), CFrame = CFrame.new(pos + V(0, h + 2.4, 0)), Color = gold and Color3.fromRGB(255, 196, 60) or Color3.fromRGB(110, 195, 255), Material = Enum.Material.Neon, CastShadow = false })
+		local l = Instance.new("PointLight")
+		l.Color = orb.Color
+		l.Range = 16
+		l.Brightness = 1.5
+		l.Parent = orb
+		P({ Size = V(5.5, 1, 5.5), CFrame = CFrame.new(pos + V(0, 0.5, 0)), Color = Color3.fromRGB(100, 94, 88), Material = Enum.Material.Slate })
+	end
+
+	-- صخور
+	local rng = Random.new(77)
+	for _ = 1, 40 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local d = rng:NextNumber(80, 200)
+		local s = rng:NextNumber(3, 12)
+		P({ Size = V(s * rng:NextNumber(1, 1.8), s * rng:NextNumber(0.6, 1.2), s), CFrame = CFrame.new(O + V(math.cos(a) * d, s * 0.3, math.sin(a) * d)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6), rng:NextNumber(-0.3, 0.3)), Color = Color3.fromRGB(118, 112, 106), Material = Enum.Material.Rock })
+	end
+
+	-- أشجار صنوبر
+	for _ = 1, 55 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local d = rng:NextNumber(95, 260)
+		local pos = O + V(math.cos(a) * d, 0, math.sin(a) * d)
+		local h = rng:NextNumber(18, 34)
+		P({ Size = V(2, h * 0.4, 2), CFrame = CFrame.new(pos + V(0, h * 0.2, 0)), Color = Color3.fromRGB(90, 62, 40), Material = Enum.Material.Wood })
+		for k = 0, 3 do
+			local w = (h * 0.42) * (1 - k * 0.22)
+			local snowy = d > 150
+			P({ Size = V(w, h * 0.22, w), CFrame = CFrame.new(pos + V(0, h * 0.3 + k * h * 0.17, 0)) * CFrame.Angles(0, rad(45 * k), 0), Color = snowy and Color3.fromRGB(220, 232, 240) or Color3.fromRGB(46, 92, 58), Material = snowy and Enum.Material.Snow or Enum.Material.Grass })
+		end
+	end
+
+	-- جبال بعيدة
+	for i = 0, 13 do
+		local a = (i / 14) * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
+		local d = rng:NextNumber(380, 430)
+		local h = rng:NextNumber(110, 200)
+		local w = rng:NextNumber(150, 230)
+		local pos = O + V(math.cos(a) * d, 0, math.sin(a) * d)
+		local cf = CFrame.lookAt(pos, O) * CFrame.Angles(rad(rng:NextNumber(-6, 6)), 0, 0)
+		local m = Util.part({ Size = V(w, h, w * 0.8), CFrame = cf * CFrame.new(0, h * 0.25, 0) * CFrame.Angles(0, rad(45), rad(45)), Color = Color3.fromRGB(110, 104, 120), Material = Enum.Material.Rock, CastShadow = false }, folder)
+		local cap = Util.part({ Size = m.Size * 0.32, CFrame = m.CFrame * CFrame.new(m.Size.X * 0.34, m.Size.Y * 0.34, 0), Color = Color3.fromRGB(240, 245, 255), Material = Enum.Material.Snow, CastShadow = false }, folder)
+		cap.Size = V(m.Size.X * 0.32, m.Size.Y * 0.32, m.Size.Z * 1.01)
+	end
+
+	folder.Parent = workspace
+	Env.folder = folder
+	Env.origin = O
+	Env.groundY = O.Y
+	return folder
+end
+
+function Env.destroy()
+	if Env.folder then
+		Env.folder:Destroy()
+		Env.folder = nil
+	end
+end
+
+return Env
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBXB5B4ABC53CF24B2984EC927094152FAE"><Properties><string name="Name">CameraDirector</string><ProtectedString name="Source"><![CDATA[--[[
+	CameraDirector (ModuleScript)
+	المكان: ReplicatedStorage > CinematicModules > CameraDirector
+
+	مخرج الكاميرا السينمائية:
+	cut / move / track / orbit / shake / fovKick / focus (Depth of Field)
+	+ إطارات جاهزة: rel (بالنسبة لشخصية) و around (حول نقطة)
+]]
+
+local RunService = game:GetService("RunService")
+
+local Util = require(script.Parent.Util)
+
+local Cam = {}
+local V = Vector3.new
+
+Cam.cf = CFrame.new()
+Cam.fov = 60
+Cam.follow = nil
+Cam.shakeAmp = 0
+Cam.shakeDecay = 4
+Cam.shakeFreq = 18
+Cam.fovOffset = 0
+Cam.handheld = 0.06 -- اهتزاز يد خفيف دائم (واقعية)
+Cam.env = nil
+
+local t = 0
+local running = false
+
+local function update(dt)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	if camera.CameraType ~= Enum.CameraType.Scriptable then
+		camera.CameraType = Enum.CameraType.Scriptable
+	end
+	t += dt
+	local cf = Cam.cf
+	if Cam.follow then
+		local ok, res = pcall(Cam.follow, dt)
+		if ok and res then
+			cf = res
+			Cam.cf = res
+		end
+	end
+	-- اهتزاز
+	local amp = Cam.shakeAmp
+	local hh = Cam.handheld
+	local nx = math.noise(t * Cam.shakeFreq, 1.7)
+	local ny = math.noise(t * Cam.shakeFreq, 5.3)
+	local nz = math.noise(t * Cam.shakeFreq, 9.1)
+	local hx = math.noise(t * 0.6, 11.2) * hh
+	local hy = math.noise(t * 0.6, 23.9) * hh
+	local shake = CFrame.new(nx * amp * 0.6, ny * amp * 0.6, 0)
+		* CFrame.Angles(math.rad(ny * amp * 2 + hx * 3), math.rad(nx * amp * 2 + hy * 3), math.rad(nz * amp * 1.5))
+	Cam.shakeAmp = amp * math.exp(-Cam.shakeDecay * dt)
+	if Cam.shakeAmp < 0.002 then
+		Cam.shakeAmp = 0
+	end
+	camera.CFrame = cf * shake
+	camera.FieldOfView = math.clamp(Cam.fov + Cam.fovOffset, 5, 110)
+end
+
+function Cam.start(env)
+	Cam.env = env
+	if running then
+		return
+	end
+	running = true
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Scriptable
+	RunService:BindToRenderStep("CinematicCamera", Enum.RenderPriority.Camera.Value + 1, update)
+end
+
+function Cam.stop()
+	if not running then
+		return
+	end
+	running = false
+	RunService:UnbindFromRenderStep("CinematicCamera")
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Custom
+	camera.FieldOfView = 70
+	Cam.follow = nil
+	Cam.focus(false)
+end
+
+---------------------------------------------------------------------
+-- لقطات
+---------------------------------------------------------------------
+function Cam.cut(cf, fov)
+	Cam.follow = nil
+	if Cam.moveTween then
+		Util.cancel(Cam.moveTween)
+	end
+	Cam.cf = cf
+	if fov then
+		if Cam.fovTween then
+			Util.cancel(Cam.fovTween)
+		end
+		Cam.fov = fov
+	end
+end
+
+function Cam.move(cf, dur, style, dir, fov)
+	Cam.follow = nil
+	if Cam.moveTween then
+		Util.cancel(Cam.moveTween)
+	end
+	local from = Cam.cf
+	Cam.moveTween = Util.tweenFn(dur, function(e)
+		Cam.cf = from:Lerp(cf, e)
+	end, style or Enum.EasingStyle.Sine, dir or Enum.EasingDirection.InOut)
+	if fov then
+		Cam.zoom(fov, dur, style, dir)
+	end
+	return Cam.moveTween
+end
+
+function Cam.zoom(fov, dur, style, dir)
+	if Cam.fovTween then
+		Util.cancel(Cam.fovTween)
+	end
+	local from = Cam.fov
+	Cam.fovTween = Util.tweenFn(dur or 0.5, function(e)
+		Cam.fov = from + (fov - from) * e
+	end, style or Enum.EasingStyle.Sine, dir or Enum.EasingDirection.InOut)
+	return Cam.fovTween
+end
+
+-- تتبع ديناميكي: fn(dt) ترجع CFrame (مع تنعيم اختياري)
+function Cam.track(fn, smooth)
+	if Cam.moveTween then
+		Util.cancel(Cam.moveTween)
+	end
+	if smooth then
+		local cur = nil
+		Cam.follow = function(dt)
+			local target = fn(dt)
+			if not cur then
+				cur = target
+			end
+			cur = cur:Lerp(target, 1 - math.exp(-smooth * dt))
+			return cur
+		end
+	else
+		Cam.follow = fn
+	end
+end
+
+function Cam.stopTrack()
+	Cam.follow = nil
+end
+
+-- دوران حول نقطة/دالة مركز
+function Cam.orbit(center, radius, height, a0, a1, dur, style, lookHeight)
+	if Cam.moveTween then
+		Util.cancel(Cam.moveTween)
+	end
+	Cam.follow = nil
+	Cam.moveTween = Util.tweenFn(dur, function(e)
+		local c = type(center) == "function" and center() or center
+		local a = math.rad(a0 + (a1 - a0) * e)
+		local pos = c + V(math.sin(a) * radius, height, math.cos(a) * radius)
+		Cam.cf = CFrame.lookAt(pos, c + V(0, lookHeight or 0, 0))
+	end, style or Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	return Cam.moveTween
+end
+
+---------------------------------------------------------------------
+-- تأثيرات
+---------------------------------------------------------------------
+function Cam.shake(amp, decay, freq)
+	Cam.shakeAmp = math.max(Cam.shakeAmp, amp)
+	Cam.shakeDecay = decay or 4
+	Cam.shakeFreq = freq or 18
+end
+
+-- اهتزاز مستمر لمدة (هدير/شحن)
+function Cam.rumble(amp, dur)
+	local stop = false
+	task.spawn(function()
+		local t0 = os.clock()
+		while not stop and os.clock() - t0 < dur do
+			Cam.shake(amp, 6, 22)
+			task.wait(0.05)
+		end
+	end)
+	return function()
+		stop = true
+	end
+end
+
+function Cam.fovKick(amount, dur)
+	Cam.fovOffset = amount
+	Util.tweenFn(dur or 0.4, function(e)
+		Cam.fovOffset = amount * (1 - e)
+	end, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, true)
+end
+
+-- عمق ميدان (تركيز سينمائي)
+function Cam.focus(on, dist, radius)
+	local dof = Cam.env and Cam.env.fx and Cam.env.fx.dof
+	if not dof then
+		return
+	end
+	dof.Enabled = on and true or false
+	if on then
+		dof.FocusDistance = dist or 10
+		dof.InFocusRadius = radius or 6
+	end
+end
+
+---------------------------------------------------------------------
+-- مساعدات إطارات
+---------------------------------------------------------------------
+-- إطار بالنسبة لشخصية: offset و look محلية (الأمام = -Z) بوحدات حجمها الأصلي
+function Cam.rel(rig, offset, look)
+	local p = rig:point(offset)
+	local l = rig:point(look or V(0, offset.Y, 0))
+	return CFrame.lookAt(p, l)
+end
+
+-- إطار حول نقطة: زاوية yaw بالدرجات
+function Cam.around(target, yaw, dist, height, lookHeight)
+	local a = math.rad(yaw)
+	local pos = target + V(math.sin(a) * dist, height, math.cos(a) * dist)
+	return CFrame.lookAt(pos, target + V(0, lookHeight or 0, 0))
+end
+
+function Cam.from(pos, look)
+	return CFrame.lookAt(pos, look)
+end
+
+return Cam
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX225BE692CA3743C1809B043DF3FB2668"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[--[[
+	UI (ModuleScript)
+	المكان: ReplicatedStorage > CinematicModules > UI
+
+	واجهة سينمائية: أشرطة Letterbox، فينييت، عناوين المشاهد، بطاقة VS،
+	ترجمة حوار (تدعم العربي)، فلاش الشاشة، خطوط السرعة، النص النهائي.
+]]
+
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+
+local Config = require(script.Parent.Config)
+local Util = require(script.Parent.Util)
+
+local UI = {}
+local U2 = UDim2.fromScale
+local Udim2 = UDim2.new
+
+local function new(class, props, parent)
+	return Util.create(class, props, parent)
+end
+
+local function stroke(parent, thick, color)
+	return new("UIStroke", { Thickness = thick or 2, Color = color or Color3.fromRGB(10, 10, 14) }, parent)
+end
+
+function UI.init()
+	local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local gui = new("ScreenGui", {
+		Name = "CinematicUI", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 50,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	}, pg)
+	UI.gui = gui
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
+	end)
+
+	-- فينييت (حواف داكنة)
+	local vig = new("Frame", { Name = "Vignette", Size = U2(1, 1), BackgroundTransparency = 1, ZIndex = 1 }, gui)
+	for i, rot in ipairs({ 0, 90, 180, 270 }) do
+		local f = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = U2(0.5, 0.5),
+			Size = (i % 2 == 1) and U2(1, 1) or U2(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 1,
+		}, vig)
+		new("UIGradient", {
+			Rotation = rot,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.22, 1), NumberSequenceKeypoint.new(1, 1),
+			}),
+		}, f)
+	end
+
+	-- فلاش
+	UI.flashFrame = new("Frame", { Size = U2(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 40 }, gui)
+	-- تعتيم
+	UI.fadeFrame = new("Frame", { Size = U2(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 45 }, gui)
+
+	-- Letterbox
+	UI.barTop = new("Frame", { Size = Udim2(1, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 30 }, gui)
+	UI.barBottom = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = U2(0, 1), Size = Udim2(1, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 30 }, gui)
+
+	-- عنوان المشهد
+	local title = new("Frame", { Name = "SceneTitle", Position = U2(0.05, 0.16), Size = U2(0.5, 0.12), BackgroundTransparency = 1, ZIndex = 35 }, gui)
+	UI.titleSmall = new("TextLabel", {
+		Size = U2(1, 0.35), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextScaled = true,
+		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(255, 210, 90), TextTransparency = 1, ZIndex = 35,
+	}, title)
+	UI.titleBig = new("TextLabel", {
+		Position = U2(0, 0.35), Size = U2(1, 0.65), BackgroundTransparency = 1, Font = Enum.Font.LuckiestGuy, TextScaled = true,
+		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.new(1, 1, 1), TextTransparency = 1, ZIndex = 35,
+	}, title)
+	UI.titleStroke = stroke(UI.titleBig, 3)
+	UI.titleStroke.Transparency = 1
+	UI.titleLine = new("Frame", { Position = U2(0, 1.05), Size = U2(0, 0.04), BackgroundColor3 = Color3.fromRGB(255, 200, 60), BorderSizePixel = 0, ZIndex = 35 }, title)
+
+	-- ترجمة الحوار
+	local sub = new("Frame", { Name = "Subtitle", AnchorPoint = Vector2.new(0.5, 1), Position = U2(0.5, 0.86), Size = U2(0.7, 0.12), BackgroundTransparency = 1, ZIndex = 36 }, gui)
+	UI.subName = new("TextLabel", {
+		Size = U2(1, 0.32), BackgroundTransparency = 1, Font = Enum.Font.LuckiestGuy, TextScaled = true,
+		TextColor3 = Color3.fromRGB(120, 200, 255), TextTransparency = 1, ZIndex = 36,
+	}, sub)
+	UI.subNameStroke = stroke(UI.subName, 2)
+	UI.subNameStroke.Transparency = 1
+	UI.subText = new("TextLabel", {
+		Position = U2(0, 0.34), Size = U2(1, 0.66), BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextScaled = true,
+		TextColor3 = Color3.new(1, 1, 1), TextTransparency = 1, ZIndex = 36, Text = "",
+	}, sub)
+	UI.subStroke = stroke(UI.subText, 3)
+	UI.subStroke.Transparency = 1
+
+	-- خطوط السرعة
+	UI.speed = new("Frame", { Size = U2(1, 1), BackgroundTransparency = 1, ZIndex = 20, Visible = false }, gui)
+	for i = 1, 36 do
+		local ang = (i / 36) * 360 + Util.rand(-4, 4)
+		local holder = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = U2(0.5, 0.5), Size = U2(1.6, 0.004), BackgroundTransparency = 1, Rotation = ang, ZIndex = 20 }, UI.speed)
+		new("Frame", {
+			AnchorPoint = Vector2.new(1, 0.5), Position = U2(1, 0.5), Size = U2(Util.rand(0.12, 0.3), 1),
+			BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 20,
+		}, holder)
+	end
+
+	-- النص النهائي
+	UI.final = new("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = U2(0.5, 0.42), Size = U2(0.8, 0.2), BackgroundTransparency = 1,
+		Font = Enum.Font.LuckiestGuy, TextScaled = true, Text = Config.FinalText, TextColor3 = Color3.new(1, 1, 1),
+		Visible = false, ZIndex = 38,
+	}, gui)
+	UI.finalGrad = new("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 240, 160)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 190, 30)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 120, 10)),
+		}),
+		Rotation = 90,
+	}, UI.final)
+	UI.finalStroke = stroke(UI.final, 6, Color3.fromRGB(40, 20, 0))
+	UI.finalScale = new("UIScale", { Scale = 0 }, UI.final)
+	UI.finalShine = new("Frame", { Size = U2(0.12, 1.4), Position = U2(-0.2, -0.2), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.6, BorderSizePixel = 0, Rotation = 20, ZIndex = 39 }, UI.final)
+	UI.final.ClipsDescendants = false
+	UI.replayHint = new("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0), Position = U2(0.5, 0.56), Size = U2(0.4, 0.04), BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold, TextScaled = true, Text = "اضغط R لإعادة المشهد", TextColor3 = Color3.new(1, 1, 1),
+		TextTransparency = 1, ZIndex = 38,
+	}, gui)
+	return gui
+end
+
+---------------------------------------------------------------------
+function UI.letterbox(on, dur)
+	if not Config.Letterbox then
+		return
+	end
+	local h = on and 0.11 or 0
+	Util.tween(UI.barTop, { Size = UDim2.new(1, 0, h, 0) }, dur or 0.8, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, true)
+	Util.tween(UI.barBottom, { Size = UDim2.new(1, 0, h, 0) }, dur or 0.8, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, true)
+end
+
+function UI.fade(toBlack, dur)
+	return Util.tween(UI.fadeFrame, { BackgroundTransparency = toBlack and 0 or 1 }, dur or 1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, true)
+end
+
+function UI.flash(color, strength, dur)
+	UI.flashFrame.BackgroundColor3 = color or Color3.new(1, 1, 1)
+	UI.flashFrame.BackgroundTransparency = 1 - (strength or 0.8)
+	Util.tween(UI.flashFrame, { BackgroundTransparency = 1 }, dur or 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, true)
+end
+
+function UI.speedLines(dur, color)
+	UI.speed.Visible = true
+	for _, h in ipairs(UI.speed:GetChildren()) do
+		local line = h:FindFirstChildOfClass("Frame")
+		if line then
+			line.BackgroundColor3 = color or Color3.new(1, 1, 1)
+		end
+	end
+	task.spawn(function()
+		local t0 = os.clock()
+		while os.clock() - t0 < (dur or 1) do
+			for _, h in ipairs(UI.speed:GetChildren()) do
+				h.Rotation += Util.rand(-3, 3)
+				local line = h:FindFirstChildOfClass("Frame")
+				if line then
+					line.BackgroundTransparency = Util.rand(0.2, 0.9)
+				end
+			end
+			task.wait(0.04)
+		end
+		UI.speed.Visible = false
+	end)
+end
+
+function UI.sceneTitle(small, big, hold)
+	if not Config.ShowSceneTitles then
+		return
+	end
+	task.spawn(function()
+		UI.titleSmall.Text = small
+		UI.titleBig.Text = big
+		UI.titleLine.Size = U2(0, 0.04)
+		UI.titleSmall.Position = U2(-0.05, 0)
+		UI.titleBig.Position = U2(-0.05, 0.35)
+		Util.tween(UI.titleSmall, { TextTransparency = 0, Position = U2(0, 0) }, 0.5, Enum.EasingStyle.Quart, nil, true)
+		task.wait(0.12)
+		Util.tween(UI.titleBig, { TextTransparency = 0, Position = U2(0, 0.35) }, 0.5, Enum.EasingStyle.Quart, nil, true)
+		Util.tween(UI.titleStroke, { Transparency = 0 }, 0.5, nil, nil, true)
+		Util.tween(UI.titleLine, { Size = U2(0.6, 0.04) }, 0.6, Enum.EasingStyle.Quart, nil, true)
+		task.wait(hold or 2.4)
+		Util.tween(UI.titleSmall, { TextTransparency = 1 }, 0.5, nil, nil, true)
+		Util.tween(UI.titleBig, { TextTransparency = 1 }, 0.5, nil, nil, true)
+		Util.tween(UI.titleStroke, { Transparency = 1 }, 0.5, nil, nil, true)
+		Util.tween(UI.titleLine, { Size = U2(0, 0.04) }, 0.5, nil, nil, true)
+	end)
+end
+
+-- بطاقة VS على طريقة ألعاب القتال
+function UI.versus(n1, n2, c1, c2, dur)
+	task.spawn(function()
+		local root = new("Frame", { Size = U2(1, 1), BackgroundTransparency = 1, ZIndex = 37 }, UI.gui)
+		local left = new("Frame", { Position = U2(-0.6, 0.38), Size = U2(0.55, 0.13), BackgroundColor3 = c1, BorderSizePixel = 0, ZIndex = 37, Rotation = -4 }, root)
+		local right = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = U2(1.6, 0.52), Size = U2(0.55, 0.13), BackgroundColor3 = c2, BorderSizePixel = 0, ZIndex = 37, Rotation = -4 }, root)
+		for _, f in ipairs({ left, right }) do
+			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(1, 0.6) }) }, f)
+		end
+		local t1 = new("TextLabel", { Size = U2(0.9, 0.8), Position = U2(0.08, 0.1), BackgroundTransparency = 1, Font = Enum.Font.LuckiestGuy, TextScaled = true, Text = n1, TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 38 }, left)
+		stroke(t1, 3)
+		local t2 = new("TextLabel", { Size = U2(0.9, 0.8), Position = U2(0.02, 0.1), BackgroundTransparency = 1, Font = Enum.Font.LuckiestGuy, TextScaled = true, Text = n2, TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 38 }, right)
+		stroke(t2, 3)
+		local vs = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = U2(0.5, 0.5), Size = U2(0.22, 0.2), BackgroundTransparency = 1, Font = Enum.Font.LuckiestGuy, TextScaled = true, Text = "VS", TextColor3 = Color3.fromRGB(255, 70, 60), ZIndex = 39 }, root)
+		stroke(vs, 5)
+		local sc = new("UIScale", { Scale = 0 }, vs)
+		Util.tween(left, { Position = U2(0.02, 0.38) }, 0.45, Enum.EasingStyle.Back, nil, true)
+		Util.tween(right, { Position = U2(0.98, 0.52) }, 0.45, Enum.EasingStyle.Back, nil, true)
+		task.wait(0.35)
+		Util.tween(sc, { Scale = 1 }, 0.35, Enum.EasingStyle.Back, nil, true)
+		UI.flash(Color3.new(1, 1, 1), 0.4, 0.3)
+		task.wait(dur or 2.2)
+		Util.tween(left, { Position = U2(-0.6, 0.38) }, 0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.In, true)
+		Util.tween(right, { Position = U2(1.6, 0.52) }, 0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.In, true)
+		Util.tween(sc, { Scale = 0 }, 0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In, true)
+		task.wait(0.5)
+		root:Destroy()
+	end)
+end
+
+-- حوار مع تأثير الكتابة (يدعم العربي عبر MaxVisibleGraphemes)
+function UI.say(name, text, color, hold)
+	UI.subName.Text = name
+	UI.subName.TextColor3 = color or Color3.new(1, 1, 1)
+	UI.subText.Text = text
+	UI.subText.MaxVisibleGraphemes = 0
+	for _, o in ipairs({ UI.subName, UI.subText }) do
+		Util.tween(o, { TextTransparency = 0 }, 0.2, nil, nil, true)
+	end
+	Util.tween(UI.subStroke, { Transparency = 0 }, 0.2, nil, nil, true)
+	Util.tween(UI.subNameStroke, { Transparency = 0 }, 0.2, nil, nil, true)
+	local n = utf8.len(text) or #text
+	for i = 1, n do
+		UI.subText.MaxVisibleGraphemes = i
+		task.wait(0.035)
+	end
+	UI.subText.MaxVisibleGraphemes = -1
+	task.wait(hold or 1.4)
+end
+
+function UI.clearSay()
+	for _, o in ipairs({ UI.subName, UI.subText }) do
+		Util.tween(o, { TextTransparency = 1 }, 0.25, nil, nil, true)
+	end
+	Util.tween(UI.subStroke, { Transparency = 1 }, 0.25, nil, nil, true)
+	Util.tween(UI.subNameStroke, { Transparency = 1 }, 0.25, nil, nil, true)
+end
+
+function UI.finalText()
+	UI.final.Visible = true
+	UI.finalScale.Scale = 0
+	UI.final.Rotation = -8
+	Util.tween(UI.finalScale, { Scale = 1 }, 0.6, Enum.EasingStyle.Back, nil, true)
+	Util.tween(UI.final, { Rotation = 0 }, 0.6, Enum.EasingStyle.Back, nil, true)
+	UI.flash(Color3.fromRGB(255, 230, 140), 0.7, 0.8)
+	task.spawn(function()
+		task.wait(0.7)
+		for _ = 1, 3 do
+			UI.finalShine.Position = U2(-0.2, -0.2)
+			Util.tween(UI.finalShine, { Position = U2(1.1, -0.2) }, 0.7, Enum.EasingStyle.Sine, nil, true)
+			task.wait(1.4)
+		end
+	end)
+	-- نبض خفيف مستمر
+	task.spawn(function()
+		while UI.gui and UI.final and UI.final.Visible do
+			Util.tween(UI.finalScale, { Scale = 1.05 }, 0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, true)
+			task.wait(0.6)
+			Util.tween(UI.finalScale, { Scale = 1 }, 0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, true)
+			task.wait(0.6)
+		end
+	end)
+end
+
+function UI.showReplay(on)
+	Util.tween(UI.replayHint, { TextTransparency = on and 0.15 or 1 }, 0.5, nil, nil, true)
+end
+
+function UI.destroy()
+	if UI.gui then
+		UI.gui:Destroy()
+		UI.gui = nil
+	end
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, true)
+	end)
+end
+
+return UI
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX7EAF824F908E4A059153469138336CCC"><Properties><string name="Name">SceneKit</string><ProtectedString name="Source"><![CDATA[--[[
+	SceneKit (ModuleScript)
+	المكان: ReplicatedStorage > CinematicModules > SceneKit
+
+	أدوات مشتركة للمشاهد: عملة الروبوكس، كرة الطاقة، خطوات الوحوش،
+	ضربة أرضية كاملة (impact)، أشواك الجليد، تكسير الأغصان.
+]]
+
+local Config = require(script.Parent.Config)
+local Util = require(script.Parent.Util)
+local VFX = require(script.Parent.VFX)
+
+local Kit = {}
+local V = Vector3.new
+local rad = math.rad
+
+---------------------------------------------------------------------
+-- عملة الروبوكس (محورها X = وجه العملة)
+---------------------------------------------------------------------
+function Kit.makeCoin(parent, r)
+	local C = Config.Colors
+	local model = Instance.new("Model")
+	model.Name = "RobuxCoin"
+	local body = Util.part({ Name = "Body", Shape = Enum.PartType.Cylinder, Size = V(r * 0.3, r * 2, r * 2), Color = C.GoldLight, Material = Enum.Material.Foil, Reflectance = 0.1 }, model)
+	local rim = Util.part({ Shape = Enum.PartType.Cylinder, Size = V(r * 0.24, r * 2.25, r * 2.25), Color = C.GoldDark, Material = Enum.Material.Metal }, model)
+	local ring = Util.part({ Shape = Enum.PartType.Cylinder, Size = V(r * 0.34, r * 1.55, r * 1.55), Color = C.Gold, Material = Enum.Material.Metal }, model)
+	local emblem = Util.part({ Size = V(r * 0.38, r * 0.8, r * 0.8), Color = C.GoldGlow, Material = Enum.Material.Neon, CFrame = CFrame.Angles(rad(15), 0, 0) }, model)
+	local hole = Util.part({ Size = V(r * 0.4, r * 0.36, r * 0.36), Color = C.GoldDeep, Material = Enum.Material.Metal, CFrame = CFrame.Angles(rad(15), 0, 0) }, model)
+	for _, p in ipairs({ rim, ring, emblem, hole }) do
+		Util.weld(body, p)
+	end
+	local light = Instance.new("PointLight")
+	light.Color = C.GoldGlow
+	light.Range = 6
+	light.Brightness = 1
+	light.Parent = body
+	model.PrimaryPart = body
+	model.Parent = parent
+	return model, { body = body, emblem = emblem, light = light }
+end
+
+function Kit.coinGlow(refs, amount, dur)
+	Util.tween(refs.light, { Brightness = 1 + amount * 9, Range = 6 + amount * 24 }, dur or 0.4)
+	Util.tween(refs.emblem, { Color = Config.Colors.GoldGlow:Lerp(Color3.new(1, 1, 1), amount * 0.6) }, dur or 0.4)
+end
+
+---------------------------------------------------------------------
+-- كرة طاقة ذهبية (بقايا الوحش)
+---------------------------------------------------------------------
+function Kit.makeOrb(parent, pos, color)
+	color = color or Config.Colors.GoldGlow
+	local model = Instance.new("Model")
+	model.Name = "EnergyOrb"
+	local core = Util.part({ Name = "Core", Shape = Enum.PartType.Ball, Size = V(2.4, 2.4, 2.4), Color = color, Material = Enum.Material.Neon, CastShadow = false, CFrame = CFrame.new(pos) }, model)
+	local shell = Util.part({ Shape = Enum.PartType.Ball, Size = V(4, 4, 4), Color = color, Material = Enum.Material.ForceField, CastShadow = false, CFrame = CFrame.new(pos) }, model)
+	Util.weld(core, shell)
+	core.Anchored = true
+	local l = Instance.new("PointLight")
+	l.Color = color
+	l.Range = 18
+	l.Brightness = 3
+	l.Parent = core
+	VFX.emitter(core, { c0 = color, s0 = 0.8, s1 = 0, life = 1.2, speed = 2, rate = 30, light = 1, accel = V(0, 3, 0) })
+	model.PrimaryPart = core
+	model.Parent = parent
+	local t0 = Util.clock
+	local unbind
+	unbind = Util.bindUpdate(function()
+		if not model.Parent then
+			unbind()
+			return
+		end
+		if model:GetAttribute("Bob") ~= false then
+			local t = Util.clock - t0
+			local base = model:GetAttribute("Base") or pos
+			model:PivotTo(CFrame.new(base + V(0, math.sin(t * 2) * 0.5, 0)) * CFrame.Angles(0, t, 0))
+		end
+	end)
+	model:SetAttribute("Base", pos)
+	return model
+end
+
+---------------------------------------------------------------------
+-- خطوات
+---------------------------------------------------------------------
+function Kit.monsterSteps(ctx, rig)
+	rig.onStep = function(r, side)
+		local leg = side == "R" and r.parts.rl or r.parts.ll
+		local p = leg.Position
+		local s = r:scale()
+		VFX.stomp(V(p.X, ctx.gy, p.Z), s)
+		ctx.Cam.shake(0.2 * s, 5)
+		Util.sound("MonsterStep", { pitchJitter = true, speed = 0.4 / s })
+	end
+end
+
+function Kit.humanSteps(rig)
+	rig.onStep = function(r)
+		Util.sound("Footstep", { volume = 0.25 * r:scale(), pitchJitter = true, speed = 1.2 / math.sqrt(r:scale()) })
+	end
+end
+
+---------------------------------------------------------------------
+-- ضربة أرضية كاملة
+---------------------------------------------------------------------
+function Kit.impact(ctx, pos, o)
+	o = o or {}
+	local s = o.scale or 1
+	local color = o.color or Config.Colors.GoldGlow
+	local g = V(pos.X, ctx.gy, pos.Z)
+	VFX.shockwave(g, { radius = 28 * s, color = color, dur = 0.9, sphereAt = pos })
+	VFX.dust(g, { size = 6 * s, count = 35, speed = 20 * s })
+	VFX.debris(g, { count = math.floor(18 * math.min(s, 1.6)), force = 30 * s, maxSize = 2.2 * s })
+	VFX.groundCracks(g, { count = 9, length = 15 * s, width = 0.7 * s, glow = o.glowCracks, color = o.glowCracks and color or nil })
+	VFX.crater(g, { radius = 5 * s })
+	VFX.burst(g + V(0, 1, 0), { c0 = color, s0 = 1.6 * s, s1 = 0, life = 0.8, speed = 35 * s, count = 50, light = 1 })
+	VFX.explosion(g, 4)
+	Util.sound("BigImpact")
+	ctx.Cam.shake(o.shake or 1.4, 2.2)
+	ctx.Cam.fovKick(o.kick or 6, 0.5)
+	if o.flash ~= false then
+		ctx.UI.flash(Color3.new(1, 1, 1), 0.25, 0.3)
+	end
+end
+
+---------------------------------------------------------------------
+-- أشواك جليد + جذور تطلع من الأرض بخط
+---------------------------------------------------------------------
+function Kit.spikeLine(ctx, from, to, n)
+	local C = Config.Colors
+	local dir = Util.dirFlat(from, to)
+	for i = 1, n do
+		local p = from:Lerp(to, i / n)
+		Util.delay(i * 0.06, function()
+			local len = 5 + i * 0.7
+			local at = V(p.X, ctx.gy, p.Z) + V(Util.rand(-1.5, 1.5), 0, Util.rand(-1.5, 1.5))
+			local up = (V(0, 1, 0) + dir * 0.6).Unit
+			local isRoot = i % 2 == 0
+			local part = Util.part({
+				Size = isRoot and V(len * 0.22, len * 0.22, len) or V(len * 0.3, len * 0.3, len),
+				Color = isRoot and C.Bark or C.Ice,
+				Material = isRoot and Enum.Material.Wood or Enum.Material.Glass,
+				Transparency = isRoot and 0 or 0.15,
+				Reflectance = isRoot and 0 or 0.3,
+			}, VFX.folder)
+			local cf = CFrame.lookAt(at, at + up) * CFrame.Angles(0, 0, rad(45))
+			part.CFrame = cf * CFrame.new(0, 0, len * 0.7)
+			Util.tween(part, { CFrame = cf * CFrame.new(0, 0, -len * 0.35) }, 0.14, Enum.EasingStyle.Back)
+			VFX.burst(at + V(0, 1, 0), { c0 = Color3.new(1, 1, 1), c1 = C.Ice, s0 = 0.8, s1 = 0, life = 0.8, speed = 12, count = 12, light = 0.8 })
+			VFX.dust(at, { size = 2.5, count = 6, speed = 6, life = 1.2, color = Color3.fromRGB(220, 230, 240) })
+			ctx.Cam.shake(0.25, 6)
+			Util.delay(3.5, function()
+				Util.tween(part, { CFrame = cf * CFrame.new(0, 0, len * 0.7), Transparency = 1 }, 0.8)
+				task.delay(1.5, function()
+					part:Destroy()
+				end)
+			end)
+		end)
+	end
+end
+
+---------------------------------------------------------------------
+-- تكسير أغصان الشجرة وطيرانها
+---------------------------------------------------------------------
+function Kit.breakBranches(ctx, tree, fraction, push, gentle, extras)
+	local function detach(list, count)
+		local items = {}
+		local i = 0
+		while i < count and #list > 0 do
+			i += 1
+			local b = table.remove(list, Util.randInt(1, #list))
+			if b and b.Parent then
+				for _, w in ipairs(b:GetChildren()) do
+					if w:IsA("Weld") or w:IsA("WeldConstraint") then
+						w:Destroy()
+					end
+				end
+				b.Anchored = true
+				b.Parent = VFX.folder
+				local v = (push or Vector3.zero) * Util.rand(10, 26)
+					+ V(Util.rand(-8, 8), gentle and Util.rand(0, 6) or Util.rand(12, 26), Util.rand(-8, 8))
+				table.insert(items, { part = b, v = v, spin = V(Util.rand(-6, 6), Util.rand(-6, 6), Util.rand(-6, 6)) })
+			end
+		end
+		return items
+	end
+	local refs = tree.refs
+	local items = detach(refs.branches, math.ceil(#refs.branches * fraction))
+	if extras then
+		for _, it in ipairs(detach(refs.leaves, #refs.leaves)) do
+			table.insert(items, it)
+		end
+		for _, it in ipairs(detach(refs.snow, math.ceil(#refs.snow * 0.7))) do
+			table.insert(items, it)
+		end
+	end
+	for _, it in ipairs(items) do
+		VFX.burst(it.part.Position, { c0 = Color3.new(1, 1, 1), c1 = Config.Colors.Ice, s0 = 0.6, s1 = 0, life = 0.8, speed = 8, count = 6, light = 0.6 })
+	end
+	VFX.simulate(items, { life = 4, groundY = ctx.gy })
+end
+
+---------------------------------------------------------------------
+-- مساعدات
+---------------------------------------------------------------------
+-- زاوية التفات الرقبة نحو نقطة (موجب = يسار)
+function Kit.neckYaw(rig, target, limit)
+	local l = rig:getCF():PointToObjectSpace(target)
+	local a = math.deg(math.atan2(-l.X, -l.Z))
+	return math.clamp(a, -(limit or 70), limit or 70)
+end
+
+function Kit.side(dir)
+	return V(-dir.Z, 0, dir.X)
+end
+
+return Kit
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX49D1AF31E45F4ABAB03F6FE16A47A387"><Properties><string name="Name">ScenesA</string><ProtectedString name="Source"><![CDATA[--[[
+	ScenesA (ModuleScript) — المشاهد 1 إلى 4
+	المكان: ReplicatedStorage > CinematicModules > ScenesA
+
+	1) تحول عملة الروبوكس   2) الهجمة الأولى
+	3) استدعاء شجرة الثلج   4) هزيمة وحش الروبوكس
+]]
+
+local Kit = require(script.Parent.SceneKit)
+
+local A = {}
+local V = Vector3.new
+local ES = Enum.EasingStyle
+local ED = Enum.EasingDirection
+
+local function at(ctx, x, z)
+	return ctx.O + V(x, 0, z)
+end
+
+---------------------------------------------------------------------
+-- المشهد 1: عملة الروبوكس تتحول لوحش
+---------------------------------------------------------------------
+function A.scene1(ctx)
+	local U, Cam, UI, VFX, Env, C = ctx.U, ctx.Cam, ctx.UI, ctx.VFX, ctx.Env, ctx.Config.Colors
+	local P, M, s, O = ctx.P, ctx.M, ctx.s, ctx.O
+
+	s.Ppos, s.Mpos, s.MS1 = at(ctx, 0, 18), at(ctx, 0, -18), at(ctx, 11, 3)
+	P:setCF(U.faceCF(s.Ppos, s.Mpos))
+	M:setCF(U.faceCF(s.Mpos, s.Ppos))
+	P:pose("confident", 0)
+	M:pose("stand", 0)
+	P:loop("idle")
+	M:loop("idle")
+	P:expr("smirk", 0)
+	M:expr("neutral", 0)
+	Kit.humanSteps(P)
+	Kit.humanSteps(M)
+	Env.mood("golden", 0)
+
+	-- لقطة افتتاحية واسعة تنزل على الساحة
+	Cam.cut(Cam.around(O, 150, 110, 55, 2), 42)
+	UI.fade(false, 1.6)
+	UI.letterbox(true, 1.2)
+	Cam.move(Cam.around(O, 72, 36, 6, 3), 5.5, ES.Sine, ED.InOut)
+	U.wait(1.4)
+	UI.versus(P.def.Display, M.def.Display, P.theme, M.theme, 2.2)
+	U.wait(3.6)
+	UI.sceneTitle("SCENE 1", "THE ROBUX COIN")
+
+	-- قريبة: mohmmedda مستغرب
+	Cam.cut(Cam.rel(M, V(1.3, 4.6, -5), V(0, 4.4, 0)), 36)
+	Cam.focus(true, 5, 3)
+	M:expr("confused")
+	M:pose({ Neck = V(0, 0, 10) }, 0.4, ES.Back, nil, true)
+	Cam.move(Cam.rel(M, V(0.7, 4.5, -4), V(0, 4.4, 0)), 1.6)
+	U.wait(1.5)
+
+	-- قريبة: poxacot يبتسم بثقة ويطلع العملة
+	Cam.cut(Cam.rel(P, V(-1.5, 4.7, -5.5), V(0, 4.5, 0)), 36)
+	Cam.focus(true, 5.5, 3)
+	Cam.move(Cam.rel(P, V(-0.9, 4.6, -4.3), V(0, 4.5, 0)), 1.4)
+	U.wait(0.7)
+	P:pose("showCoin", 0.45, ES.Back)
+	U.wait(0.25)
+	local coin, cref = Kit.makeCoin(ctx.world, 0.6)
+	local coinMode = "hand"
+	local spinA = 0
+	local unbindCoin = U.bindUpdate(function(_, sdt)
+		if coinMode == "hand" and coin.Parent then
+			spinA += sdt * 1.6
+			local base = P:getCF()
+			local hp = P:hand("R")
+			coin:PivotTo(CFrame.new(hp + base.LookVector * 0.35 + V(0, 0.1, 0)) * (base - base.Position) * CFrame.Angles(0, math.pi / 2 + math.sin(spinA) * 0.4, 0))
+		end
+	end)
+	VFX.burst(P:hand("R"), { c0 = C.GoldGlow, s0 = 0.6, s1 = 0, life = 0.6, speed = 4, count = 12, light = 1 })
+	U.sound("CoinFlip")
+	U.wait(0.5)
+
+	-- لقطة قريبة جداً على العملة
+	Cam.track(function()
+		local c = coin:GetPivot().Position
+		local f = P:getCF().LookVector
+		return CFrame.lookAt(c + f * 2.3 + V(0.5, 0.2, 0), c)
+	end)
+	Cam.zoom(30, 0.2)
+	Cam.focus(true, 2.3, 0.8)
+	Kit.coinGlow(cref, 0.2, 0.5)
+	VFX.burst(coin:GetPivot().Position, { c0 = Color3.new(1, 1, 1), s0 = 0.5, s1 = 0, life = 0.4, speed = 2, count = 6, light = 1 })
+	U.wait(1.6)
+
+	-- قلب العملة بالهواء + سلو موشن
+	Cam.focus(false)
+	Cam.cut(Cam.rel(P, V(4.5, 1.2, -4), V(0, 5, 0)), 55)
+	P:pose("flipWind", 0.25, ES.Quad, ED.InOut)
+	U.wait(0.28)
+	P:pose("flipRelease", 0.14)
+	U.sound("Whoosh")
+	coinMode = "free"
+	local start = coin:GetPivot().Position
+	local look = P:getCF().LookVector
+	local rotBase = (P:getCF() - P:getCF().Position) * CFrame.Angles(0, math.pi / 2, 0)
+	local apex = start + V(0, 13, 0) + look * 2
+	U.setTimeScale(0.35, 0.15)
+	P:expr("excited")
+	local flight = U.tweenFn(1.0, function(e)
+		coin:PivotTo(CFrame.new(start:Lerp(apex, e)) * rotBase * CFrame.Angles(0, 0, e * math.pi * 14))
+	end, ES.Quad, ED.Out)
+	Cam.track(function()
+		local c = coin:GetPivot().Position
+		local r = P:getCF().RightVector
+		return CFrame.lookAt(c + r * 6 - look * 3 + V(0, -3.5, 0), c)
+	end, 8)
+	Cam.zoom(42, 0.5)
+	U.await(flight)
+
+	-- قمة الرمية: العملة تتوهج
+	U.setTimeScale(0.12, 0.2)
+	Kit.coinGlow(cref, 1, 0.25)
+	local stopArcs = VFX.arcs(function()
+		return coin:GetPivot().Position
+	end, { radius = 4, count = 3, dur = 2.2 })
+	VFX.burst(apex, { c0 = C.GoldGlow, s0 = 1, s1 = 0, life = 1, speed = 8, count = 40, light = 1 })
+	UI.flash(C.GoldGlow, 0.35, 0.5)
+	U.sound("CoinGlow")
+	Cam.track(function()
+		local c = coin:GetPivot().Position
+		return CFrame.lookAt(c + look * 3.2 + V(1.2, -0.4, 0), c)
+	end, 4)
+	Cam.zoom(34, 1.5)
+	U.tweenFn(0.3, function(e)
+		coin:PivotTo(CFrame.new(apex) * rotBase * CFrame.Angles(0, 0, e * math.pi * 2))
+	end, ES.Linear)
+	U.wait(0.3)
+
+	-- العملة تطير لمكان التحول وتكبر
+	U.setTimeScale(1, 0.3)
+	local target = s.MS1 + V(0, 5, 0)
+	local from = coin:GetPivot().Position
+	Cam.cut(Cam.from(at(ctx, -20, -34) + V(0, 7, 0), at(ctx, 6, 2) + V(0, 6, 0)), 55)
+	local fly = U.tweenFn(0.75, function(e, lin)
+		coin:PivotTo(CFrame.new(from:Lerp(target, e) + V(0, math.sin(lin * math.pi) * 3, 0)) * CFrame.Angles(0, lin * math.pi * 6, 0))
+	end, ES.Sine, ED.InOut)
+	U.await(fly)
+	M:expr("shocked")
+	M:pose("shocked", 0.3, ES.Back)
+	P:pose("confident", 0.5)
+	P:expr("smirk")
+	U.sound("Transform")
+	local stopR = Cam.rumble(0.22, 1.8)
+	VFX.groundCracks(s.MS1, { glow = true, color = C.GoldGlow, count = 10, length = 16, stay = 10 })
+	task.spawn(function()
+		for i = 1, 5 do
+			VFX.shockwave(s.MS1, { radius = 8 + i * 4, dur = 0.6, color = C.GoldGlow, sphereAt = coin:GetPivot().Position })
+			task.wait(0.33)
+		end
+	end)
+	Cam.move(Cam.from(at(ctx, -12, -24) + V(0, 4, 0), target + V(0, 2, 0)), 1.8, ES.Quad, ED.In)
+	local grow = U.tweenFn(1.8, function(e, lin)
+		coin:ScaleTo(1 + 8 * e)
+		coin:PivotTo(CFrame.new(target + V(0, e * 2.5, 0)) * CFrame.Angles(0, lin * lin * math.pi * 18, 0))
+	end, ES.Quad, ED.In)
+	U.await(grow)
+	stopR()
+	stopArcs()
+
+	-- انفجار التحول
+	UI.flash(Color3.fromRGB(255, 244, 190), 1, 1)
+	local cpos = coin:GetPivot().Position
+	unbindCoin()
+	coin:Destroy()
+	VFX.explosion(cpos, 8)
+	VFX.shockwave(s.MS1, { radius = 48, dur = 1.1, color = C.GoldGlow, sphereAt = cpos })
+	VFX.dust(s.MS1, { size = 8, count = 40, speed = 26 })
+	VFX.debris(s.MS1, { count = 24, force = 40 })
+	VFX.burst(cpos, { c0 = C.GoldGlow, c1 = C.Gold, s0 = 2, s1 = 0, life = 1.2, speed = 45, count = 90, light = 1 })
+	Cam.shake(1.4, 2.5)
+
+	local K = ctx.Config.MonsterScale
+	local mon = ctx.MR.build(ctx.world, U.faceCF(s.MS1, s.Mpos))
+	ctx.mon = mon
+	mon:scaleTo(0.3 * K, 0)
+	mon:pose("crouch", 0)
+	ctx.MR.setGlow(mon, 0, 0)
+	local toM = U.dirFlat(s.MS1, s.Mpos)
+	local side = Kit.side(toM)
+	Cam.cut(Cam.from(s.MS1 + toM * 22 + side * 6 + V(0, 1.2, 0), s.MS1 + V(0, 9, 0)), 62)
+	U.wait(0.4)
+	-- نمو ميكانيكي على مراحل
+	for _, sc in ipairs({ 0.55, 0.8, 1.0 }) do
+		mon:scaleTo(sc * K, 0.3, ES.Back, ED.Out)
+		U.sound("Mechanical", { pitchJitter = true })
+		Cam.shake(0.55, 5)
+		VFX.burst(mon:point(V(0, 14, 0)), { c0 = C.GoldGlow, s0 = 1.2, s1 = 0, life = 0.6, speed = 22, count = 30, light = 1 })
+		VFX.shockwave(s.MS1, { radius = 12 + sc * 12, dur = 0.5, sphere = false })
+		VFX.dust(s.MS1, { size = 4, count = 12, speed = 12 })
+		U.wait(0.55)
+	end
+	mon:pose("rise", 0.9, ES.Quad, ED.InOut)
+	U.wait(0.9)
+
+	-- العيون تشتعل
+	Cam.cut(Cam.rel(mon, V(3, 19.5, -9), V(0, 21.5, 0)), 40)
+	Cam.move(Cam.rel(mon, V(1.6, 20, -7.5), V(0, 21.5, 0)), 1.4)
+	U.wait(0.5)
+	ctx.MR.setGlow(mon, 1, 0.08)
+	U.wait(0.1)
+	ctx.MR.setGlow(mon, 0.2, 0.05)
+	U.wait(0.1)
+	ctx.MR.setGlow(mon, 1, 0.1)
+	U.sound("CoinGlow")
+	UI.flash(C.GoldGlow, 0.25, 0.3)
+	U.wait(0.9)
+
+	-- زئير من زاوية منخفضة
+	Cam.cut(Cam.rel(mon, V(-7, 1.5, -24), V(0, 17, 0)), 66)
+	mon:pose("roar", 0.5, ES.Back)
+	U.sound("Roar")
+	U.wait(0.25)
+	Cam.shake(1.1, 2)
+	Cam.fovKick(8, 0.6)
+	UI.speedLines(1.3, C.GoldGlow)
+	VFX.shockwave(s.MS1, { radius = 36, color = C.GoldGlow, sphereAt = mon:head().Position })
+	VFX.dust(s.MS1, { size = 7, count = 30 })
+	U.wait(1.7)
+	mon:pose("rest", 0.8)
+	mon:loop("beast")
+
+	-- ردة فعل mohmmedda
+	Cam.cut(Cam.rel(M, V(1, 4.4, -4.5), V(0, 4.4, 0)), 38)
+	Cam.focus(true, 4.5, 2)
+	M:expr("scared")
+	M:pose("scared", 0.3)
+	M:loop("shake", 1, 0.25)
+	U.wait(1.3)
+	Cam.focus(false)
+	M:loop("idle")
+end
+
+---------------------------------------------------------------------
+-- المشهد 2: الهجمة الأولى + المراوغة
+---------------------------------------------------------------------
+function A.scene2(ctx)
+	local U, Cam, UI, VFX, C = ctx.U, ctx.Cam, ctx.UI, ctx.VFX, ctx.Config.Colors
+	local M, s, mon = ctx.M, ctx.s, ctx.mon
+	UI.sceneTitle("SCENE 2", "THE FIRST ATTACK")
+
+	local toMon = U.dirFlat(s.Mpos, s.MS1)
+	local side = Kit.side(toMon)
+	s.MS2 = s.Mpos + toMon * 10
+	Kit.monsterSteps(ctx, mon)
+
+	-- الوحش يلتفت ويمشي نحو mohmmedda (لقطة من فوق كتف mohmmedda)
+	Cam.cut(Cam.from(s.Mpos - toMon * 6 + side * 2.5 + V(0, 5, 0), mon:pos() + V(0, 15, 0)), 58)
+	mon:walkTo(s.MS2, 6, "heavy", 1)
+	mon:loop("beast")
+	M:expr("shocked")
+
+	-- يرفع ذراعه ويشحن ضربة ذهبية
+	local monRight = mon:getCF().RightVector
+	mon:pose("raise", 0.9, ES.Quad, ED.InOut)
+	U.sound("Charge")
+	local orb = VFX.chargeOrb(mon.refs.fists.R, { size = 7, dur = 1.4 })
+	local stopR = Cam.rumble(0.15, 1.6)
+	Cam.cut(Cam.from(s.Mpos + side * 12 - toMon * 5 + V(0, 2, 0), mon:pos() + V(0, 18, 0)), 62)
+	Cam.move(Cam.from(s.Mpos + side * 9 - toMon * 3 + V(0, 1.5, 0), mon:pos() + V(0, 20, 0)), 1.0)
+	U.wait(0.6)
+	Cam.track(function()
+		local f = mon.refs.fists.R.Position
+		return CFrame.lookAt(f + monRight * 12 + toMon * 6 + V(0, -5, 0), f)
+	end)
+	Cam.zoom(48, 0.3)
+	UI.speedLines(0.9, C.GoldGlow)
+	U.wait(0.9)
+	stopR()
+
+	-- الضربة + المراوغة بالسلو موشن
+	local dodgeDir = side
+	s.M2 = s.Mpos + dodgeDir * 8
+	local slam = mon:pose("slam", 0.24, ES.Quad, ED.In)
+	U.sound("Whoosh", { speed = 0.6 })
+	U.wait(0.09)
+	U.setTimeScale(0.15, 0.06)
+	Cam.track(function()
+		local p = M:pos()
+		return CFrame.lookAt(p - toMon * 9 + dodgeDir * 2 + V(0, 3, 0), p + V(0, 2.6, 0))
+	end, 7)
+	Cam.zoom(50, 0.1)
+	M:pose("dodge", 0.22)
+	M:expr("determined")
+	U.sound("Jump")
+	local dodge = M:arcTo(U.faceCF(s.M2, s.MS2), 2.4, 0.5, V(0, 360, 0), ES.Quad)
+	U.await(slam)
+	local releasePos = orb.release()
+	local fist = mon.refs.fists.R
+	local ip = V(fist.Position.X, ctx.gy, fist.Position.Z)
+	Kit.impact(ctx, ip, { scale = 1.1, color = C.GoldGlow, glowCracks = true })
+	VFX.burst(releasePos, { c0 = C.GoldGlow, s0 = 3, s1 = 0, life = 0.6, speed = 20, count = 30, light = 1 })
+	U.wait(0.1)
+	U.setTimeScale(1, 0.6)
+	U.await(dodge)
+	M:pose("crouchLand", 0.12)
+	U.sound("Land")
+	VFX.dust(M:pos(), { size = 2, count = 10, speed = 6 })
+	M:moveTo(M:getCF() + dodgeDir * 1.4, 0.35, ES.Quad, ED.Out)
+
+	-- لقطة واسعة للدمار
+	Cam.cut(Cam.around(ip, math.deg(math.atan2(side.X, side.Z)) + 30, 30, 9, 4), 55)
+	U.wait(1.1)
+	M:pose("relieved", 0.4)
+	M:expr("smile")
+
+	-- الوحش مستغرب
+	Cam.cut(Cam.rel(mon, V(-9, 19, -15), V(0, 18, 0)), 46)
+	mon:pose("lookDown", 0.6)
+	U.wait(0.9)
+	local yaw = Kit.neckYaw(mon, s.M2, 65)
+	mon:pose({ Neck = V(4, yaw, 0), Root = V(6, 0, 0), RS = V(30, 0, 26), LS = V(22, 0, -22), Jaw = V(-16, 0, 0) }, 0.35, ES.Back)
+	ctx.MR.setGlow(mon, 0.3, 0.05)
+	U.wait(0.1)
+	ctx.MR.setGlow(mon, 1, 0.1)
+	U.wait(1.0)
+
+	-- mohmmedda يبتسم بثقة
+	Cam.cut(Cam.rel(M, V(-1.1, 4.5, -4.2), V(0, 4.4, 0)), 38)
+	Cam.focus(true, 4.2, 2)
+	M:pose("confident", 0.4)
+	M:expr("smirk")
+	U.wait(1.3)
+	Cam.focus(false)
+	mon:turnTo(s.M2, 0.9)
+	mon:pose("rest", 0.6)
+	U.wait(0.6)
+end
+
+---------------------------------------------------------------------
+-- المشهد 3: كرة الثلج → شجرة الثلج العملاقة
+---------------------------------------------------------------------
+function A.scene3(ctx)
+	local U, Cam, UI, VFX, Env, C = ctx.U, ctx.Cam, ctx.UI, ctx.VFX, ctx.Env, ctx.Config.Colors
+	local M, s, mon = ctx.M, ctx.s, ctx.mon
+	UI.sceneTitle("SCENE 3", "THE SNOW TREE SUMMON")
+
+	local toMon = U.dirFlat(s.M2, s.MS2)
+	local side = Kit.side(toMon)
+	s.TS = s.MS2 + U.dirFlat(s.MS2, s.M2) * 15
+	s.M3 = s.TS - toMon * 9 + side * 8
+
+	-- شقلبة للخلف لمسافة آمنة
+	Cam.cut(Cam.from(s.M2 + side * 16 + toMon * 2 + V(0, 4, 0), (s.M2 + s.M3) / 2 + V(0, 3, 0)), 50)
+	M:pose("crouchLand", 0.15)
+	U.wait(0.18)
+	M:pose("lookUp", 0.2)
+	U.sound("Jump")
+	local flip = M:arcTo(U.faceCF(s.M3, s.MS2), 4.5, 0.8, V(360, 0, 0), ES.Sine)
+	U.await(flip)
+	M:pose("crouchLand", 0.12)
+	U.sound("Land")
+	VFX.dust(s.M3, { size = 2, count = 8, speed = 5 })
+	U.wait(0.3)
+	M:pose("stand", 0.3)
+
+	-- يطلع كرة ثلج
+	M:pose("holdItem", 0.4, ES.Back)
+	U.wait(0.25)
+	local ball = U.part({ Name = "Snowball", Shape = Enum.PartType.Ball, Size = V(0.9, 0.9, 0.9), Color = C.Snow, Material = Enum.Material.Snow }, ctx.world)
+	local bl = Instance.new("PointLight")
+	bl.Color, bl.Range, bl.Brightness = C.IceGlow, 6, 1.5
+	bl.Parent = ball
+	local trail = VFX.emitter(ball, { c0 = Color3.new(1, 1, 1), c1 = C.Ice, s0 = 0.4, s1 = 0, life = 0.7, speed = 1, rate = 20, light = 1 })
+	local unbindBall = U.attach(ball, function()
+		return CFrame.new(M:hand("R") + M:getCF().LookVector * 0.3)
+	end)
+	U.wait(0.05)
+	Cam.cut(Cam.from(M:hand("R") + M:getCF().LookVector * 2.5 + V(0.7, 0.4, 0), M:hand("R")), 32)
+	Cam.focus(true, 2.5, 1)
+	VFX.burst(ball.Position, { c0 = C.Ice, s0 = 0.5, s1 = 0, life = 0.8, speed = 3, count = 16, light = 1 })
+	U.sound("Freeze", { volume = 0.4 })
+	U.wait(1.1)
+	Cam.cut(Cam.rel(M, V(-1.4, 4.6, -4.6), V(0, 4.4, 0)), 38)
+	Cam.focus(true, 4.6, 2)
+	M:expr("smirk")
+	UI.say(M.def.Display, ctx.Config.Dialogue.Snowball, M.theme, 0.7)
+	UI.clearSay()
+	Cam.focus(false)
+
+	-- الرمية
+	Cam.cut(Cam.from(s.M3 + side * 14 - toMon * 6 + V(0, 4, 0), s.TS + V(0, 3, 0)), 55)
+	M:pose("throwWind", 0.35, ES.Quad, ED.InOut)
+	U.wait(0.38)
+	M:pose("throwRelease", 0.12)
+	U.sound("Whoosh")
+	U.wait(0.05)
+	unbindBall()
+	local from = ball.Position
+	local to = V(s.TS.X, ctx.gy + 0.45, s.TS.Z)
+	U.setTimeScale(0.4, 0.1)
+	Cam.track(function()
+		local b = ball.Position
+		return CFrame.lookAt(b + side * 7 + V(0, 2, 0), b)
+	end, 10)
+	local bf = U.tweenFn(0.8, function(_, lin)
+		ball.CFrame = CFrame.new(from:Lerp(to, lin) + V(0, math.sin(lin * math.pi) * 5, 0)) * CFrame.Angles(lin * 12, 0, lin * 8)
+	end, ES.Linear)
+	U.await(bf)
+	U.setTimeScale(1, 0.25)
+
+	-- الثلج ينتشر
+	ball.Material = Enum.Material.Neon
+	U.tween(ball, { Color = C.IceGlow, Size = V(2, 2, 2) }, 0.2)
+	trail.Enabled = false
+	U.sound("Freeze")
+	Cam.cut(Cam.around(s.TS, math.deg(math.atan2(-toMon.X, -toMon.Z)) + 35, 30, 11, 0), 55)
+	ctx.ice = VFX.iceSpread(s.TS, { radius = 24, dur = 1.4 })
+	Env.mood("frozen", 2.5)
+	local stopR = Cam.rumble(0.2, 1.8)
+	U.wait(0.6)
+	ball:Destroy()
+	mon:pose({ Neck = V(-25, 0, 0), Root = V(-6, 0, 0), RH = V(6, 0, 0), LH = V(6, 0, 0) }, 0.5)
+	U.wait(1.0)
+	stopR()
+
+	-- الشجرة تنمو من الأرض
+	local KT = ctx.Config.TreeScale
+	local treeCF = U.faceCF(s.TS, s.MS2)
+	local tree = ctx.MT.build(ctx.world, treeCF * CFrame.new(0, -8, 0))
+	ctx.tree = tree
+	tree:scaleTo(0.08, 0)
+	tree:pose("treeRise", 0)
+	ctx.MT.setGlow(tree, 0.2, 0)
+	U.sound("TreeGrow")
+	local away = U.dirFlat(s.MS2, s.TS)
+	Cam.cut(Cam.from(s.TS + away * 32 + side * 9 + V(0, 2, 0), s.TS + V(0, 12, 0)), 62)
+	Cam.move(Cam.from(s.TS + away * 26 + side * 7 + V(0, 1.4, 0), s.TS + V(0, 22, 0)), 2.8)
+	tree:scaleTo(KT, 2.5, ES.Quart, ED.Out)
+	tree:moveTo(treeCF, 2.0, ES.Quart, ED.Out)
+	VFX.debris(s.TS, { count = 22, force = 26, colors = { C.Snow, C.Ice }, material = Enum.Material.Ice })
+	VFX.burst(s.TS + V(0, 2, 0), { c0 = Color3.new(1, 1, 1), c1 = C.Ice, s0 = 1, s1 = 0, life = 2, speed = 25, count = 80, light = 1 })
+	VFX.dust(s.TS, { size = 7, count = 30, color = Color3.fromRGB(225, 235, 245) })
+	local stopR2 = Cam.rumble(0.35, 2.5)
+	U.wait(1.2)
+	ctx.MT.setGlow(tree, 1, 1.2)
+	U.wait(1.4)
+	stopR2()
+
+	-- زئير الشجرة
+	tree:pose("treeRoar", 0.5, ES.Back)
+	U.sound("Roar", { speed = 0.8 })
+	U.wait(0.2)
+	VFX.shockwave(s.TS, { color = C.IceGlow, radius = 32, sphereAt = tree:head().Position })
+	Cam.shake(0.9, 2.5)
+	UI.speedLines(1.0, Color3.fromRGB(190, 230, 255))
+	U.wait(1.3)
+	tree:pose("rest", 0.6)
+	tree:loop("beast", 0.8, 1)
+	Cam.cut(Cam.rel(M, V(1.6, 3.8, -6), V(0, 3.8, 0)), 45)
+	M:pose("cheer", 0.3, ES.Back)
+	M:expr("excited")
+	U.wait(1.0)
+	M:pose("stand", 0.4)
+
+	-- ضربة الغصن
+	local mid = (s.TS + s.MS2) / 2
+	Cam.cut(Cam.from(mid + side * 58 + V(0, 14, 0), mid + V(0, 13, 0)), 48)
+	tree:pose("swingWind", 0.7, ES.Quad, ED.InOut)
+	U.sound("Whoosh", { speed = 0.5 })
+	U.wait(0.72)
+	mon:pose("surprised", 0.3)
+	tree:pose("swingHit", 0.28, ES.Quad, ED.In)
+	U.wait(0.2)
+	U.setTimeScale(0.12, 0.05)
+	Cam.cut(Cam.rel(mon, V(15, 17, -15), V(0, 18, 0)), 50)
+	local hp = mon:head().Position
+	UI.flash(Color3.new(1, 1, 1), 0.6, 0.3)
+	mon:hitFlash()
+	VFX.burst(hp, { c0 = C.Ice, c1 = Color3.new(1, 1, 1), s0 = 1.5, s1 = 0, life = 0.8, speed = 30, count = 60, light = 1 })
+	VFX.burst(hp, { c0 = C.GoldGlow, s0 = 1, s1 = 0, life = 0.8, speed = 25, count = 40, light = 1 })
+	VFX.shockwave(hp, { color = C.IceGlow, radius = 14, dur = 0.5, sphereAt = hp, groundY = ctx.gy })
+	VFX.explosion(hp, 6)
+	U.sound("BranchHit")
+	Cam.shake(1.5, 2)
+	U.wait(0.12)
+	U.setTimeScale(1, 0.3)
+
+	-- الوحش يطير للخلف
+	local back = U.dirFlat(s.TS, s.MS2)
+	s.MS3 = s.MS2 + back * 22
+	mon:stopLoop(0.1)
+	mon:pose("hurt", 0.2)
+	local K = mon:scale()
+	local land = mon:lieCF(U.faceCF(s.MS3, s.MS3 - back), 3.2 * K)
+	local fly = mon:arcTo(land, 9, 0.95, Vector3.zero, ES.Quad)
+	Cam.track(function()
+		local p = mon:pos()
+		return CFrame.lookAt(p + side * 42 + V(0, 10, 0), p + V(0, 6, 0))
+	end, 5)
+	U.await(fly)
+	mon:pose("lying", 0.2)
+	Kit.impact(ctx, s.MS3, { scale = 1.4, color = C.GoldGlow, shake = 1.8 })
+	tree:pose("rest", 0.8)
+	U.wait(1.2)
+end
+
+---------------------------------------------------------------------
+-- المشهد 4: هزيمة وحش الروبوكس
+---------------------------------------------------------------------
+function A.scene4(ctx)
+	local U, Cam, UI, VFX, C = ctx.U, ctx.Cam, ctx.UI, ctx.VFX, ctx.Config.Colors
+	local M, s, mon, tree, MR = ctx.M, ctx.s, ctx.mon, ctx.tree, ctx.MR
+	UI.sceneTitle("SCENE 4", "THE BEAST FALLS")
+
+	local back = U.dirFlat(s.TS, s.MS2)
+	local side = Kit.side(back)
+	local standCF = U.faceCF(s.MS3, s.MS3 - back)
+	local K = mon:scale()
+
+	-- يحاول يقوم
+	Cam.cut(Cam.from(s.MS3 + side * 30 - back * 6 + V(0, 5, 0), s.MS3 + V(0, 5, 0)), 50)
+	U.wait(0.5)
+	mon:pose("pushUp", 0.9)
+	mon:moveTo(standCF * CFrame.new(0, 2 * K, 0) * CFrame.Angles(math.rad(45), 0, 0), 1.1, ES.Sine, ED.InOut)
+	MR.revealCracks(mon, 0.35, 0.6)
+	U.sound("Crack")
+	Cam.shake(0.3, 4)
+	U.wait(1.2)
+
+	-- الشقوق تنتشر والطاقة تتسرب
+	Cam.cut(Cam.rel(mon, V(7, 15, -13), V(0, 13, 0)), 45)
+	Cam.move(Cam.rel(mon, V(5, 14, -11), V(0, 13, 0)), 1.6)
+	MR.revealCracks(mon, 0.7, 0.8)
+	U.sound("Crack")
+	for i, c in ipairs(mon.refs.cracks) do
+		if i % 4 == 0 then
+			VFX.emitter(c, { c0 = C.GoldGlow, s0 = 0.6, s1 = 0, life = 0.9, speed = 4, rate = 18, light = 1, accel = V(0, 6, 0) })
+		end
+	end
+	task.spawn(function()
+		for _ = 1, 7 do
+			MR.setGlow(mon, U.rand(0.1, 0.4), 0.04)
+			task.wait(U.rand(0.06, 0.15))
+			MR.setGlow(mon, 1, 0.05)
+			task.wait(U.rand(0.1, 0.25))
+		end
+	end)
+	U.wait(1.4)
+
+	-- يسقط على ركبه
+	mon:pose("kneel", 0.8, ES.Quad, ED.In)
+	mon:moveTo(standCF, 0.8, ES.Quad, ED.In)
+	U.wait(0.8)
+	Cam.shake(0.9, 3)
+	VFX.dust(s.MS3, { size = 7, count = 25 })
+	U.sound("BigImpact")
+	MR.revealCracks(mon, 1, 0.4)
+	MR.setGlow(mon, 0.35, 0.5)
+	Cam.cut(Cam.rel(mon, V(-9, 6, -22), V(0, 10, 0)), 56)
+	mon:pose("kneelWeak", 1.3)
+	U.wait(1.3)
+
+	-- يتفكك لعملات روبوكس ذهبية تطير للأعلى
+	U.sound("Disintegrate")
+	UI.flash(C.GoldGlow, 0.4, 0.6)
+	VFX.disintegrate(mon.model, { dur = 2.6, coinSize = 1.1 * K, coins = 160 })
+	Cam.move(Cam.rel(mon, V(-15, 12, -34), V(0, 20, 0)), 3.6)
+	U.wait(3.3)
+	ctx.orb = Kit.makeOrb(ctx.world, s.MS3 + V(0, 5, 0))
+	VFX.burst(s.MS3 + V(0, 5, 0), { c0 = C.GoldGlow, s0 = 1, s1 = 0, life = 1, speed = 10, count = 30, light = 1 })
+	mon:destroy()
+	ctx.mon = nil
+
+	-- الشجرة منتصرة
+	local toTree = U.dirFlat(s.MS3, s.TS)
+	Cam.cut(Cam.from(s.TS - toTree * 22 + Kit.side(toTree) * 6 + V(0, 1, 0), s.TS + V(0, 22, 0)), 62)
+	tree:pose("victory", 0.6, ES.Back)
+	U.sound("Roar", { speed = 0.85 })
+	Cam.shake(0.5, 3)
+	VFX.burst(tree:head().Position, { c0 = Color3.new(1, 1, 1), c1 = C.Ice, s0 = 1, s1 = 0, life = 2, speed = 18, count = 60, light = 1 })
+	U.wait(1.7)
+	tree:pose("rest", 0.8)
+
+	-- mohmmedda يحتفل
+	Cam.cut(Cam.rel(M, V(1.5, 3.8, -6), V(0, 3.6, 0)), 45)
+	M:pose("cheer", 0.3, ES.Back)
+	M:expr("laugh")
+	local jump = M:arcTo(M:getCF(), 1.6, 0.45)
+	U.await(jump)
+	UI.say(M.def.Display, ctx.Config.Dialogue.Laugh, M.theme, 0.6)
+	UI.clearSay()
+	M:pose("confident", 0.4)
+	M:expr("smile")
+end
+
+return A
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBXA7923519F5F94005B7040A013CF7B97B"><Properties><string name="Name">ScenesB</string><ProtectedString name="Source"><![CDATA[--[[
+	ScenesB (ModuleScript) — المشاهد 5 إلى 8
+	المكان: ReplicatedStorage > CinematicModules > ScenesB
+
+	5) التحول الثاني (poxacot ياكل العملة)   6) المعركة النهائية
+	7) اللحظة الأخيرة لـ mohmmedda            8) النهاية الكوميدية
+]]
+
+local Kit = require(script.Parent.SceneKit)
+
+local B = {}
+local V = Vector3.new
+local ES = Enum.EasingStyle
+local ED = Enum.EasingDirection
+
+---------------------------------------------------------------------
+-- المشهد 5: poxacot ياكل عملة عملاقة ويتحول
+---------------------------------------------------------------------
+function B.scene5(ctx)
+	local U, Cam, UI, VFX, Env, C = ctx.U, ctx.Cam, ctx.UI, ctx.VFX, ctx.Env, ctx.Config.Colors
+	local P, M, s = ctx.P, ctx.M, ctx.s
+	UI.sceneTitle("SCENE 5", "THE SECOND TRANSFORMATION")
+	Env.mood("golden", 2.5)
+	local orb = ctx.orb
+	local orbPos = orb:GetPivot().Position
+
+	-- poxacot يشوف بقايا الطاقة
+	P:turnTo(orbPos, 0.6)
+	Cam.cut(Cam.rel(P, V(1.3, 4.6, -5), V(0, 4.5, 0)), 38)
+	Cam.focus(true, 5, 2.5)
+	P:pose("stand", 0.4)
+	P:expr("angry")
+	U.wait(1.1)
+	Cam.cut(Cam.from(P:point(V(1.6, 5, 2.5)), orbPos), 32)
+	Cam.focus(true, (orbPos - P:point(V(1.6, 5, 2.5))).Magnitude, 4)
+	U.wait(1.0)
+	Cam.cut(Cam.rel(P, V(-1, 4.6, -4.2), V(0, 4.5, 0)), 36)
+	Cam.focus(true, 4.2, 2)
+	P:expr("smirk")
+	P:pose({ Neck = V(-6, 0, 8) }, 0.3, ES.Back, nil, true)
+	U.wait(1.0)
+	Cam.focus(false)
+
+	-- الطاقة تطير ليده وتصير عملة عملاقة
+	P:pose("twoHands", 0.5, ES.Back)
+	local look = P:getCF().LookVector
+	Cam.cut(Cam.from(P:pos() + Kit.side(look) * 12 + look * 4 + V(0, 4, 0), (P:pos() + orbPos) / 2 + V(0, 4, 0)), 50)
+	orb:SetAttribute("Bob", false)
+	local from = orb:GetPivot().Position
+	local fly = U.tweenFn(1.1, function(e, lin)
+		local to = (P:hand("R") + P:hand("L")) / 2 + look * 0.8
+		orb:PivotTo(CFrame.new(from:Lerp(to, e) + V(0, math.sin(lin * math.pi) * 4, 0)))
+	end, ES.Sine, ED.InOut)
+	U.await(fly)
+	local hands = (P:hand("R") + P:hand("L")) / 2 + look * 0.8
+	orb:Destroy()
+	UI.flash(C.GoldGlow, 0.5, 0.4)
+	VFX.burst(hands, { c0 = C.GoldGlow, s0 = 1, s1 = 0, life = 0.7, speed = 15, count = 40, light = 1 })
+	U.sound("CoinGlow")
+	local coin, cref = Kit.makeCoin(ctx.world, 1.6)
+	Kit.coinGlow(cref, 0.5, 0.1)
+	local coinScale = 0.2
+	local coinBlend = 0
+	local unbindCoin = U.bindUpdate(function()
+		if not coin.Parent then
+			return
+		end
+		local pc = P:getCF()
+		local h = (P:hand("R") + P:hand("L")) / 2 + pc.LookVector * 0.9
+		local head = P:head()
+		local mouth = (head.CFrame * CFrame.new(0, -0.15 * P:scale(), -0.7 * P:scale())).Position
+		coin:ScaleTo(math.max(coinScale, 0.05))
+		coin:PivotTo(CFrame.new(h:Lerp(mouth, coinBlend)) * (pc - pc.Position) * CFrame.Angles(0, math.pi / 2, 0))
+	end)
+	U.tweenFn(0.4, function(e)
+		coinScale = 0.2 + 0.8 * e
+	end, ES.Back, ED.Out)
+	P:expr("excited")
+	U.wait(0.8)
+
+	-- mohmmedda مستغرب
+	Cam.cut(Cam.rel(M, V(1, 4.4, -4.5), V(0, 4.4, 0)), 38)
+	M:turnTo(P:pos(), 0.3)
+	M:expr("confused")
+	M:pose({ Neck = V(0, 0, 12) }, 0.3, ES.Back, nil, true)
+	U.wait(1.0)
+
+	-- ياكل العملة (كوميدي)
+	Cam.cut(Cam.rel(P, V(0.9, 4.5, -4.6), V(0, 4.4, 0)), 40)
+	P:pose("toMouth", 0.45)
+	U.tweenFn(0.45, function(e)
+		coinBlend = e * 0.75
+	end)
+	U.wait(0.3)
+	P:expr("chomp")
+	U.wait(0.3)
+	for i = 1, 3 do
+		coinScale = 1 - i * 0.3
+		P:expr("chew", 0.05)
+		U.sound("Chomp", { pitchJitter = true })
+		VFX.popText(P:head().Position + V(U.rand(-1, 1), 1.6, 0), "CHOMP!", { size = 4, color = C.GoldLight })
+		VFX.burst(P:head().Position + look * 0.8, { c0 = C.GoldLight, s0 = 0.4, s1 = 0, life = 0.6, speed = 6, count = 12, light = 1, accel = V(0, -20, 0) })
+		Cam.shake(0.15, 8)
+		U.wait(0.2)
+		if i < 3 then
+			P:expr("chomp", 0.05)
+			U.wait(0.22)
+		end
+	end
+	unbindCoin()
+	coin:Destroy()
+	P:expr("chew")
+	U.wait(0.35)
+	P:pose("bigBelly", 0.3, ES.Back)
+	P:expr("gulp")
+	U.sound("Gulp")
+	VFX.popText(P:head().Position + V(0, 2, 0), "GULP!", { size = 5 })
+	U.wait(0.9)
+
+	-- التحول
+	P:expr("shocked")
+	P:highlight(C.GoldGlow, 0.45, 0.6, 0)
+	P:loop("shake", 1, 1)
+	local torso = P:part("Torso")
+	local aura = VFX.aura(torso, { color = C.GoldGlow, size = 1.5, rate = 50 })
+	U.sound("Transform")
+	local stopArcs = VFX.arcs(function()
+		return P:point(V(0, 3, 0))
+	end, { radius = 5, count = 4, dur = 3.4 })
+	local a0 = math.deg(math.atan2(look.X, look.Z))
+	Cam.orbit(P:pos(), 17, 2, a0 - 40, a0 + 70, 3.6, ES.Sine, 6)
+	P:pose("powerUp", 0.8)
+	P:moveTo(P:getCF() + V(0, 1.2, 0), 2.2, ES.Sine, ED.InOut)
+	U.wait(0.5)
+	P:expr("angry")
+	for i, sc in ipairs({ 1.35, 1.8, 2.5 }) do
+		P:scaleTo(sc, 0.35, ES.Back)
+		Cam.shake(0.35 + i * 0.25, 4)
+		VFX.shockwave(P:pos(), { radius = 10 + i * 7, dur = 0.6, color = C.GoldGlow, sphere = false, groundY = ctx.gy })
+		VFX.burst(P:point(V(0, 3, 0)), { c0 = C.GoldGlow, s0 = 1.5, s1 = 0, life = 0.6, speed = 25, count = 40, light = 1 })
+		U.sound("Mechanical", { pitchJitter = true })
+		U.wait(0.65)
+	end
+	UI.speedLines(1.2, C.GoldGlow)
+	U.wait(0.4)
+
+	-- انفجار → الوحش العملاق
+	s.PP = V(P:pos().X, ctx.gy, P:pos().Z)
+	UI.flash(Color3.fromRGB(255, 244, 205), 1, 1.3)
+	VFX.explosion(P:point(V(0, 3, 0)), 10)
+	U.sound("BigImpact")
+	stopArcs()
+	aura.Enabled = false
+	P:setVisible(false)
+	P:stopLoop(0)
+	P:highlight(nil, 1, 0.01, 1)
+	local KM = ctx.Config.MegaScale
+	local toTree = U.dirFlat(s.PP, s.TS)
+	local side = Kit.side(toTree)
+	local mega = ctx.MR.build(ctx.world, U.faceCF(s.PP, s.TS), { mega = true })
+	ctx.mega = mega
+	mega:scaleTo(0.6, 0)
+	mega:pose("crouch", 0)
+	VFX.shockwave(s.PP, { radius = 62, dur = 1.3, color = C.MegaGlow })
+	VFX.dust(s.PP, { size = 10, count = 50, speed = 36 })
+	VFX.debris(s.PP, { count = 30, force = 50, maxSize = 3 })
+	VFX.groundCracks(s.PP, { glow = true, color = C.MegaGlow, count = 12, length = 28, width = 1.2, stay = 25 })
+	VFX.burst(s.PP + V(0, 8, 0), { c0 = C.GoldGlow, c1 = C.MegaGlow, s0 = 3, s1 = 0, life = 1.4, speed = 60, count = 120, light = 1 })
+	Env.mood("doom", 2)
+	Cam.cut(Cam.from(s.PP + toTree * 34 + side * 12 + V(0, 1.5, 0), s.PP + V(0, 22, 0)), 66)
+	mega:scaleTo(KM, 1.7, ES.Quart, ED.Out)
+	mega:pose("rise", 1.5, ES.Quad, ED.InOut)
+	local stopR = Cam.rumble(0.5, 1.8)
+	U.wait(1.8)
+	stopR()
+
+	-- خطوات ثقيلة
+	Kit.monsterSteps(ctx, mega)
+	Cam.cut(Cam.from(s.PP + toTree * 26 - side * 14 + V(0, 0.8, 0), s.PP + V(0, 26, 0)), 62)
+	mega:walkTo(s.PP + toTree * 7, 5, "heavy", 0.9)
+	mega:stopLoop(0.3)
+	s.PP2 = mega:pos()
+
+	-- استعراض + زئير مرعب
+	Cam.cut(Cam.rel(mega, V(-10, 3, -30), V(0, 20, 0)), 64)
+	mega:pose("flex", 0.6, ES.Back)
+	U.sound("Roar", { speed = 0.7 })
+	U.wait(0.3)
+	Cam.shake(1.7, 1.8)
+	Cam.fovKick(10, 0.8)
+	UI.speedLines(1.5, C.MegaGlow)
+	UI.flash(C.MegaGlow, 0.35, 0.5)
+	VFX.shockwave(s.PP2, { radius = 72, dur = 1.4, color = C.MegaGlow, sphereAt = mega:head().Position })
+	VFX.dust(s.PP2, { size = 10, count = 40, speed = 30 })
+	U.wait(1.8)
+	mega:pose("rest", 0.6)
+	mega:loop("beast", 0.8, 1)
+
+	-- ردود الفعل
+	Cam.cut(Cam.rel(M, V(1, 4.4, -4.5), V(0, 4.3, 0)), 38)
+	M:turnTo(mega:pos(), 0.3)
+	M:expr("scared")
+	M:pose("scared", 0.3)
+	M:loop("shake", 1, 0.3)
+	U.wait(1.1)
+	M:loop("idle")
+	ctx.tree:turnTo(mega:pos(), 0.8)
+	ctx.tree:pose("block", 0.5)
+end
+
+---------------------------------------------------------------------
+-- المشهد 6: المعركة النهائية
+---------------------------------------------------------------------
+function B.scene6(ctx)
+	local U, Cam, UI, VFX, Env, C = ctx.U, ctx.Cam, ctx.UI, ctx.VFX, ctx.Env, ctx.Config.Colors
+	local M, s, mega, tree, MT = ctx.M, ctx.s, ctx.mega, ctx.tree, ctx.MT
+	UI.sceneTitle("SCENE 6", "THE FINAL BATTLE")
+	local dir = U.dirFlat(mega:pos(), s.TS)
+	local side = Kit.side(dir)
+
+	-- الهجوم نحو الشجرة
+	Cam.track(function()
+		local p = mega:pos()
+		return CFrame.lookAt(p - dir * 34 + side * 18 + V(0, 9, 0), p + dir * 20 + V(0, 16, 0))
+	end, 4)
+	Cam.zoom(60, 0.3)
+	mega:walkTo(s.TS - dir * 21, 9, "heavy", 1.3)
+	mega:stopLoop(0.2)
+
+	-- 1) ضربة أرضية — الشجرة تصد
+	tree:pose("block", 0.4, ES.Back)
+	mega:pose("raise", 0.6, ES.Quad, ED.InOut)
+	U.sound("Charge")
+	local orb = VFX.chargeOrb(mega.refs.fists.R, { size = 10, dur = 0.6, color = C.MegaGlow })
+	Cam.cut(Cam.from(s.TS + side * 34 - dir * 6 + V(0, 6, 0), (mega:pos() + s.TS) / 2 + V(0, 18, 0)), 56)
+	U.wait(0.65)
+	local slam = mega:pose("slam", 0.22, ES.Quad, ED.In)
+	U.await(slam)
+	orb.release()
+	local f = mega.refs.fists.R.Position
+	Kit.impact(ctx, V(f.X, ctx.gy, f.Z), { scale = 1.9, color = C.MegaGlow, glowCracks = true, shake = 1.9 })
+	U.slowmo(0.25, 0.35, 0.05, 0.3)
+	tree:hitFlash(C.GoldGlow)
+	tree:pose("hurt", 0.25)
+	tree:moveTo(tree:getCF() + dir * 3, 0.35, ES.Quad, ED.Out)
+	MT.setGlow(tree, 0.75, 0.3)
+	M:expr("scared")
+	U.wait(0.9)
+
+	-- رد الشجرة: هجوم الجذور
+	Cam.cut(Cam.from(s.TS - dir * 8 + side * 26 + V(0, 3, 0), (mega:pos() + s.TS) / 2 + V(0, 10, 0)), 58)
+	tree:pose("rootUp", 0.45, ES.Back)
+	U.wait(0.5)
+	tree:pose("rootSlam", 0.2, ES.Quad, ED.In)
+	U.wait(0.2)
+	U.sound("Freeze")
+	Kit.spikeLine(ctx, tree:pos() - dir * 4, mega:pos(), 10)
+	Cam.shake(0.6, 3)
+	U.wait(0.7)
+	mega:hitFlash(C.Ice)
+	mega:pose("hurt", 0.15)
+	U.wait(0.35)
+	mega:pose("roar", 0.4, ES.Back)
+	U.sound("Roar", { speed = 0.7 })
+	Cam.shake(0.8, 2.5)
+	U.wait(0.9)
+
+	-- 2) ضربة جانبية كاسحة — تكسير الأغصان
+	Cam.cut(Cam.from(s.TS - side * 40 - dir * 4 + V(0, 11, 0), (mega:pos() + s.TS) / 2 + V(0, 20, 0)), 55)
+	mega:pose("sweepWind", 0.55, ES.Quad, ED.InOut)
+	tree:pose("block", 0.3)
+	U.wait(0.6)
+	mega:pose("sweepHit", 0.25, ES.Quad, ED.In)
+	U.sound("Whoosh", { speed = 0.45 })
+	U.wait(0.14)
+	U.setTimeScale(0.2, 0.05)
+	Kit.breakBranches(ctx, tree, 0.45, -side, false, false)
+	tree:hitFlash()
+	MT.setGlow(tree, 0.5, 0.3)
+	tree:pose("hurt", 0.2)
+	VFX.burst(tree:head().Position, { c0 = C.Ice, c1 = Color3.new(1, 1, 1), s0 = 1.4, s1 = 0, life = 1, speed = 30, count = 70, light = 1 })
+	U.sound("BranchHit")
+	Cam.shake(1.3, 2.5)
+	UI.flash(Color3.new(1, 1, 1), 0.3, 0.3)
+	U.wait(0.15)
+	U.setTimeScale(1, 0.35)
+	tree:moveTo(tree:getCF() - side * 3 + dir * 2, 0.5, ES.Quad, ED.Out)
+	U.wait(0.6)
+
+	-- mohmmedda يحاول يهرب
+	Cam.cut(Cam.rel(M, V(2.5, 3.5, -7), V(0, 3, 0)), 50)
+	M:expr("scared")
+	local runDir = (U.dirFlat(mega:pos(), M:pos()) + side * 0.4).Unit
+	s.Mrun = M:pos() + runDir * 34
+	task.spawn(function()
+		M:walkTo(s.Mrun, 15, "run", 1)
+	end)
+	U.wait(0.9)
+
+	-- 3) اندفاع ضخم للأمام
+	mega:pose("chargeRun", 0.3)
+	Cam.cut(Cam.from(s.TS + dir * 16 + side * 12 + V(0, 3, 0), mega:pos() + V(0, 20, 0)), 72)
+	U.sound("Roar", { speed = 0.75 })
+	UI.speedLines(1.3, C.MegaGlow)
+	mega:loop("run", 0.55, 1)
+	local chargeEnd = s.TS - dir * 4
+	mega:moveTo(U.faceCF(chargeEnd, chargeEnd + dir), 0.9, ES.Quad, ED.In)
+	U.wait(0.6)
+	mega:pose("tackle", 0.2)
+	U.wait(0.3)
+
+	-- الاصطدام
+	U.setTimeScale(0.15, 0.05)
+	UI.flash(Color3.new(1, 1, 1), 0.8, 0.6)
+	local ip = tree:point(V(0, 15, 0))
+	Kit.impact(ctx, ip, { scale = 2.2, color = C.MegaGlow, shake = 2.3, kick = 12, flash = false })
+	VFX.shockwave(ip, { radius = 60, dur = 1.2, color = C.IceGlow, sphereAt = ip })
+	tree:hitFlash()
+	U.sound("Shatter")
+	tree:moveTo(tree:getCF() + dir * 7, 0.4, ES.Quad, ED.Out)
+	-- الموجة تمسك mohmmedda وتطيّره
+	local flingDir = U.dirFlat(ip, M:pos())
+	s.M4 = V(M:pos().X, ctx.gy, M:pos().Z) + flingDir * 12
+	M:stopLoop(0.05)
+	M:pose("shocked", 0.1)
+	M:expr("scared")
+	U.sound("Oof", { volume = 0.5, speed = 1.3 })
+	local fling = M:arcTo(M:lieCF(U.faceCF(s.M4, ip), 0.5), 6, 1.1, V(720, 0, 0), ES.Quad)
+	U.wait(0.25)
+	U.setTimeScale(1, 0.6)
+	mega:stopLoop(0.2)
+	mega:pose("rest", 0.6)
+	task.spawn(function()
+		U.await(fling)
+		M:pose("lying", 0.15)
+		U.sound("Land")
+		VFX.dust(M:pos(), { size = 2.5, count = 12, speed = 7 })
+	end)
+
+	-- الشجرة تفقد توهجها وتنهار
+	tree:stopLoop()
+	tree:pose("weakened", 0.6)
+	MT.setGlow(tree, 0.08, 2.2)
+	Cam.cut(Cam.from(s.TS + side * 48 + V(0, 12, 0), tree:pos() + V(0, 15, 0)), 50)
+	U.wait(0.9)
+	Kit.breakBranches(ctx, tree, 1, Vector3.zero, true, true)
+	U.sound("Crack")
+	Cam.shake(0.4, 3)
+	U.wait(0.8)
+	local fallCF = tree:getCF() * CFrame.new(0, -1.5, 0) * CFrame.Angles(math.rad(82), 0, 0)
+	tree:moveTo(fallCF, 1.7, ES.Quad, ED.In)
+	U.wait(1.7)
+	local base = tree:point(V(0, 15, 0))
+	Kit.impact(ctx, base, { scale = 1.8, color = C.IceGlow, shake = 1.8 })
+	U.wait(0.6)
+
+	-- انفجار جليدي واختفاء الشجرة
+	local center = tree:point(V(0, 15, 0))
+	VFX.iceExplosion(center, { radius = 26, groundY = ctx.gy })
+	U.sound("Shatter")
+	UI.flash(Color3.fromRGB(205, 232, 255), 0.75, 0.9)
+	tree:destroy()
+	ctx.tree = nil
+	if ctx.ice then
+		ctx.ice.melt(2)
+	end
+	Env.mood("doom", 1.5)
+	U.wait(2.2)
+end
+
+---------------------------------------------------------------------
+-- المشهد 7: اللحظة الأخيرة لـ mohmmedda
+---------------------------------------------------------------------
+function B.scene7(ctx)
+	local U, Cam, UI, VFX, C = ctx.U, ctx.Cam, ctx.UI, ctx.VFX, ctx.Config.Colors
+	local M, s, mega = ctx.M, ctx.s, ctx.mega
+	local lines = ctx.Config.Dialogue.Dying
+	UI.sceneTitle("SCENE 7", "LAST WORDS")
+
+	M:pose("lying", 0.2)
+	M:expr("tired")
+	M:loop("weak")
+	local toM = U.dirFlat(mega:pos(), s.M4)
+
+	-- الوحش يقترب ببطء (لقطة من مستوى mohmmedda)
+	task.spawn(function()
+		mega:walkTo(s.M4 - toM * 16, 4.5, "heavy", 0.7)
+		mega:stopLoop(0.4)
+		mega:pose("loom", 0.9)
+	end)
+	Cam.cut(Cam.from(s.M4 + Kit.side(toM) * 3 + V(0, 1.2, 0), mega:pos() + V(0, 24, 0)), 60)
+	U.wait(2.2)
+
+	-- يرفع راسه نحو poxacot
+	M:pose({ RS = V(0, 0, 45), LS = V(0, 0, -40), RH = V(0, 0, 12), LH = V(0, 0, -8), Neck = V(-48, 0, 0) }, 1.0, ES.Sine)
+	Cam.cut(Cam.rel(M, V(0.9, 2.3, -4.6), V(0, 4.3, 0)), 40)
+	Cam.focus(true, 4.6, 2)
+	U.wait(0.9)
+	M:expr("crying")
+	UI.say(M.def.Display, lines[1], M.theme, 0.6)
+	M:expr("scared")
+	M:loop("shake", 1, 0.15)
+	UI.say(M.def.Display, lines[2], M.theme, 0.6)
+	UI.clearSay()
+
+	-- الوحش يطل عليه من فوق
+	Cam.focus(false)
+	Cam.cut(Cam.from(M:point(V(0, 4.5, -1.2)), mega:head().Position), 58)
+	mega:pose({ Root = V(-22, 0, 0), Neck = V(-25, 0, 0), RS = V(25, 0, 22), LS = V(25, 0, -22), RH = V(22, 0, 0), LH = V(22, 0, 0), Jaw = V(-18, 0, 0) }, 0.8)
+	U.sound("Roar", { speed = 0.55, volume = 0.5 })
+	Cam.shake(0.4, 3)
+	U.wait(1.4)
+
+	Cam.cut(Cam.rel(M, V(-0.7, 2.2, -4.3), V(0, 4.3, 0)), 40)
+	Cam.focus(true, 4.3, 2)
+	M:expr("crying")
+	UI.say(M.def.Display, lines[3], M.theme, 0.8)
+	UI.clearSay()
+
+	-- موت روبلوكسي مبالغ فيه
+	M:loop("shake", 1, 0.5)
+	M:pose("reachUp", 0.7, ES.Sine)
+	U.wait(1.0)
+	M:stopLoop(0.05)
+	M:pose("dead", 0.2, ES.Bounce)
+	M:expr("dead")
+	U.sound("Oof")
+	VFX.popText(M:point(V(0, 5, 0)) + V(0, 1.5, 0), "OOF!", { color = Color3.new(1, 1, 1), size = 4 })
+	Cam.shake(0.2, 6)
+	U.wait(0.8)
+	Cam.focus(false)
+	Cam.cut(Cam.from(M:pos() + Kit.side(toM) * 9 + V(0, 5, 0), M:point(V(0, 3, 0))), 50)
+	U.wait(0.3)
+	VFX.poof(M:point(V(0, 3, 0)), { scale = 1.3 })
+	U.sound("Poof")
+	M:setVisible(false)
+	U.wait(1.2)
+
+	-- رسبون كوميدي
+	s.M5 = s.M4 + Kit.side(toM) * 3
+	M:setCF(U.faceCF(s.M5, mega:pos()))
+	M:pose("stand", 0)
+	M:expr("dizzy", 0)
+	M:loop("idle")
+	Cam.cut(Cam.rel(M, V(0.9, 4.4, -6), V(0, 3.8, 0)), 42)
+	U.wait(0.3)
+	M:setVisible(true)
+	ctx.Chars.showTags(M, false)
+	VFX.forceField(M.model, 3)
+	VFX.burst(M:point(V(0, 3, 0)), { c0 = Color3.new(1, 1, 1), s0 = 0.8, s1 = 0, life = 1, speed = 6, count = 30, light = 1 })
+	U.wait(1.0)
+	M:expr("confused")
+	M:pose({ Neck = V(0, 25, 10) }, 0.3, ES.Back, nil, true)
+	U.wait(0.3)
+	M:pose({ Neck = V(0, -25, -10) }, 0.4, ES.Back, nil, true)
+	U.wait(0.4)
+	UI.say(M.def.Display, ctx.Config.Dialogue.Respawn, M.theme, 0.7)
+	UI.clearSay()
+	M:pose("stand", 0.3)
+end
+
+---------------------------------------------------------------------
+-- المشهد 8: النهاية الكوميدية
+---------------------------------------------------------------------
+function B.scene8(ctx)
+	local U, Cam, UI, VFX, Env, C = ctx.U, ctx.Cam, ctx.UI, ctx.VFX, ctx.Env, ctx.Config.Colors
+	local P, M, s, mega = ctx.P, ctx.M, ctx.s, ctx.mega
+	UI.sceneTitle("SCENE 8", "THE ULTIMATE SNACK")
+	Env.mood("victory", 2.5)
+
+	-- الوحش يصغر ويرجع poxacot (عملاق شوي)
+	local mpos = V(mega:pos().X, ctx.gy, mega:pos().Z)
+	local toM = U.dirFlat(mpos, s.M5)
+	Cam.cut(Cam.from(mpos + Kit.side(toM) * 50 - toM * 10 + V(0, 14, 0), mpos + V(0, 18, 0)), 50)
+	mega:stopLoop(0.2)
+	mega:pose("rest", 0.4)
+	mega:highlight(C.GoldGlow, 0.3, 0.5)
+	U.wait(0.5)
+	mega:scaleTo(mega:scale() * 0.55, 0.6, ES.Back, ED.In)
+	U.wait(0.6)
+	UI.flash(C.GoldGlow, 0.8, 0.6)
+	VFX.burst(mpos + V(0, 12, 0), { c0 = C.GoldGlow, s0 = 2, s1 = 0, life = 1, speed = 30, count = 70, light = 1 })
+	U.sound("Poof")
+	mega:destroy()
+	ctx.mega = nil
+
+	local G = ctx.Config.GiantPoxacotScale
+	P:setCF(U.faceCF(mpos, s.M5))
+	P:scaleTo(G, 0)
+	P:pose("confident", 0)
+	P:loop("idle")
+	P:expr("smirk", 0)
+	P:setVisible(true)
+	ctx.Chars.showTags(P, false)
+	Kit.humanSteps(P)
+	VFX.shockwave(mpos, { radius = 22, color = C.GoldGlow, sphere = false })
+	Cam.cut(Cam.rel(P, V(4, 2, -12), V(0, 4, 0)), 50)
+	U.wait(1.0)
+
+	-- يمشي لـ mohmmedda وينظر له من فوق
+	local stopAt = s.M5 - toM * 6.6
+	local walking = true
+	task.spawn(function()
+		P:walkTo(stopAt, 9, "walk", 0.55)
+		walking = false
+	end)
+	Cam.cut(Cam.from(s.M5 - toM * -6 + Kit.side(toM) * 5 + V(0, 1.5, 0), P:pos() + V(0, 9, 0)), 58)
+	M:turnTo(mpos, 0.3)
+	M:expr("scared")
+	M:pose("scared", 0.3)
+	while walking do
+		U.wait(0.05)
+	end
+	P:loop("idle")
+	P:pose({ Neck = V(-32, 0, 0), Root = V(-8, 0, 0), RH = V(8, 0, 0), LH = V(8, 0, 0) }, 0.6)
+	Cam.cut(Cam.from(M:point(V(1.5, 3.5, 2.5)), P:head().Position), 55)
+	U.wait(1.2)
+
+	-- يرفعه بيديه الثنتين
+	P:pose("bendGrab", 0.7, ES.Quad, ED.InOut)
+	Cam.cut(Cam.from((P:pos() + M:pos()) / 2 + Kit.side(toM) * 22 + V(0, 6, 0), (P:pos() + M:pos()) / 2 + V(0, 5, 0)), 50)
+	U.wait(0.7)
+	local startCF = M:getCF()
+	local grab, toMouth = 0, 0
+	local unbindHold = U.bindUpdate(function()
+		if not M.model.Parent then
+			return
+		end
+		local pc = P:getCF()
+		local ms = M:scale()
+		local mid = (P:hand("R") + P:hand("L")) / 2 + pc.LookVector * 0.4 * P:scale()
+		local mouth = (P:head().CFrame * CFrame.new(0, -0.2 * P:scale(), -0.65 * P:scale())).Position
+		local target = mid:Lerp(mouth, toMouth) - V(0, 3 * ms, 0)
+		local cf = CFrame.lookAt(target, target - pc.LookVector)
+		M:setCF(startCF:Lerp(cf, grab))
+	end)
+	U.tweenFn(0.25, function(e)
+		grab = e
+	end, ES.Quad, ED.Out)
+	M:loop("shake", 1, 0.5)
+	M:pose({ RS = V(40, 0, 35), LS = V(40, 0, -35), RH = V(15, 0, 6), LH = V(-15, 0, -6) }, 0.3)
+	U.sound("Jump")
+	P:pose("twoHands", 0.7, ES.Sine)
+	U.wait(0.8)
+
+	-- قريبة على الوجهين
+	Cam.cut(Cam.rel(P, V(2.6, 5.4, -8), V(0, 4.4, 0)), 45)
+	P:expr("happy")
+	M:expr("crying")
+	U.wait(1.1)
+
+	-- يرفعه لفمه
+	P:pose("toMouth", 0.6, ES.Sine)
+	U.wait(0.6)
+	P:expr("chomp")
+	U.sound("Whoosh")
+	Cam.cut(Cam.rel(P, V(1.5, 4.8, -5.5), V(0, 4.5, 0)), 42)
+	U.tweenFn(0.45, function(e)
+		toMouth = e
+		if M.model.Parent then
+			M.model:ScaleTo(math.max(1 - 0.85 * e, 0.1))
+		end
+	end, ES.Quad, ED.In)
+	U.wait(0.45)
+
+	-- تشومب!
+	unbindHold()
+	M:setVisible(false)
+	local mouthPos = (P:head().CFrame * CFrame.new(0, -0.2 * P:scale(), -0.7 * P:scale())).Position
+	P:expr("chew", 0.05)
+	U.sound("Chomp")
+	VFX.popText(mouthPos + V(0, 3, 0), "CHOMP!", { size = 9 })
+	VFX.burst(mouthPos, { c0 = C.Ice, c1 = Color3.new(1, 1, 1), s0 = 0.8, s1 = 0, life = 0.8, speed = 10, count = 25, light = 1 })
+	VFX.dust(V(P:pos().X, ctx.gy, P:pos().Z), { size = 4, count = 12, speed = 8 })
+	Cam.shake(0.4, 5)
+	P:pose("bigBelly", 0.4, ES.Back)
+	U.wait(0.35)
+	for _ = 1, 2 do
+		P:expr("chomp", 0.05)
+		U.wait(0.14)
+		P:expr("chew", 0.05)
+		U.sound("Chomp", { pitchJitter = true, volume = 0.5 })
+		U.wait(0.22)
+	end
+	P:expr("gulp")
+	U.sound("Gulp")
+	VFX.popText(mouthPos + V(0, 3, 0), "GULP!", { size = 7 })
+	U.wait(0.9)
+
+	-- تكريعة!
+	Cam.cut(Cam.rel(P, V(0, 4.6, -7), V(0, 4.5, 0)), 40)
+	P:expr("burp")
+	P:pose("laugh", 0.2)
+	U.sound("Burp")
+	VFX.popText(mouthPos + V(0, 3.5, 0), "BURRRP!", { size = 11, color = Color3.fromRGB(160, 255, 150) })
+	VFX.burst(mouthPos, { tex = "smoke", c0 = Color3.fromRGB(200, 240, 200), s0 = 2, s1 = 6, t0 = 0.4, life = 1.4, speed = 10, count = 12, spread = 25 })
+	VFX.burst(mouthPos, { c0 = C.Ice, s0 = 0.5, s1 = 0, life = 1, speed = 12, count = 15, light = 1 })
+	Cam.shake(0.5, 4)
+	U.wait(1.1)
+	P:expr("satisfied")
+	P:pose("bigBelly", 0.4)
+	U.wait(0.8)
+
+	-- يرجع لحجمه الطبيعي
+	P:scaleTo(1, 0.5, ES.Back, ED.In)
+	U.wait(0.5)
+	VFX.poof(P:point(V(0, 3, 0)), { color = C.GoldLight, scale = 1.4 })
+	U.sound("Poof")
+
+	-- لقطة النصر النهائية
+	ctx.Chars.showTags(P, true)
+	P:pose("victory", 0.5, ES.Back)
+	P:expr("smirk")
+	VFX.emitter(P:part("Torso"), { c0 = C.GoldGlow, c1 = C.Gold, s0 = 0.5, s1 = 0, life = 2.5, speed = 1.5, rate = 25, light = 1, accel = V(0, 2, 0), surface = true })
+	local area = U.part({ Size = V(14, 8, 14), Transparency = 1, CFrame = CFrame.new(P:pos() + V(0, 4, 0)) }, ctx.world)
+	VFX.emitter(area, { c0 = C.GoldGlow, s0 = 0.4, s1 = 0, life = 3, speed = 0.8, rate = 40, light = 1, volume = true, accel = V(0, 1.5, 0) })
+	local look = P:getCF().LookVector
+	local a0 = math.deg(math.atan2(look.X, look.Z))
+	Cam.orbit(P:pos(), 9, 1.6, a0 - 35, a0 + 15, 7, ES.Sine, 3.2)
+	U.sound("Victory")
+	Env.mood("victory", 1)
+	U.wait(1.0)
+	UI.finalText()
+	U.wait(5.5)
+end
+
+return B
+]]></ProtectedString></Properties></Item></Item></roblox>
