@@ -1,0 +1,250 @@
+{
+  "name": "slip",
+  "out": "src/edit-slip.json",
+  "fps": 60,
+  "accent": "#b26bff",
+  "title": [
+    "ماب جديد",
+    "اسطوري",
+    "بروبلوكس"
+  ],
+  "hot": [
+    "جديد",
+    "اسطوري",
+    "تجربة",
+    "اسم",
+    "وصورة",
+    "جامد",
+    "انصحكم",
+    "لقطات"
+  ],
+  "icons": {
+    "جديد": "@new",
+    "روبلوكس": "🎮",
+    "والماب": "@spike-wall",
+    "اسطوري": "👑",
+    "تجربة": "✅",
+    "جامد": "🔥",
+    "انصحكم": "👍",
+    "تلعبونه": "🕹️",
+    "لقطات": "🎬"
+  },
+  "videos": {
+    "v2": "slip/v2.mp4",
+    "clips": "slip/clips.mp4",
+    "voice": "slip/voice.m4a"
+  },
+  "segments": [
+    {
+      "video": "v2",
+      "start": 18.0,
+      "dur": 2.2,
+      "frame": "fill",
+      "kind": "title"
+    },
+    {
+      "video": "v2",
+      "start": 4.0,
+      "voice": "voice",
+      "say": [
+        1.72,
+        4.52
+      ],
+      "text": "ماب جديد نزل في روبلوكس والماب مرة اسطوري عن تجربة",
+      "frame": "fill"
+    },
+    {
+      "video": "v2",
+      "start": 24.0,
+      "voice": "voice",
+      "say": [
+        18.97,
+        20.1
+      ],
+      "text": "هذا اسم الماب وصورة الماب",
+      "frame": "fill",
+      "hold": 2.3,
+      "noicons": true,
+      "fast": true
+    },
+    {
+      "video": "v2",
+      "start": 42.0,
+      "voice": "voice",
+      "say": [
+        22.15,
+        25.11
+      ],
+      "text": "الماب مرة جامد انصحكم انكم تلعبونه وهاي لقطات من الماب",
+      "frame": "fill"
+    },
+    {
+      "video": "clips",
+      "start": 4.0,
+      "dur": 1.6,
+      "frame": "fill",
+      "kind": "broll",
+      "music_gain": 2.6
+    },
+    {
+      "video": "clips",
+      "start": 1.0,
+      "dur": 2.0,
+      "frame": "fill",
+      "kind": "broll",
+      "music_gain": 2.6
+    },
+    {
+      "video": "clips",
+      "start": 11.0,
+      "dur": 2.0,
+      "frame": "fill",
+      "kind": "broll",
+      "music_gain": 2.6
+    },
+    {
+      "video": "clips",
+      "start": 15.0,
+      "dur": 2.0,
+      "frame": "fill",
+      "kind": "broll",
+      "music_gain": 2.6
+    },
+    {
+      "video": "clips",
+      "start": 23.5,
+      "dur": 2.0,
+      "frame": "fill",
+      "kind": "broll",
+      "music_gain": 2.6
+    },
+    {
+      "video": "clips",
+      "start": 25.8,
+      "dur": 1.8,
+      "frame": "fill",
+      "kind": "broll",
+      "music_gain": 2.6
+    }
+  ],
+  "cards": [
+    {
+      "seg": 2,
+      "until": 2,
+      "at": 0,
+      "img": "slip/map.jpg",
+      "name": "Slip race 🥊",
+      "color": "#b26bff"
+    }
+  ],
+  "sfx": [
+    {
+      "seg": 0,
+      "at": 0.1,
+      "src": "sfx/pop.wav",
+      "volume": 0.6
+    },
+    {
+      "seg": 0,
+      "at": 0.47,
+      "src": "sfx/pop.wav",
+      "volume": 0.6
+    },
+    {
+      "seg": 0,
+      "at": 0.83,
+      "src": "sfx/pop.wav",
+      "volume": 0.6
+    },
+    {
+      "seg": 1,
+      "at": -0.06,
+      "src": "sfx/glitch.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 1,
+      "at": 1.85,
+      "src": "sfx/ding.wav",
+      "volume": 0.35
+    },
+    {
+      "seg": 2,
+      "at": -0.14,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.6
+    },
+    {
+      "seg": 2,
+      "at": 0.03,
+      "src": "sfx/impact.wav",
+      "volume": 0.8
+    },
+    {
+      "seg": 2,
+      "at": 0.12,
+      "src": "sfx/ding.wav",
+      "volume": 0.4
+    },
+    {
+      "seg": 3,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 4,
+      "at": -1.3,
+      "src": "sfx/riser.wav",
+      "volume": 0.3
+    },
+    {
+      "seg": 4,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.6
+    },
+    {
+      "seg": 4,
+      "at": 0.05,
+      "src": "sfx/impact.wav",
+      "volume": 0.7
+    },
+    {
+      "seg": 5,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 6,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 7,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 8,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 9,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 9,
+      "at": 0.5,
+      "src": "sfx/impact.wav",
+      "volume": 0.6
+    }
+  ]
+}

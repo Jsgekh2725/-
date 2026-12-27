@@ -1,0 +1,313 @@
+{
+  "name": "palm",
+  "out": "src/edit-palm.json",
+  "fps": 60,
+  "appleEmoji": true,
+  "accent": "#7ddc3a",
+  "title": [
+    "ماب عربي",
+    "جديد",
+    "بروبلوكس"
+  ],
+  "hot": [
+    "عربي",
+    "جديد",
+    "بنخلة",
+    "تمر",
+    "وتبيعه",
+    "وتشتري",
+    "سرية",
+    "قريب",
+    "100",
+    "16",
+    "الكاملة",
+    "خمس",
+    "زيادة",
+    "مهام",
+    "كامل"
+  ],
+  "icons": {
+    "عربي": "@arabic",
+    "جديد": "🆕",
+    "روبلوكس": "🎮",
+    "مسويه": "🛠️",
+    "بنخلة": "🌴",
+    "تمر": "@dates",
+    "وتبيعه": "💰",
+    "وتشتري": "🛒",
+    "كثيرة": "🤯",
+    "سرية": "🤫",
+    "لقطات": "🎬",
+    "قريب": "⏳",
+    "100": "💯",
+    "الاعمار": "👨‍👩‍👧‍👦",
+    "16": "@age16",
+    "الكاملة": "✅",
+    "الشوب": "🏪",
+    "خمس": "5️⃣",
+    "زيادة": "✨",
+    "مهام": "📋",
+    "بشرح": "🧑‍🏫",
+    "مو": "🚧",
+    "مقطع": "📹"
+  },
+  "videos": {
+    "talk": "palm/talk.mp4",
+    "v2": "palm/v2.mp4"
+  },
+  "segments": [
+    {
+      "video": "talk",
+      "start": 54.0,
+      "dur": 2.2,
+      "frame": "fill",
+      "kind": "title"
+    },
+    {
+      "video": "v2",
+      "start": 4.0,
+      "voice": "talk",
+      "say": [
+        3.54,
+        5.34
+      ],
+      "text": "ماب عربي جديد في روبلوكس",
+      "frame": "fill"
+    },
+    {
+      "video": "talk",
+      "start": 51.5,
+      "voice": "talk",
+      "say": [
+        8.79,
+        15.23
+      ],
+      "text": "اول شي الماب هذا انا اللي مسويه وفكرة الماب انك تبدأ بنخلة والنخلة هاي يطلع منها تمر لازم تاخذ التمر وتبيعه وتشتري نخلة ثانية",
+      "frame": "fill"
+    },
+    {
+      "video": "v2",
+      "start": 9.0,
+      "voice": "talk",
+      "say": [
+        20.24,
+        23.03
+      ],
+      "text": "وفيه انواع نخيل مرة كثيرة ومهام سرية مرة كثيرة",
+      "frame": "fill"
+    },
+    {
+      "video": "v2",
+      "start": 30.0,
+      "voice": "talk",
+      "say": [
+        29.29,
+        32.09
+      ],
+      "text": "وهاي لقطات من الماب والماب باقي ما نزل بس بينزل قريب",
+      "frame": "fill"
+    },
+    {
+      "video": "talk",
+      "start": 60.0,
+      "voice": "talk",
+      "say": [
+        36.17,
+        41.39
+      ],
+      "text": "واول ما ينزل الماب لازم يدخلونه 100 شخص عشان يكون لكل الاعمار اول ما ينزل بيكون +16 بس",
+      "frame": "fill"
+    },
+    {
+      "video": "talk",
+      "say": [
+        43.88,
+        44.87
+      ],
+      "text": "وهاي لقطات من الماب",
+      "frame": "fill"
+    },
+    {
+      "video": "talk",
+      "start": 66.0,
+      "dur": 2.2,
+      "frame": "fill",
+      "kind": "broll",
+      "music_gain": 2.6
+    },
+    {
+      "video": "talk",
+      "start": 87.5,
+      "dur": 2.2,
+      "frame": "fill",
+      "kind": "broll",
+      "music_gain": 2.6
+    },
+    {
+      "video": "talk",
+      "start": 94.0,
+      "dur": 2.2,
+      "frame": "fill",
+      "kind": "broll",
+      "music_gain": 2.6
+    },
+    {
+      "video": "talk",
+      "start": 100.5,
+      "dur": 2.2,
+      "frame": "fill",
+      "kind": "broll",
+      "music_gain": 2.6
+    },
+    {
+      "video": "talk",
+      "say": [
+        122.26,
+        123.81
+      ],
+      "text": "وهاي انواع النخيل الكاملة",
+      "frame": "fill"
+    },
+    {
+      "video": "talk",
+      "start": 108.0,
+      "voice": "talk",
+      "say": [
+        129.17,
+        133.99
+      ],
+      "text": "النخلات الموجودة حاليا في الشوب هي خمس نخلات لكن فيه نخلتين زيادة موجودين في الشوب",
+      "frame": "fill"
+    },
+    {
+      "video": "v2",
+      "start": 42.0,
+      "voice": "talk",
+      "say": [
+        137.84,
+        142.45
+      ],
+      "text": "النخلتين هذول عشان تجيبهم لازم تسوي مهام سرية وانا بشرح المهمتين السريتين قريب",
+      "frame": "fill"
+    },
+    {
+      "video": "talk",
+      "say": [
+        149.0,
+        153.1
+      ],
+      "text": "الماب حاليا مو كامل بس بينزل فيه الاشياء مرة كثير واول ما ينزل بنزل مقطع لكم",
+      "frame": "fill"
+    }
+  ],
+  "sfx": [
+    {
+      "seg": 0,
+      "at": 0.1,
+      "src": "sfx/pop.wav",
+      "volume": 0.6
+    },
+    {
+      "seg": 0,
+      "at": 0.47,
+      "src": "sfx/pop.wav",
+      "volume": 0.6
+    },
+    {
+      "seg": 0,
+      "at": 0.83,
+      "src": "sfx/pop.wav",
+      "volume": 0.6
+    },
+    {
+      "seg": 1,
+      "at": -0.06,
+      "src": "sfx/glitch.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 2,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 3,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 4,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 5,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 7,
+      "at": -1.3,
+      "src": "sfx/riser.wav",
+      "volume": 0.3
+    },
+    {
+      "seg": 7,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.6
+    },
+    {
+      "seg": 7,
+      "at": 0.03,
+      "src": "sfx/impact.wav",
+      "volume": 0.6
+    },
+    {
+      "seg": 8,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 9,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 10,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 11,
+      "at": -0.06,
+      "src": "sfx/glitch.wav",
+      "volume": 0.45
+    },
+    {
+      "seg": 12,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 13,
+      "at": -0.12,
+      "src": "sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "seg": 14,
+      "at": -0.06,
+      "src": "sfx/glitch.wav",
+      "volume": 0.45
+    }
+  ]
+}
