@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>انتقل تطبيق إيجاز</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#1b2127">
+<link rel="icon" href="icons/icon-192.png?v=3" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=3">
+<style>
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;box-sizing:border-box;padding:calc(32px + env(safe-area-inset-top)) 20px 32px;background:#1b2127;color:#eff3f6;font:18px/1.7 "Geeza Pro","Segoe UI",sans-serif}
+main{max-width:480px;margin:0 auto;display:grid;gap:18px}
+img{width:96px}
+h1,h2,p{margin:0}h1{font-size:30px;line-height:1.3}h2{font-size:20px}
+a,button{display:flex;align-items:center;justify-content:center;min-height:54px;padding:6px 18px;border:0;border-radius:6px;font:600 18px/1.4 inherit;font-family:inherit;text-decoration:none;cursor:pointer;overflow-wrap:anywhere}
+.go{background:#d67d4b;color:#1c0a02}
+#files{display:grid;gap:12px;padding:16px;border-radius:8px;background:#29323a}
+#files button{background:none;color:inherit;border:1.5px solid #6b7884}
+small{color:#aab5bf;font-size:15px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <img src="icons/shield.svg?v=3" alt="">
+  <h1>انتقل تطبيق إيجاز إلى رابط جديد</h1>
+  <p>الدخول صار باسمك ورقم جوالك وكود الترخيص.</p>
+  <section id="files" hidden>
+    <h2>نزّل ملفاتك أول</h2>
+    <p>هذي الملفات محفوظة في جهازك هنا، وما تنتقل للرابط الجديد من نفسها.</p>
+  </section>
+  <a class="go" href="https://app.ijaz-sa.workers.dev/">افتح التطبيق الجديد</a>
+  <p id="icon" hidden>بعدها احذف هذي الأيقونة، وثبّت الجديدة من سفاري.</p>
+  <small>برمجة سلطان الثبيتي. © 2026 جميع الحقوق محفوظة.</small>
+</main>
+<script type="module">
+import { unzipSync, zipSync, strFromU8, strToU8 } from './lib/fflate.js';
+const NEW = 'https://app.ijaz-sa.workers.dev/', $ = id => document.getElementById(id);
+const wrap = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const xml = b => new DOMParser().parseFromString(strFromU8(b), 'application/xml');
+const text = d => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + new XMLSerializer().serializeToString(d).replace(/^\s*<\?xml[^>]*\?>\s*/, '');
+
+// الملف الأصلي مع آخر تعديلات محفوظة، بدون الشرائح المحذوفة
+function build(bytes, draft) {
+  const parts = unzipSync(bytes), seen = new Set(), todo = [''];
+  for (const [p, b] of Object.entries(draft || {})) if (b) parts[p] = b; else delete parts[p];
+  while (todo.length) {
+    const p = todo.pop(), rels = p.replace(/([^/]*)$/, '_rels/$1.rels');
+    if (!parts[rels]) continue;
+    seen.add(rels);
+    for (const r of xml(parts[rels]).getElementsByTagName('Relationship')) {
+      if (r.getAttribute('TargetMode') === 'External') continue;
+      const to = decodeURI(new URL(r.getAttribute('Target').split('#')[0], 'http://x/' + p).pathname.slice(1));
+      if (parts[to] && !seen.has(to)) { seen.add(to); todo.push(to); }
+    }
+  }
+  const types = xml(parts['[Content_Types].xml']);
+  for (const o of [...types.getElementsByTagName('Override')]) if (!seen.has(o.getAttribute('PartName').slice(1))) o.remove();
+  const out = { '[Content_Types].xml': strToU8(text(types)) };
+  for (const p of seen) {
+    out[p] = parts[p];
+    if (!draft?.[p] || !/\/slides\/[^/]+\.xml$/.test(p)) continue;
+    const d = xml(parts[p]);
+    for (const e of d.getElementsByTagName('*')) e.removeAttribute('data-ij');
+    out[p] = strToU8(text(d));
+  }
+  return zipSync(out);
+}
+async function save(name, make) {
+  const f = new File([make()], name, { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+  if (navigator.standalone && navigator.canShare?.({ files: [f] })) return navigator.share({ files: [f] }).catch(() => {});
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(f), download: name });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+let count = 0;
+try {
+  const r = indexedDB.open('ijaz', 1);
+  r.onupgradeneeded = () => r.transaction.abort(); // ما فيه ملفات محفوظة أصلاً
+  const db = await wrap(r), all = s => wrap(db.transaction(s).objectStore(s).getAll()), one = (s, k) => wrap(db.transaction(s).objectStore(s).get(k));
+  for (const f of await all('files')) {
+    const bytes = await one('blobs', f.id), draft = await one('drafts', f.id);
+    if (!bytes) continue;
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: f.name });
+    b.onclick = () => save(f.name.replace(/\.(pptx|potx|ppsx)$/i, '') + '.pptx', () => { try { return build(bytes, draft); } catch { return bytes; } });
+    $('files').append(b); count++;
+  }
+} catch { /* ما فيه ملفات نقدر نقرأها */ }
+// امسح نسخة التطبيق القديمة من الجهاز. ملفات المستخدم في مكان ثاني وما تتأثر.
+try {
+  const w = await navigator.serviceWorker?.getRegistration();
+  if (w?.scope.endsWith('/ijaz/')) await w.unregister();
+  for (const k of await caches.keys()) if (k.startsWith('ijaz-')) await caches.delete(k);
+} catch { /* ما فيه نسخة محفوظة */ }
+$('files').hidden = !count;
+$('icon').hidden = !navigator.standalone;
+if (!count && !navigator.standalone) location.replace(NEW);
+</script>
+</body>
+</html>
