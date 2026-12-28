@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مكتب الإنتاج</title>
+<meta name="claude:search" content="لوحة مكتب حيّة لفريق إنتاج محتوى ألعاب: حالة كل موظف بأضواء مثل غرفة التحكم في البث، وخانة ينتظرك لقرارات المالك بأزرار موافق وعدّل واحذف، ولوحة مهام بأعمدة، وسجل أحداث. تشبه لوحة كانبان وغرفة تحكم البث المباشر.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: غرفة تحكم بث هادئة وواضحة، تُقرأ من الجوال بنظرة.
+   IDEA: لوحة المخرج في غرفة البث: أضواء tally لكل موظف، وطابور «ينتظرك» مثل شاشة المعاينة.
+   PICTURE: طابور بطاقات القرار كبير في أول الشاشة، وأضواء الموظفين فوقه.
+   COLOUR and TYPE: فحمي/عاجي، أحمر tally للبث والشغل، ذهبي لقرار المالك؛ Lalezar للعناوين، Tajawal للنص.
+   LAYOUT: عنوان + أضواء الفريق، ثم ينتظرك، ثم أعمدة المهام، ثم السجل. عمود واحد تحت 600px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f1ec,#111316);--panel:light-dark(#ffffff,#1a1d21);--ink:light-dark(#15171b,#ecebe7);
+--mute:light-dark(#61656d,#9a9ea6);--line:light-dark(#dcd9d1,#2a2e34);
+--red:#e5322d;--gold:light-dark(#b07a00,#e2a823);--slate:light-dark(#4b6584,#7f9cc0);--teal:light-dark(#1f7a6d,#4fb3a3);--grey:light-dark(#9a9ca1,#5c6068)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tajawal,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px;margin-bottom:14px}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:22px}
+.sub{color:var(--mute);margin:6px 0 0}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--grey);flex:none}
+.live.on .dot{background:var(--red);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 22%,transparent)}
+.staff{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.who{display:flex;align-items:center;gap:10px}
+.tally{width:14px;height:14px;border-radius:50%;flex:none;background:var(--grey)}
+.s-working .tally{background:var(--red);box-shadow:0 0 12px var(--red)}
+.s-owner .tally{background:var(--gold);box-shadow:0 0 12px var(--gold)}
+.s-dept .tally{background:var(--slate)}
+.s-stuck .tally{background:transparent;border:3px solid var(--red)}
+.s-meeting .tally,.s-learning .tally{background:var(--teal)}
+.who b{font-size:17px}.role{color:var(--mute);font-size:14px}
+.st{font-size:14px;font-weight:700;margin-top:8px}.task{font-size:15px;margin-top:2px}
+.meta{display:flex;justify-content:space-between;gap:8px;color:var(--mute);font-size:13px;margin-top:10px}
+.xp{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}.xp i{display:block;height:100%;background:var(--ink)}
+.needs-band{background:var(--panel);border-block:1px solid var(--line);max-width:none}
+.needs-in{max-width:1240px;margin:0 auto}
+.count{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border-radius:17px;background:var(--gold);color:#111;font:20px Lalezar,sans-serif;margin-inline-start:8px;vertical-align:middle}
+.needs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.need{border:2px solid var(--gold);border-radius:16px;padding:16px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.need h3{margin:0;font-size:19px}.need .from{color:var(--mute);font-size:14px}
+.need p{margin:0;white-space:pre-wrap}
+.items{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.items li{padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}.items li b{display:block}
+textarea{width:100%;font:16px Tajawal,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);resize:vertical;min-height:44px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:700 16px Tajawal,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.ok{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+.empty{color:var(--mute);padding:18px;border:1px dashed var(--line);border-radius:14px;text-align:center}
+.cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.col h4{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;color:var(--mute)}
+.col .card{padding:10px 12px;margin-bottom:8px;font-size:15px}.col .card small{display:block;color:var(--mute);font-size:13px}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.log time{color:var(--mute);font-size:14px;white-space:nowrap}
+.tag{font-size:13px;font-weight:700;margin-inline-end:6px}
+.t-stuck{color:var(--red)}.t-need{color:var(--gold)}.t-report,.t-done{color:var(--teal)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.flash{color:var(--red);font-size:14px}
+@media(max-width:900px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.cols{grid-template-columns:minmax(0,1fr)}.needs{grid-template-columns:minmax(0,1fr)}.log li{grid-template-columns:minmax(0,1fr);gap:2px}}
+@media(prefers-reduced-motion:no-preference){.s-working .tally{animation:p 1.6s ease-in-out infinite}@keyframes p{50%{opacity:.45}}}
+</style>
+</head>
+<body>
+<section class="band">
+  <div class="top">
+    <div><h1>مكتب الإنتاج</h1><p class="sub">كل بث يتحوّل لمقاطع يوتيوب وشورتس وتيك توك. أنت توافق بس.</p></div>
+    <span class="live" id="live"><span class="dot"></span><span id="liveTxt">يتصل باللوحة…</span></span>
+  </div>
+  <div class="staff" id="staff"><div class="empty">ما فيه موظفين مسجلين لين الحين.</div></div>
+</section>
+
+<section class="band needs-band"><div class="needs-in">
+  <h2>ينتظرك<span class="count" id="nCount">0</span></h2>
+  <div class="needs" id="needs"><div class="empty">ما فيه شي ينتظرك. استمتع بالبث.</div></div>
+  <p class="flash" id="flash" role="status"></p>
+</div></section>
+
+<section class="band">
+  <h2>المهام</h2>
+  <div class="cols" id="tasks"></div>
+</section>
+
+<section class="band">
+  <h2>اللي صار</h2>
+  <ul class="log" id="log"><li><span></span><span class="empty">السجل فاضي.</span></li></ul>
+  <p class="note">الأوقات بتوقيت السعودية. اللوحة مكان مشترك: لا تحط فيها كلمات سر ولا بيانات حسابات.</p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=new Intl.DateTimeFormat('ar-SA-u-nu-latn',{timeZone:'Asia/Riyadh',hour:'numeric',minute:'2-digit',hour12:true});
+const fmtD=new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory',{timeZone:'Asia/Riyadh',day:'numeric',month:'short'});
+const when=ms=>{if(!ms)return'';const d=new Date(ms),n=new Date();const same=fmtD.format(d)===fmtD.format(n);return(same?'':fmtD.format(d)+' · ')+fmt.format(d)};
+const STATUS={working:'يشتغل',idle:'فاضي',owner:'ينتظرك',dept:'ينتظر قسم',stuck:'متوقف',meeting:'في اجتماع',learning:'يتعلّم'};
+const LEVELS=['','متدرّب','مبتدئ','مساعد','متخصص','أول','قائد','خبير','رئيس','أستاذ','أسطورة'];
+const NEXT=[0,50,150,300,500,800,1200,1700,2300,3000,3000];
+const COLS=[['ready','جاهزة'],['doing','شغّالة'],['owner','تنتظر موافقتك'],['stuck','متوقفة'],['done','خلصت']];
+const TYPES={start:'بدأ',report:'تقرير',stuck:'متوقف',done:'خلص',need:'ينتظرك',info:'ملاحظة'};
+let db=null,canWrite=true,got={},timer;
+
+function renderStaff(docs){
+  if(!docs.length){$('staff').innerHTML='<div class="empty">ما فيه موظفين مسجلين لين الحين.</div>';return}
+  docs.sort((a,b)=>(a.data().order??9)-(b.data().order??9));
+  $('staff').innerHTML=docs.map(d=>{const s=d.data(),st=STATUS[s.status]?s.status:'idle',lv=Math.min(10,Math.max(1,+s.level||1)),xp=+s.xp||0,
+    lo=NEXT[lv-1],hi=NEXT[lv],pct=hi>lo?Math.min(100,Math.max(0,(xp-lo)/(hi-lo)*100)):100;
+    return `<article class="card s-${st}"><div class="who"><span class="tally" aria-hidden="true"></span><div><b>${esc(s.name)}</b><div class="role">${esc(s.role)}</div></div></div>
+    <div class="st">${STATUS[st]}${s.waiting_on?' · '+esc(s.waiting_on):''}</div>
+    <div class="task">${esc(s.task||'—')}</div>${s.note?`<div class="role">${esc(s.note)}</div>`:''}
+    <div class="meta"><span>مستوى ${lv} · ${LEVELS[lv]}</span><span>${xp} XP</span></div><div class="xp"><i style="width:${pct.toFixed(0)}%"></i></div>
+    <div class="meta"><span>آخر تحديث</span><span>${esc(when(s.updated_at))}</span></div></article>`}).join('')}
+
+function renderNeeds(docs){
+  const open=docs.filter(d=>!d.data().decision).sort((a,b)=>(a.data().created_at||0)-(b.data().created_at||0));
+  $('nCount').textContent=open.length;
+  if(!open.length){$('needs').innerHTML='<div class="empty">ما فيه شي ينتظرك. استمتع بالبث.</div>';return}
+  $('needs').innerHTML=open.map(d=>{const n=d.data(),items=Array.isArray(n.items)?n.items:[];
+    return `<article class="need" data-id="${esc(d.id)}" data-v="${esc(n.rev||0)}"><h3>${esc(n.title)}</h3>
+    <div class="from">من ${esc(n.from||'المدير')} · ${esc(when(n.created_at))}</div>
+    ${n.detail?`<p>${esc(n.detail)}</p>`:''}
+    ${items.length?`<ul class="items">${items.map(i=>`<li><b>${esc(i.label)}</b>${esc(i.text)}</li>`).join('')}</ul>`:''}
+    ${n.link&&/^https:\/\//.test(n.link)?`<a href="${esc(n.link)}" target="_blank" rel="noopener">افتح الملف أو الرابط</a>`:''}
+    <label class="role" for="note-${esc(d.id)}">ملاحظتك (اختياري، وضرورية مع «عدّل»)</label>
+    <textarea id="note-${esc(d.id)}" rows="2"></textarea>
+    <div class="btns"><button class="ok" data-act="approve" ${canWrite?'':'disabled'}>موافق</button><button data-act="revise" ${canWrite?'':'disabled'}>عدّل</button><button data-act="drop" ${canWrite?'':'disabled'}>احذف</button></div></article>`}).join('')}
+
+function renderTasks(docs){
+  const by={};docs.forEach(d=>{const t=d.data(),k=COLS.some(c=>c[0]===t.status)?t.status:'ready';(by[k]=by[k]||[]).push(t)});
+  $('tasks').innerHTML=COLS.map(([k,l])=>{const list=(by[k]||[]).sort((a,b)=>(b.updated_at||0)-(a.updated_at||0)),shown=k==='done'?list.slice(0,8):list;
+    return `<div class="col"><h4><span>${l}</span><span>${list.length}</span></h4>${shown.map(t=>`<div class="card">${esc(t.title)}<small>${esc(t.dept||'')}${t.updated_at?' · '+esc(when(t.updated_at)):''}</small></div>`).join('')||'<div class="empty">فاضي</div>'}</div>`}).join('')}
+
+function renderLog(docs){
+  if(!docs.length){$('log').innerHTML='<li><span></span><span class="empty">السجل فاضي.</span></li>';return}
+  $('log').innerHTML=docs.map(d=>{const e=d.data(),t=TYPES[e.type]?e.type:'info';
+    return `<li><time>${esc(when(e.at))}</time><span><span class="tag t-${t}">${TYPES[t]}</span><b>${esc(e.who)}</b>: ${esc(e.text)}</span></li>`}).join('')}
+
+function status(txt,on){$('liveTxt').textContent=txt;$('live').classList.toggle('on',!!on)}
+
+async function decide(card,act){
+  const id=card.dataset.id,note=card.querySelector('textarea').value.trim();
+  if(act==='revise'&&!note){$('flash').textContent='اكتب وش تبي يتعدّل قبل ما تضغط «عدّل».';return}
+  card.querySelectorAll('button').forEach(b=>b.disabled=true);$('flash').textContent='';
+  try{await db.doc('needs/'+id).update({decision:act,note,decided_at:Date.now(),decided_by:'owner'})}
+  catch(e){card.querySelectorAll('button').forEach(b=>b.disabled=false);
+    if(e&&e.code==='invalid_argument'){canWrite=false;$('flash').textContent='ما عندك صلاحية تعديل في هاللوحة.'}
+    else $('flash').textContent='ما انحفظ القرار. جرّب مرة ثانية.'}
+}
+$('needs').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(b&&db)decide(b.closest('.need'),b.dataset.act)});
+
+renderTasks([]);
+(async()=>{
+  db=await claude.use('db');
+  if(!db){status('اللوحة مو متصلة. سجّل دخولك في Claude.');return}
+  try{const u=await claude.use('user');if(u){const c=await u.can?.('data.write');if(c===false)canWrite=false}}catch(_){}
+  timer=setTimeout(()=>status('ما قدرنا نوصل للبيانات لين الحين. ممكن تكون قديمة.'),10000);
+  const ok=k=>snap=>{if(!snap.metadata.fromCache){got[k]=1;if(Object.keys(got).length>=4){clearTimeout(timer);status('متصلة · تتحدث لحالها',1)}}};
+  const err=e=>{clearTimeout(timer);status(e&&e.code==='revoked'?'انقطع الاتصال باللوحة.':'صار خطأ في قراءة اللوحة.')};
+  db.collection('staff').onSnapshot(s=>{renderStaff(s.docs.slice());ok('s')(s)},err);
+  db.collection('needs').orderBy('created_at','desc').limit(200).onSnapshot(s=>{renderNeeds(s.docs.slice());ok('n')(s)},err);
+  db.collection('tasks').orderBy('updated_at','desc').limit(300).onSnapshot(s=>{renderTasks(s.docs.slice());ok('t')(s)},err);
+  db.collection('events').orderBy('at','desc').limit(40).onSnapshot(s=>{renderLog(s.docs.slice());ok('e')(s)},err);
+})();
+}
+</script>
+</body>
+</html>
